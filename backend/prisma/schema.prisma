@@ -3,8 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
 
@@ -25,6 +25,10 @@ model User {
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt         DateTime @updatedAt @map("updated_at")
 
+  templates         WorkoutTemplate[]
+  privateExercises  Exercise[]
+  sessions          AuthSession[]
+  receipts          MutationReceipt[]
   meals             Meal[]
   workouts          Workout[]
   bodyWeightEntries BodyWeightEntry[]
@@ -67,46 +71,60 @@ model BodyWeightEntry {
 }
 
 model Workout {
-  id          String    @id @default(uuid()) @db.Uuid
-  userId      String    @map("user_id") @db.Uuid
-  name        String
-  split       String?   @db.VarChar(20)
-  scheduledAt DateTime? @map("scheduled_at")
-  startedAt   DateTime? @map("started_at")
-  finishedAt  DateTime? @map("finished_at")
-  notes       String?   @db.Text
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  templateId      String?          @map("template_id") @db.Uuid
+  templateVersion Int?             @map("template_version")
+  template        WorkoutTemplate? @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  name            String
+  split           String?          @db.VarChar(20)
+  scheduledAt     DateTime?        @map("scheduled_at")
+  startedAt       DateTime?        @map("started_at")
+  finishedAt      DateTime?        @map("finished_at")
+  notes           String?          @db.Text
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
 
   user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   exercises WorkoutExercise[]
 
+  @@index([templateId])
+  @@index([userId, finishedAt])
   @@index([userId, scheduledAt])
   @@map("workouts")
 }
 
 model Exercise {
-  id           String   @id @default(uuid()) @db.Uuid
-  name         String
-  muscleGroup  String?  @map("muscle_group") @db.VarChar(80)
-  instructions String?  @db.Text
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+  official      Boolean            @default(false)
+  ownerId       String?            @map("owner_id") @db.Uuid
+  owner         User?              @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  archivedAt    DateTime?          @map("archived_at")
+  templateItems TemplateExercise[]
+  id            String             @id @default(uuid()) @db.Uuid
+  name          String
+  muscleGroup   String?            @map("muscle_group") @db.VarChar(80)
+  instructions  String?            @db.Text
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
 
   workouts WorkoutExercise[]
 
+  @@index([ownerId, archivedAt])
   @@index([name])
   @@map("exercises")
 }
 
 // Entidade associativa: o mesmo exercício pode aparecer em diferentes treinos.
 model WorkoutExercise {
-  id         String   @id @default(uuid()) @db.Uuid
-  workoutId  String   @map("workout_id") @db.Uuid
-  exerciseId String   @map("exercise_id") @db.Uuid
-  order      Int      @default(0)
-  notes      String?  @db.Text
-  createdAt  DateTime @default(now()) @map("created_at")
+  exerciseName String   @map("exercise_name")
+  muscleGroup  String?  @map("muscle_group")
+  instructions String?
+  id           String   @id @default(uuid()) @db.Uuid
+  workoutId    String   @map("workout_id") @db.Uuid
+  exerciseId   String   @map("exercise_id") @db.Uuid
+  order        Int      @default(0)
+  notes        String?  @db.Text
+  createdAt    DateTime @default(now()) @map("created_at")
 
   workout  Workout      @relation(fields: [workoutId], references: [id], onDelete: Cascade)
   exercise Exercise     @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
@@ -119,6 +137,8 @@ model WorkoutExercise {
 
 // Cada linha representa uma série registrada e habilita o progressive overload.
 model WorkoutSet {
+  rir               Int?
+  rpe               Float?
   id                String   @id @default(uuid()) @db.Uuid
   workoutExerciseId String   @map("workout_exercise_id") @db.Uuid
   setNumber         Int      @map("set_number")
@@ -132,4 +152,89 @@ model WorkoutSet {
 
   @@unique([workoutExerciseId, setNumber])
   @@map("workout_sets")
+}
+
+// Reusable prescription. Workout remains the execution record for v1 clients.
+model WorkoutTemplate {
+  id         String             @id @default(uuid()) @db.Uuid
+  userId     String             @map("user_id") @db.Uuid
+  name       String
+  split      String?            @db.VarChar(20)
+  notes      String?
+  weekdays   Int[]              @default([])
+  version    Int                @default(1)
+  archivedAt DateTime?          @map("archived_at")
+  createdAt  DateTime           @default(now()) @map("created_at")
+  updatedAt  DateTime           @updatedAt @map("updated_at")
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercises  TemplateExercise[]
+  sessions   Workout[]
+
+  @@index([userId, archivedAt])
+  @@map("workout_templates")
+}
+
+model TemplateExercise {
+  id         String            @id @default(uuid()) @db.Uuid
+  templateId String            @map("template_id") @db.Uuid
+  exerciseId String            @map("exercise_id") @db.Uuid
+  order      Int
+  notes      String?
+  template   WorkoutTemplate   @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  exercise   Exercise          @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  sets       SetPrescription[]
+
+  @@unique([templateId, order])
+  @@index([exerciseId])
+  @@map("template_exercises")
+}
+
+model SetPrescription {
+  id          String           @id @default(uuid()) @db.Uuid
+  itemId      String           @map("item_id") @db.Uuid
+  item        TemplateExercise @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  setNumber   Int              @map("set_number")
+  repetitions Int?
+  weightKg    Decimal?         @map("weight_kg") @db.Decimal(8, 2)
+  restSeconds Int?             @map("rest_seconds")
+  rir         Int?
+  rpe         Float?
+
+  @@unique([itemId, setNumber])
+  @@map("set_prescriptions")
+}
+
+model AuthSession {
+  id        String         @id @default(uuid()) @db.Uuid
+  userId    String         @map("user_id") @db.Uuid
+  expiresAt DateTime       @map("expires_at")
+  revokedAt DateTime?      @map("revoked_at")
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokens    RefreshToken[]
+
+  @@index([userId, expiresAt])
+  @@map("auth_sessions")
+}
+
+model RefreshToken {
+  hash        String      @id
+  sessionId   String      @map("session_id") @db.Uuid
+  session     AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  usedAt      DateTime?   @map("used_at")
+  requestHash String?     @map("request_hash")
+
+  @@index([sessionId])
+  @@map("refresh_tokens")
+}
+
+model MutationReceipt {
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key       String   @db.Uuid
+  digest    String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([userId, key])
+  @@index([createdAt])
+  @@map("mutation_receipts")
 }
