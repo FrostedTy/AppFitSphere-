@@ -20,6 +20,12 @@ Os dias vão de segunda (1) a domingo (7). A API também aceita sessões avulsas
 
 ## Catálogo de exercícios
 
+Sob `/api/v1`, use GET /exercises/filters para obter as opções de muscleGroup, secondary, equipment, category, difficulty, movement, pattern, kind e scope. Combine um valor por campo na listagem, com search (até 120 caracteres), favorites=true, limit (1 a 100, padrão 24) e offset (0 a 100000). A resposta contém items e page com total, offset e limit. A pesquisa inclui inglês e nomes alternativos. O filtro equipment procura um equipamento obrigatório e pattern aceita também o padrão secundário.
+
+PUT e DELETE /exercises/:exerciseId/favorite ativam e desativam a estrela para a conta autenticada e retornam favorite. O detalhe inclui related para variações quando disponíveis. POST e PATCH aceitam name, muscleGroup, equipment (até 12 opções distintas) e instructions. A criação exige name. A interface pede também grupo e equipamento. O arquivamento remove a estrela do dono e preserva referências anteriores.
+
+POST /workouts/:workoutId/exercises/batch recebe exerciseIds (1 a 30 UUIDs distintos na ordem desejada) e expectedCount (quantidade atual na sessão). Retorna o treino atualizado com 201. O lote falha por inteiro se um item estiver indisponível (404) ou se a contagem divergir (409). Releia o treino antes de reenviar.
+
 GET /exercises/:exerciseId lê um item visível. A autenticação determina o dono do novo exercício. Oficiais são somente leitura. IDs privados de terceiros retornam 404.
 
 | Método | Endpoint | Uso |

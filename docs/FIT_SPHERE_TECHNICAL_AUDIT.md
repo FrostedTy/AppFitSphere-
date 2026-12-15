@@ -1,5 +1,7 @@
 # Fit Sphere • Auditoria técnica da Etapa 1
 
+> Registro histórico. Consulte o [cronograma vigente de 24 etapas](ROADMAP.md) e a [Etapa 3](FIT_SPHERE_STAGE_3_REPORT.md) para a sequência atual.
+
 14/12/2026 (São Paulo) · Base `0799581` · **Recomendação: bloquear a distribuição para uso real até corrigir o isolamento e a integridade do histórico.**
 
 Há um aplicativo Expo com API e persistência implementadas em código. A tela já permite montar um treino avulso. Concluí-lo impede iniciar de novo aquele registro, mas ainda permite mudar as séries que alimentam a progressão. Essa é a principal diferença entre o produto atual e um sistema de fichas reutilizáveis.

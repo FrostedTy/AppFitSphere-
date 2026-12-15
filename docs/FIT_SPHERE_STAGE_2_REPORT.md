@@ -1,5 +1,7 @@
 # Fit Sphere — Etapa 2
 
+> Registro histórico. Consulte o [cronograma vigente de 24 etapas](ROADMAP.md) e a [Etapa 3](FIT_SPHERE_STAGE_3_REPORT.md) para a sequência atual.
+
 14/12/2026, São Paulo · develop local · base 0799581 · [auditoria original](FIT_SPHERE_TECHNICAL_AUDIT.md)
 
 **Resultado local.** Os 24 testes passaram. A API separa fichas de sessões e protege exercícios privados e históricos. A migração foi ensaiada em PostgreSQL descartável. A interface mantém o fluxo avulso, com mudanças pontuais de sessão e autenticação. O editor visual de fichas pertence à Etapa 4. Aprovação prática em aparelho e prontidão para produção continuam pendentes. O servidor público não recebeu estas correções.

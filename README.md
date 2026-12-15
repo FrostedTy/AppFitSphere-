@@ -1,4 +1,4 @@
-# Hipertrofia App — starter kit
+# Fit Sphere
 
 Starter kit do aplicativo mobile de saúde, academia e alimentação, com frontend e backend separados.
 
@@ -41,7 +41,11 @@ hipertrofia-app/
     └── progresso-api.md
 ```
 
-## Estado da Etapa 2
+## Etapa 3 • catálogo
+
+O [cronograma oficial](docs/ROADMAP.md) reúne as 24 etapas. A [entrega local da Etapa 3](docs/FIT_SPHERE_STAGE_3_REPORT.md) inclui busca bilíngue, filtros combinados, favoritos e seleção múltipla. O catálogo versionado é importado somente em PostgreSQL isolado durante os testes. O perfil individual pertence à Etapa 7 e a geração personalizada à Etapa 12.
+
+## Base técnica da Etapa 2
 
 Consulte o [relatório técnico](docs/FIT_SPHERE_STAGE_2_REPORT.md) para contratos, testes, segurança e publicação. O editor visual de fichas reutilizáveis fica para a Etapa 4. Execute npm test em cada pacote depois de npm ci. No backend inicie sem DATABASE_URL nem DIRECT_URL exportadas no shell. O teste cria PostgreSQL efêmero próprio.
 

@@ -15,6 +15,12 @@ Para rodar o preview web, use `npx expo start --web`.
 
 Defina `EXPO_PUBLIC_API_URL` conforme o ambiente: simulador iOS usa `http://localhost:3333`, emulador Android usa `http://10.0.2.2:3333`; em dispositivo físico, configure o IP local do computador. O backend deve estar ativo e acessível pela rede.
 
+## Catálogo da Etapa 3
+
+Na gestão de treinos, abra uma sessão editável e adicione exercícios. Busque nomes em português ou inglês, combine filtros, toque na estrela para favoritar e no nome para ver detalhes. A seleção mantém a ordem entre páginas e aceita até 30 itens por envio. Em exercícios personalizados, abra os detalhes para editar ou arquivar. Os favoritos persistem por conta na API. Uma troca de conta descarta filtros, seleção e páginas locais.
+
+Use a API local migrada com o catálogo importado em ambiente isolado. Veja o [relatório](../docs/FIT_SPHERE_STAGE_3_REPORT.md) e o [cronograma](../docs/ROADMAP.md).
+
 ## Fluxo atual
 
 A tela alterna entre Login e Registro, valida os campos, mostra mensagens de erro/carregamento e chama `POST /api/v1/auth/login` ou `/register`. O par de tokens e o identificador de renovação são salvos com `expo-secure-store` em iOS e Android. No browser, fica somente em memória, sem ser gravado no `localStorage`. Na inicialização, o app tenta restaurar a sessão via `GET /api/v1/auth/me`; no logout, descarta a sessão local e solicita revogação ao servidor. Falhas transitórias permitem nova tentativa. JWT antigos sem sessão exigem novo login.
