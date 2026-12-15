@@ -1,16 +1,18 @@
+import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 
 const JWT_ISSUER = "hipertrofia-app-api";
 const JWT_ALGORITHM = "HS256";
 
-export function createAccessToken(user) {
+export function createAccessToken(user, sessionId) {
   return jwt.sign(
-    { email: user.email },
+    { sid: sessionId },
     env.JWT_SECRET,
     {
       algorithm: JWT_ALGORITHM,
       subject: user.id,
+      jwtid: randomUUID(),
       issuer: JWT_ISSUER,
       expiresIn: env.JWT_ACCESS_TOKEN_TTL
     }

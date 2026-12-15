@@ -4,7 +4,7 @@ import { asyncHandler, HttpError, parseOrThrow, uuidSchema } from "../lib/http.j
 
 const listQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(90).default(30)
-});
+}).strict();
 
 const createSchema = z.object({
   weightKg: z.number().finite().min(20).max(500),

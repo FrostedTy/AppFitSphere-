@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
+import { HttpError } from "../lib/http.js";
 import { env } from "../config/env.js";
 import prisma from "../lib/prisma.js";
 
@@ -49,24 +50,20 @@ const nutritionJsonSchema = {
 };
 
 const nutritionOutputSchema = z.object({
-  calories: z.number().finite().nonnegative(),
-  proteinGrams: z.number().finite().nonnegative(),
-  carbohydratesGrams: z.number().finite().nonnegative(),
-  fatGrams: z.number().finite().nonnegative()
+  calories: z.number().finite().nonnegative().max(99999999),
+  proteinGrams: z.number().finite().nonnegative().max(99999999),
+  carbohydratesGrams: z.number().finite().nonnegative().max(99999999),
+  fatGrams: z.number().finite().nonnegative().max(99999999)
 }).strict();
 
-const gemini = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+const gemini = env.GEMINI_API_KEY ? new GoogleGenAI({ apiKey: env.GEMINI_API_KEY }) : null;
 
 const historyQuerySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   timeZone: z.string().trim().min(1).max(100).optional()
-});
+}).strict();
 
-function httpError(statusCode, message, cause) {
-  const error = new Error(message, { cause });
-  error.statusCode = statusCode;
-  return error;
-}
+function httpError(status, message) { return new HttpError(status, message); }
 
 function buildGeminiInput(description, imageFile) {
   const text = description || "Identifique os alimentos, estime as porções e calcule os macronutrientes da refeição mostrada.";
@@ -193,6 +190,8 @@ export async function getDailyMealHistory(req, res, next) {
  */
 export async function analyzeMeal(req, res, next) {
   try {
+    if (!z.object({description:z.string().max(5000).optional()}).strict().safeParse(req.body ?? {}).success)
+      throw httpError(400,"Descrição inválida.");
     const description = typeof req.body?.description === "string"
       ? req.body.description.trim()
       : "";
@@ -208,6 +207,7 @@ export async function analyzeMeal(req, res, next) {
       // Fixture fixa para E2E: não usa Gemini e nunca deve ser habilitada fora de NODE_ENV=test.
       rawJson = { calories: 520, proteinGrams: 45, carbohydratesGrams: 65, fatGrams: 12 };
     } else {
+      if (!gemini) throw httpError(503,"Análise indisponível.");
       const interaction = await gemini.interactions.create({
         model: env.GEMINI_MODEL,
         input: buildGeminiInput(description, req.file),

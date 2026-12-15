@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
-import { getCurrentUser, login, register } from "../controllers/auth.controller.js";
+import { getCurrentUser, login, register, refresh, logout } from "../controllers/auth.controller.js";
 import { requireAuth } from "../middleware/require-auth.js";
 
 const router = Router();
@@ -12,12 +12,20 @@ const authRateLimit = rateLimit({
   legacyHeaders: false,
   message: {
     error: "TOO_MANY_REQUESTS",
-    message: "Muitas tentativas. Aguarde alguns minutos e tente novamente."
-  }
+    message: "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
+  },
 });
 
 router.post("/register", authRateLimit, register);
 router.post("/login", authRateLimit, login);
+const sessionLimit = rateLimit({
+  windowMs: 60000,
+  limit: 60,
+  legacyHeaders: false,
+  message: { error: "RATE_LIMIT", message: "Aguarde um minuto." },
+});
+router.post("/refresh", sessionLimit, refresh);
+router.post("/logout", sessionLimit, logout);
 router.get("/me", requireAuth, getCurrentUser);
 
 export default router;

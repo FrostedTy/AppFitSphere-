@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash, createHmac } from "node:crypto";
 import { z } from "zod";
 import prisma from "../lib/prisma.js";
 import { asyncHandler, HttpError, parseOrThrow, uuidSchema } from "../lib/http.js";
@@ -6,23 +6,38 @@ import { createAccessToken } from "../lib/jwt.js";
 import { hashPassword, verifyPassword } from "../lib/password.js";
 import { env } from "../config/env.js";
 
-const passwordSchema = z.string()
+const passwordSchema = z
+  .string()
   .min(8, "A senha deve ter pelo menos 8 caracteres.")
   .max(72, "A senha não pode ultrapassar 72 caracteres.")
   .refine((password) => Buffer.byteLength(password, "utf8") <= 72, {
-    message: "A senha deve ter no máximo 72 bytes em UTF-8."
+    message: "A senha deve ter no máximo 72 bytes em UTF-8.",
   });
 
-const registerSchema = z.object({
-  name: z.string().trim().min(1, "Informe seu nome.").max(120),
-  email: z.string().trim().email("E-mail inválido.").max(254).transform((email) => email.toLowerCase()),
-  password: passwordSchema
-}).strict();
+const registerSchema = z
+  .object({
+    name: z.string().trim().min(1, "Informe seu nome.").max(120),
+    email: z
+      .string()
+      .trim()
+      .email("E-mail inválido.")
+      .max(254)
+      .transform((email) => email.toLowerCase()),
+    password: passwordSchema,
+  })
+  .strict();
 
-const loginSchema = z.object({
-  email: z.string().trim().email("E-mail inválido.").max(254).transform((email) => email.toLowerCase()),
-  password: passwordSchema
-}).strict();
+const loginSchema = z
+  .object({
+    email: z
+      .string()
+      .trim()
+      .email("E-mail inválido.")
+      .max(254)
+      .transform((email) => email.toLowerCase()),
+    password: passwordSchema,
+  })
+  .strict();
 
 const publicUserSelect = {
   id: true,
@@ -32,7 +47,7 @@ const publicUserSelect = {
   proteinGoalG: true,
   carbohydrateGoalG: true,
   fatGoalG: true,
-  createdAt: true
+  createdAt: true,
 };
 
 // Faz comparação bcrypt também quando o e-mail não existe, reduzindo diferença de tempo.
@@ -44,14 +59,82 @@ function tokenLifetimeSeconds(lifetime) {
   return Number(match[1]) * factors[match[2]];
 }
 
-function authResponse(user) {
+const digest = (value) => createHash("sha256").update(value).digest("hex");
+function authResponse(user, sessionId, refreshToken) {
   return {
     user,
-    accessToken: createAccessToken(user),
+    refreshToken,
+    accessToken: createAccessToken(user, sessionId),
     tokenType: "Bearer",
-    expiresIn: tokenLifetimeSeconds(env.JWT_ACCESS_TOKEN_TTL)
+    expiresIn: tokenLifetimeSeconds(env.JWT_ACCESS_TOKEN_TTL),
   };
 }
+
+async function openSession(user) {
+  const token = randomBytes(48).toString("base64url");
+  const session = await prisma.authSession.create({
+    data: {
+      userId: user.id,
+      expiresAt: new Date(Date.now() + env.REFRESH_TTL_DAYS * 86400000),
+      tokens: { create: { hash: digest(token) } },
+    },
+  });
+  return authResponse(user, session.id, token);
+}
+
+const tokenSchema = z.object({ refreshToken: z.string().regex(/^[\w-]{64}$/) }).strict();
+
+export const refresh = asyncHandler(async (req, res) => {
+  const { refreshToken, requestId } = parseOrThrow(tokenSchema.extend({ requestId: uuidSchema }), req.body);
+  const hash = digest(refreshToken);
+  const requestHash = digest(requestId);
+  const result = await prisma.$transaction(async (tx) => {
+    const link = await tx.refreshToken.findUnique({ where: { hash } });
+    if (!link) return null;
+    const id = link.sessionId;
+    await tx.$queryRaw`SELECT id FROM auth_sessions WHERE id=${id}::uuid FOR UPDATE`;
+    const session = await tx.authSession.findUnique({
+      where: { id },
+      include: { user: { select: publicUserSelect } },
+    });
+    if (!session || session.revokedAt || session.expiresAt <= new Date()) return null;
+    const previous = await tx.refreshToken.findUnique({ where: { hash } });
+    // Identical retries after a lost response must return the same successor.
+    const next = createHmac("sha512", env.JWT_SECRET)
+      .update("refresh:" + refreshToken + ":" + requestId)
+      .digest()
+      .subarray(0, 48)
+      .toString("base64url");
+    if (previous.usedAt) {
+      const successor = await tx.refreshToken.findUnique({ where: { hash: digest(next) } });
+      if (
+        previous.requestHash !== requestHash ||
+        !successor ||
+        successor.usedAt ||
+        Date.now() - previous.usedAt.getTime() > 120000
+      ) {
+        await tx.authSession.update({ where: { id }, data: { revokedAt: new Date() } });
+        return null; // commit the revocation before returning 401
+      }
+    } else {
+      await tx.refreshToken.update({ where: { hash }, data: { usedAt: new Date(), requestHash } });
+      await tx.refreshToken.create({ data: { hash: digest(next), sessionId: id } });
+    }
+    return authResponse(session.user, id, next);
+  });
+  if (!result)
+    return res.status(401).json({ error: "SESSION_REVOKED", message: "Sessão expirada ou revogada." });
+  res.json(result);
+});
+
+export const logout = asyncHandler(async (req, res) => {
+  const { refreshToken } = parseOrThrow(tokenSchema, req.body);
+  await prisma.authSession.updateMany({
+    where: { tokens: { some: { hash: digest(refreshToken) } }, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  res.sendStatus(204);
+});
 
 export const register = asyncHandler(async (req, res) => {
   const input = parseOrThrow(registerSchema, req.body);
@@ -62,31 +145,31 @@ export const register = asyncHandler(async (req, res) => {
       data: {
         name: input.name,
         email: input.email,
-        passwordHash
+        passwordHash,
       },
-      select: publicUserSelect
+      select: publicUserSelect,
     });
   } catch (error) {
     if (error.code === "P2002") throw new HttpError(409, "Já existe uma conta com este e-mail.");
     throw error;
   }
-  res.status(201).json(authResponse(user));
+  res.status(201).json(await openSession(user));
 });
 
 export const login = asyncHandler(async (req, res) => {
   const input = parseOrThrow(loginSchema, req.body);
   const userWithPassword = await prisma.user.findUnique({
     where: { email: input.email },
-    select: { ...publicUserSelect, passwordHash: true }
+    select: { ...publicUserSelect, passwordHash: true },
   });
   const matches = await verifyPassword(input.password, userWithPassword?.passwordHash ?? dummyPasswordHash);
 
   if (!userWithPassword || !matches) {
-    throw new HttpError(401, "E-mail ou senha inválidos.");
+    return res.status(401).json({ error: "INVALID_CREDENTIALS", message: "E-mail ou senha inválidos." });
   }
 
   const { passwordHash: _passwordHash, ...user } = userWithPassword;
-  res.json(authResponse(user));
+  res.json(await openSession(user));
 });
 
 export const getCurrentUser = asyncHandler(async (req, res) => {
