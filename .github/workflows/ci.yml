@@ -1,0 +1,45 @@
+name: Validação
+on:
+  workflow_call:
+  pull_request:
+    paths: ['backend/**', 'frontend/**', '.github/workflows/**']
+  push:
+    branches: [main, develop]
+    paths: ['backend/**', 'frontend/**', '.github/workflows/**']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        package: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.21.0'
+          cache: npm
+          cache-dependency-path: ${{ matrix.package }}/package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - if: matrix.package == 'backend'
+        env:
+          DATABASE_URL: postgresql://127.0.0.1:1/unused_test
+          DIRECT_URL: postgresql://127.0.0.1:1/unused_test
+        run: |
+          npm run prisma:validate
+          npm run prisma:generate
+          find src -name '*.js' -exec node --check {} +
+      - run: npm test
+      - if: matrix.package == 'frontend'
+        run: |
+          npm run typecheck
+          npx expo install --check
+          npx expo export --platform android
+          npx expo export --platform web

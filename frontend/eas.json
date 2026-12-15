@@ -21,14 +21,15 @@
         "credentialsSource": "remote"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api-fitsphere.onrender.com"
+        "EXPO_PUBLIC_STAGE": "preview"
       }
     },
     "production": {
       "environment": "production",
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api-fitsphere.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://api-fitsphere.onrender.com",
+        "EXPO_PUBLIC_STAGE": "production"
       },
       "android": {
         "buildType": "app-bundle",

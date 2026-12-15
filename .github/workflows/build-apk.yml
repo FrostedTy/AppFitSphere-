@@ -1,30 +1,30 @@
-name: Gerar APK Android
-
+name: APK Android autorizado
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
-
+permissions:
+  contents: read
 jobs:
-  build:
+  validate:
+    uses: ./.github/workflows/ci.yml
+  preview:
+    if: github.ref == 'refs/heads/main'
+    needs: validate
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
-      - name: Descarregar codigo do repositorio
-        uses: actions/checkout@v3
-
-      - name: Configurar Node.js
-        uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
         with:
-          node-version: 18
-
-      - name: Instalar dependencias globais do Expo/EAS
-        run: npm install -g eas-cli
-
-      - name: Instalar dependencias do projeto
-        run: cd frontend && npm install
-
-      - name: Iniciar Build do APK na Nuvem
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.21.0'
+      - run: npm ci
+      - run: npm install --global eas-cli@28.3.1
+      - name: Verificar ambiente preview e gerar APK
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EXPO_PUBLIC_API_URL: "https://api-fitsphere.onrender.com"
-        run: cd frontend && eas build --platform android --profile preview --non-interactive
+        run: |
+          eas env:exec preview 'node scripts/check-preview.cjs' --non-interactive
+          eas build --platform android --profile preview --non-interactive

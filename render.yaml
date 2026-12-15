@@ -1,5 +1,4 @@
-# Deploy de produção (serviço Render pago): Docker + migrations antes do release.
-# Para demonstração temporária gratuita, ver render-free.yaml e docs/deploy-producao.md.
+# Publicação e migrações manuais após revisão e backup.
 services:
   - type: web
     name: hipertrofia-api
@@ -9,10 +8,10 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    preDeployCommand: npm run prisma:deploy
     healthCheckPath: /health
     maxShutdownDelaySeconds: 30
-    autoDeployTrigger: checksPass
+    branch: main
+    autoDeployTrigger: "off"
     envVars:
       - key: NODE_ENV
         value: production

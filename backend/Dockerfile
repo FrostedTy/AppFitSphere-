@@ -5,7 +5,7 @@ WORKDIR /app
 ENV PRISMA_CLI_QUERY_ENGINE_TYPE=binary
 
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --omit=dev
 
 COPY prisma ./prisma
 RUN npm run prisma:generate
@@ -13,8 +13,7 @@ RUN npm run prisma:generate
 COPY src ./src
 RUN npm prune --omit=dev && npm cache clean --force
 
-# Runtime não-root: as migrações são aplicadas pelo preDeploy do Render,
-# antes de substituir a instância que atende tráfego.
+# Migrações executadas separadamente sob autorização.
 FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     PORT=10000 \

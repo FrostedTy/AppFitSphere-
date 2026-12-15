@@ -1,5 +1,4 @@
-# SOMENTE para demonstração/QA: Render Free não é recomendado para produção.
-# O plano Free não oferece pre-deploy; por isso este Blueprint aplica migrações durante o build.
+# Publicação e migrações manuais após revisão e backup.
 services:
   - type: web
     name: hipertrofia-api-demo
@@ -7,10 +6,11 @@ services:
     plan: free
     region: ohio
     rootDir: backend
-    buildCommand: npm ci && npm run prisma:generate && npm run prisma:deploy
+    buildCommand: npm ci --omit=dev && npm run prisma:generate
     startCommand: npm start
     healthCheckPath: /health
-    autoDeployTrigger: commit
+    branch: main
+    autoDeployTrigger: "off"
     envVars:
       - key: NODE_ENV
         value: production
