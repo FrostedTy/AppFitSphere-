@@ -7,7 +7,7 @@ App móvel em Expo + TypeScript, com Login/Registro e rastreamento alimentar por
 ```bash
 cd frontend
 cp .env.example .env
-npm install
+npm ci
 npx expo start
 ```
 
@@ -17,7 +17,7 @@ Defina `EXPO_PUBLIC_API_URL` conforme o ambiente: simulador iOS usa `http://loca
 
 ## Fluxo atual
 
-A tela alterna entre Login e Registro, valida os campos, mostra mensagens de erro/carregamento e chama `POST /api/v1/auth/login` ou `/register`. O access token é salvo com `expo-secure-store` em iOS e Android. No browser, fica somente em memória, sem ser gravado no `localStorage`. Na inicialização, o app tenta restaurar a sessão via `GET /api/v1/auth/me`; no logout, apaga o token.
+A tela alterna entre Login e Registro, valida os campos, mostra mensagens de erro/carregamento e chama `POST /api/v1/auth/login` ou `/register`. O par de tokens e o identificador de renovação são salvos com `expo-secure-store` em iOS e Android. No browser, fica somente em memória, sem ser gravado no `localStorage`. Na inicialização, o app tenta restaurar a sessão via `GET /api/v1/auth/me`; no logout, descarta a sessão local e solicita revogação ao servidor. Falhas transitórias permitem nova tentativa. JWT antigos sem sessão exigem novo login.
 
 Após autenticar, o Dashboard é a tela inicial. O resumo calórico e os macros usam `GET /api/v1/nutrition/history` para o dia e fuso local e comparam com as metas existentes no perfil. O gráfico usa somente medições persistidas em `GET /api/v1/progress/body-weight`; registre uma pesagem em quilogramas no próprio painel. Quando não há registros, o gráfico fica em estado vazio (sem valores de exemplo).
 
@@ -25,9 +25,9 @@ Depois de autenticar, toque em **Registrar uma refeição** para abrir a tela al
 
 Para testes físicos sem chamada ao Gemini, o backend suporta uma fixture determinística habilitada apenas com `NODE_ENV=test`, `NUTRITION_AI_MODE=mock` e banco cujo nome contenha `test` ou `e2e`. O resultado é identificado como simulado no app e na descrição salva. Veja [../docs/teste-e2e-dispositivo.md](../docs/teste-e2e-dispositivo.md); a estimativa fixa não deve ser usada como informação nutricional real.
 
-O atalho **Gestão de treinos e séries** permite criar fichas/divisões, adicionar exercícios do catálogo (ou cadastrar um exercício novo), iniciar/finalizar uma sessão, registrar séries com carga, repetições e descanso, marcar séries concluídas e consultar a progressão de carga por exercício. Todas as chamadas usam a sessão Bearer JWT e os endpoints descritos em `docs/treinos-api.md`.
+O atalho **Gestão de treinos e séries** permite criar treinos avulsos com divisões, adicionar exercícios do catálogo (ou cadastrar um exercício novo), iniciar/finalizar uma sessão, registrar séries com carga, repetições e descanso, marcar séries concluídas e consultar a progressão de carga por exercício. Todas as chamadas usam a sessão Bearer JWT e os endpoints descritos em `docs/treinos-api.md`.
 
-No cabeçalho do Dashboard, **Lembretes** permite habilitar horários diários para café da manhã, almoço e jantar, além de escolher dias e horário semanal de treino. O app agenda notificações locais no sistema iOS/Android; as preferências ficam apenas no dispositivo, sem backend, token push ou conexão após configurar. O sistema pode ajustar o momento exato de entrega conforme seus modos de foco/economia de bateria. O preview Web apenas informa que o recurso exige o app nativo; teste em um dispositivo/simulador pelo Expo Go, ou recompile seu development/production build próprio após a inclusão do plugin.
+No cabeçalho do Dashboard, **Lembretes** permite habilitar horários diários para café da manhã, almoço e jantar, além de escolher dias e horário semanal de treino. O app agenda notificações locais no sistema iOS/Android; as preferências ficam separadas por conta no dispositivo, sem backend, token push ou conexão após configurar. O sistema pode ajustar o momento exato de entrega conforme seus modos de foco/economia de bateria. O preview Web apenas informa que o recurso exige o app nativo; teste em um dispositivo/simulador pelo Expo Go, ou recompile seu development/production build próprio após a inclusão do plugin.
 
 Para executar em um banco vazio, crie o banco PostgreSQL e aplique a migração inicial versionada com `cd backend && npx prisma migrate dev`. Se já havia tabelas criadas manualmente ou banco usado anteriormente, faça baseline da migration em vez de tentar recriar a estrutura.
 

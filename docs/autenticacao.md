@@ -103,6 +103,8 @@ As rotas de treino foram migradas para não receber `userId` na URL. Os controla
 - `409`: e-mail já cadastrado.
 - `429`: limite de tentativas excedido.
 
-## Escopo e melhorias futuras
+## Renovação e saída
 
-Esta primeira versão implementa access token stateless; não há refresh token nem blacklist de revogação. Logout no cliente significa descartar o token, que continua válido até sua expiração. Para sessões revogáveis/multidispositivo, adicione refresh tokens rotativos com armazenamento seguro e uma política explícita de revogação. A camada de rate limit usa armazenamento em memória; em múltiplas instâncias, configure um store compartilhado.
+Cadastro e login também retornam refreshToken opaco. O aplicativo gera um UUID requestId por refresh token. Envie ambos em POST /api/v1/auth/refresh quando receber TOKEN_EXPIRED. Substitua o par após sucesso. Uma repetição do mesmo pedido em até 120 segundos, antes de consumir o sucessor, recupera o mesmo refresh token. Outro reuso revoga a sessão inteira. A validade absoluta padrão é de 30 dias, ajustável por REFRESH_TTL_DAYS. O access token dura no máximo 30 minutos.
+
+POST /api/v1/auth/logout recebe apenas refreshToken e devolve 204. O middleware verifica sid e sub no banco em todas as rotas protegidas. A primeira versão do JWT não inclui sid e requer novo login. Não registrar tokens em logs. O limite por IP usa memória da instância.

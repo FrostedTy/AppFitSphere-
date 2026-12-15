@@ -41,20 +41,25 @@ hipertrofia-app/
     └── progresso-api.md
 ```
 
+## Estado da Etapa 2
+
+Consulte o [relatório técnico](docs/FIT_SPHERE_STAGE_2_REPORT.md) para contratos, testes, segurança e publicação. O editor visual de fichas reutilizáveis fica para a Etapa 4. Execute npm test em cada pacote depois de npm ci. No backend inicie sem DATABASE_URL nem DIRECT_URL exportadas no shell. O teste cria PostgreSQL efêmero próprio.
+
 ## Pré-requisitos e instalação
 
-- Node.js 20+
+- Node.js 24.21.0 (versão usada na validação)
 - PostgreSQL 14+
-- Uma chave da API Gemini no Google AI Studio
+- Gemini é opcional. Sem chave, apenas a análise nutricional fica indisponível.
 
 ```bash
 cd backend
 cp .env.example .env
 # configure DATABASE_URL, GEMINI_API_KEY e JWT_SECRET
 openssl rand -base64 48
-npm install
-npx prisma generate
-npx prisma migrate dev
+npm ci
+npm run prisma:generate
+# Exclusivamente em banco local de desenvolvimento já conferido
+npm run prisma:deploy
 npm run dev
 ```
 
@@ -70,13 +75,13 @@ A API de treinos inclui catálogo de exercícios, CRUD de treinos, início/final
 
 Análise nutricional por texto ou imagem em `POST /api/v1/nutrition/analyze` exige Bearer JWT. Após validar a resposta do Gemini, o backend salva macros, origem e descrição na tabela `meals`, vinculada ao usuário do JWT. `GET /api/v1/nutrition/history` retorna refeições e totais do dia no fuso solicitado. A imagem é processada em memória e não é persistida; a chave Gemini permanece exclusivamente no backend. Veja [docs/nutricao-api.md](docs/nutricao-api.md).
 
-O frontend Expo inclui Login/Registro com sessão JWT, rastreamento alimentar por texto ou câmera/galeria e Gestão de Treinos. A tela de treinos cria fichas e exercícios, registra carga/repetições/descanso, marca séries concluídas e mostra a progressão de carga. Veja [frontend/README.md](frontend/README.md) para configuração e execução; para executar o fluxo completo num aparelho com IA simulada, siga [docs/teste-e2e-dispositivo.md](docs/teste-e2e-dispositivo.md).
+O frontend Expo inclui Login/Registro com sessão JWT, rastreamento alimentar por texto ou câmera/galeria e Gestão de Treinos. A tela de treinos cria sessões avulsas e exercícios, registra carga/repetições/descanso, marca séries concluídas e mostra a progressão de carga. Veja [frontend/README.md](frontend/README.md) para configuração e execução; para executar o fluxo completo num aparelho com IA simulada, siga [docs/teste-e2e-dispositivo.md](docs/teste-e2e-dispositivo.md).
 
 O Dashboard resume o consumo do dia com calorias e macros versus as metas da conta, e exibe a evolução de peso a partir de medições reais registradas em `/api/v1/progress/body-weight`. O formulário de pesagem salva os dados no perfil autenticado; o app não inventa valores quando o histórico está vazio. Veja [docs/progresso-api.md](docs/progresso-api.md).
 
 O atalho **Lembretes** configura notificações locais para horários de refeições e dias/horário de treino. O agendamento acontece no próprio iOS/Android e as preferências são mantidas no dispositivo; esta implementação não coleta tokens, não envia push remoto e não adiciona serviço ou worker ao backend. Horários podem sofrer ajustes do sistema, e o preview Web não dispara esses lembretes. Veja [frontend/README.md](frontend/README.md).
 
-Para iniciar o app mobile, configure `frontend/.env` copiando `frontend/.env.example`, depois execute `cd frontend && npm install && npx expo start`.
+Para iniciar o app mobile, configure `frontend/.env` copiando `frontend/.env.example`, depois execute `cd frontend && npm ci && npx expo start`.
 
 ## Publicação e builds Android
 
@@ -86,4 +91,4 @@ Para testar no dispositivo físico o fluxo alimentar com fixture determinística
 
 ## Limites desta iteração
 
-O servidor usa access tokens stateless; logout descarta o token no cliente, que permanece válido até a expiração. Não há refresh token/blacklist. O rate limit padrão usa memória local, portanto deve receber um store compartilhado antes de executar várias instâncias. O acompanhamento de hidratação, medidas corporais adicionais e edição de metas fica para uma próxima etapa.
+O servidor verifica sessões revogáveis por dispositivo. Logout sem conexão pode deixar a revogação remota pendente. O rate limit padrão usa memória local, portanto deve receber um store compartilhado antes de executar várias instâncias. O acompanhamento de hidratação, medidas corporais adicionais e edição de metas fica para uma próxima etapa.

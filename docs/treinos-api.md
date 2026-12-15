@@ -6,14 +6,28 @@ Prefixo: `/api/v1`. Os corpos e respostas são JSON, exceto quando o status for 
 
 Todas as rotas deste documento exigem `Authorization: Bearer <accessToken>`. O usuário dono dos dados é derivado do subject validado pelo middleware JWT; não há `userId` nas URLs. Para cadastro/login e demais detalhes, veja [autenticacao.md](autenticacao.md).
 
+## Fichas e sessões
+
+GET e POST /templates listam e criam fichas. GET, PATCH e DELETE /templates/:id consultam, editam ou arquivam. O PATCH exige version atual e substitui a coleção exercises inteira quando fornecida. A posição em cada lista determina a ordem. POST /templates/:id/duplicate duplica e POST /templates/:id/sessions inicia uma sessão independente. Ambos aceitam nome opcional no campo name.
+
+Exemplo de corpo para criação com um ID acessível da API:
+
+```json
+{"name":"Superior","split":"A","weekdays":[1,4],"exercises":[{"exerciseId":"<UUID>","sets":[{"repetitions":8,"weightKg":40,"restSeconds":90,"rir":2,"rpe":8}]}]}
+```
+
+Os dias vão de segunda (1) a domingo (7). A API também aceita sessões avulsas por POST /workouts. GET /workouts?status=in_progress permite retomada. Cabeçalho Idempotency-Key com UUID por operação de escrita permite detectar repetição com 409. Reutilize a chave ao repetir o mesmo pedido e recarregue o estado após conflito. Em PATCH de item use order a partir de 0, e em PATCH de série use setNumber a partir de 1. Inclusões explícitas devem indicar a próxima posição. Uma série concluída exige sessão iniciada e repetições positivas. O encerramento exige pelo menos uma série concluída e bloqueia alterações de sessão e filhos.
+
 ## Catálogo de exercícios
+
+GET /exercises/:exerciseId lê um item visível. A autenticação determina o dono do novo exercício. Oficiais são somente leitura. IDs privados de terceiros retornam 404.
 
 | Método | Endpoint | Uso |
 | --- | --- | --- |
 | `GET` | `/exercises?search=agachamento&muscleGroup=quadríceps&limit=30&offset=0` | Lista e filtra exercícios |
 | `POST` | `/exercises` | Cria exercício |
 | `PATCH` | `/exercises/:exerciseId` | Atualiza campos do exercício |
-| `DELETE` | `/exercises/:exerciseId` | Exclui; retorna `409` se estiver associado a algum treino |
+| `DELETE` | `/exercises/:exerciseId` | Arquiva apenas exercício próprio, mantendo os snapshots |
 
 Exemplo de criação:
 
