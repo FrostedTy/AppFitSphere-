@@ -85,7 +85,24 @@ export async function startDatabase() {
       "INSERT INTO workout_sets(id,workout_exercise_id,set_number,weight_kg,repetitions,completed) VALUES($1,$2,1,55,8,true)",
       [ids[4], ids[3]],
     );
-    for (const name of files.slice(2)) await apply(name);
+    for (const name of files.slice(2)) {
+      if (name === "20261215040000_catalog") {
+        ids.push(randomUUID(), randomUUID());
+        await client.query(
+          "INSERT INTO exercises(id,owner_id,name,updated_at) VALUES($1,$2,'Tríceps antigo',now())",
+          [ids[5], ids[0]],
+        );
+        await client.query(
+          "INSERT INTO workout_templates(id,user_id,name,updated_at) VALUES($1,$2,'Ficha anterior',now())",
+          [ids[6], ids[0]],
+        );
+        await client.query(
+          'INSERT INTO template_exercises(id,template_id,exercise_id,"order") VALUES($1,$2,$3,0)',
+          [randomUUID(), ids[6], ids[5]],
+        );
+      }
+      await apply(name);
+    }
     return {
       client,
       ids,

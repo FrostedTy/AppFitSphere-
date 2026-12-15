@@ -1,6 +1,16 @@
 import { Router } from "express";
 import {
-  getExercise, listTemplates, getTemplate, createTemplate, updateTemplate, archiveTemplate, duplicateTemplate, runTemplate,
+  addBatch,
+  filterOptions,
+  favorite,
+  getExercise,
+  listTemplates,
+  getTemplate,
+  createTemplate,
+  updateTemplate,
+  archiveTemplate,
+  duplicateTemplate,
+  runTemplate,
   addExerciseToWorkout,
   addSet,
   createExercise,
@@ -18,19 +28,23 @@ import {
   updateExercise,
   updateSet,
   updateWorkout,
-  updateWorkoutExercise
+  updateWorkoutExercise,
 } from "../controllers/workouts.controller.js";
 
 const router = Router();
 
-router.get("/templates",listTemplates);
-router.post("/templates",createTemplate);
-router.get("/templates/:id",getTemplate);
-router.patch("/templates/:id",updateTemplate);
-router.delete("/templates/:id",archiveTemplate);
-router.post("/templates/:id/duplicate",duplicateTemplate);
-router.post("/templates/:id/sessions",runTemplate);
-router.get("/exercises/:exerciseId",getExercise);
+router.get("/templates", listTemplates);
+router.post("/templates", createTemplate);
+router.get("/templates/:id", getTemplate);
+router.patch("/templates/:id", updateTemplate);
+router.delete("/templates/:id", archiveTemplate);
+router.post("/templates/:id/duplicate", duplicateTemplate);
+router.post("/templates/:id/sessions", runTemplate);
+router.get("/exercises/filters", filterOptions);
+router.put("/exercises/:exerciseId/favorite", favorite);
+router.delete("/exercises/:exerciseId/favorite", favorite);
+router.post("/workouts/:workoutId/exercises/batch", addBatch);
+router.get("/exercises/:exerciseId", getExercise);
 router.get("/exercises", listExercises);
 router.post("/exercises", createExercise);
 router.patch("/exercises/:exerciseId", updateExercise);

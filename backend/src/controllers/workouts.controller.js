@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { options, terms } from "../catalog/data.js";
+import { searchCatalog, present, withFavorite } from "../catalog/query.js";
 import { z } from "zod";
 import prisma from "../lib/prisma.js";
 import { asyncHandler, HttpError, parseOrThrow, uuidSchema } from "../lib/http.js";
@@ -25,6 +27,11 @@ const exerciseCreateSchema = z
   .object({
     name: z.string().trim().min(1).max(120),
     muscleGroup: z.string().trim().max(80).nullable().optional(),
+    equipment: z
+      .array(z.enum(options.equipment))
+      .max(12)
+      .refine((v) => new Set(v).size === v.length)
+      .optional(),
     instructions: z.string().trim().max(5000).nullable().optional(),
   })
   .strict();
@@ -71,15 +78,6 @@ const pageSchema = z
     offset: z.coerce.number().int().min(0).max(100000).default(0),
   })
   .strict();
-const exerciseListQuerySchema = z
-  .object({
-    search: z.string().trim().max(120).optional(),
-    muscleGroup: z.string().trim().max(80).optional(),
-    limit: z.coerce.number().int().min(1).max(100).default(30),
-    offset: z.coerce.number().int().min(0).max(100_000).default(0),
-  })
-  .strict();
-
 const workoutListQuerySchema = z
   .object({
     from: dateTimeSchema.optional(),
@@ -169,44 +167,63 @@ function mutation(status, handler) {
   });
 }
 
-export const listExercises = asyncHandler(async (req, res) => {
-  const { limit, offset, search, muscleGroup } = parseOrThrow(exerciseListQuerySchema, req.query);
-  const where = {
-    ...visible(req.auth.userId),
-    ...(search && { name: { contains: search, mode: "insensitive" } }),
-    ...(muscleGroup && { muscleGroup: { equals: muscleGroup, mode: "insensitive" } }),
-  };
-  const [items, total] = await prisma.$transaction([
-    prisma.exercise.findMany({ where, orderBy: [{ name: "asc" }, { id: "asc" }], take: limit, skip: offset }),
-    prisma.exercise.count({ where }),
-  ]);
-  res.json({ items, page: { limit, offset, total } });
-});
-export const getExercise = asyncHandler(async (req, res) => {
-  res.json(
-    found(
-      await prisma.exercise.findFirst({
-        where: { id: idOf(req.params.exerciseId), ...visible(req.auth.userId) },
-      }),
-    ),
-  );
-});
-export const createExercise = mutation(201, (tx, ownerId, req) =>
-  tx.exercise.create({ data: { ...parseOrThrow(exerciseCreateSchema, req.body), ownerId } }),
+export const filterOptions = (_req, res) => res.json(options);
+export const listExercises = asyncHandler(async (req, res) =>
+  res.json(await searchCatalog(prisma, req.auth.userId, req.query)),
 );
+export const getExercise = asyncHandler(async (req, res) => {
+  const { userId } = req.auth;
+  const row = found(
+    await prisma.exercise.findFirst({
+      where: { id: idOf(req.params.exerciseId), ...visible(userId) },
+      include: withFavorite(userId),
+    }),
+  );
+  const related =
+    row.official && row.pattern
+      ? await prisma.exercise.findMany({
+          where: {
+            official: true,
+            archivedAt: null,
+            id: { not: row.id },
+            pattern: row.pattern,
+            muscleGroup: row.muscleGroup,
+            kind: row.kind,
+            movement: row.movement,
+          },
+          select: { id: true, name: true },
+          orderBy: [{ name: "asc" }, { id: "asc" }],
+          take: 4,
+        })
+      : [];
+  res.json({ ...present(row), related });
+});
+export const createExercise = mutation(201, async (tx, ownerId, req) => {
+  const data = parseOrThrow(exerciseCreateSchema, req.body);
+  return present(await tx.exercise.create({ data: { ...data, ownerId, searchTerms: terms(data.name) } }));
+});
 function changeExercise(remove) {
   return mutation(remove ? 204 : 200, async (tx, ownerId, req) => {
     const id = idOf(req.params.exerciseId);
     const where = { id, ownerId, official: false, archivedAt: null };
     found(await tx.exercise.findFirst({ where }));
-    return tx.exercise.update({
-      where,
-      data: remove ? { archivedAt: new Date() } : parseOrThrow(exerciseUpdateSchema, req.body),
-    });
+    const data = remove ? { archivedAt: new Date() } : parseOrThrow(exerciseUpdateSchema, req.body);
+    if (data.name) data.searchTerms = terms(data.name);
+    if (remove) await tx.exerciseFavorite.deleteMany({ where: { userId: ownerId, exerciseId: id } });
+    return present(await tx.exercise.update({ where, data, include: withFavorite(ownerId) }));
   });
 }
 export const updateExercise = changeExercise(false);
 export const deleteExercise = changeExercise(true);
+export const favorite = mutation(200, async (tx, userId, req) => {
+  const exerciseId = idOf(req.params.exerciseId);
+  found(await tx.exercise.findFirst({ where: { id: exerciseId, ...visible(userId) }, select: { id: true } }));
+  const where = { userId, exerciseId };
+  if (req.method === "PUT")
+    await tx.exerciseFavorite.upsert({ where: { userId_exerciseId: where }, create: where, update: {} });
+  else await tx.exerciseFavorite.deleteMany({ where });
+  return { favorite: req.method === "PUT" };
+});
 
 const setFields = setCreateSchema.omit({ setNumber: true, completed: true });
 const templateSchema = workoutCreateSchema.omit({ scheduledAt: true }).extend({
@@ -409,6 +426,40 @@ async function position(model, where, field, first, id, target) {
   for (const row of changes) await model.update({ where: { id: row.id }, data: { [field]: -row.to - 1 } });
   for (const row of changes) await model.update({ where: { id: row.id }, data: { [field]: row.to } });
 }
+
+const batchSchema = z
+  .object({
+    exerciseIds: z
+      .array(uuidSchema)
+      .min(1)
+      .max(30)
+      .refine((ids) => new Set(ids).size === ids.length),
+    expectedCount: z.number().int().min(0).max(500),
+  })
+  .strict();
+export const addBatch = sessionWrite(201, async (tx, w, req) => {
+  const { exerciseIds, expectedCount } = parseOrThrow(batchSchema, req.body);
+  const where = { workoutId: w.id };
+  if (
+    expectedCount + exerciseIds.length > 501 ||
+    (await tx.workoutExercise.count({ where })) !== expectedCount
+  )
+    conflict("Reabra o treino e confira os exercícios antes de continuar.");
+  const rows = await tx.exercise.findMany({ where: { id: { in: exerciseIds }, ...visible(w.userId) } });
+  if (rows.length !== exerciseIds.length) throw new HttpError(404, "Exercício indisponível.");
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  await position(tx.workoutExercise, where, "order", 0);
+  await tx.workoutExercise.createMany({
+    data: exerciseIds.map((id, i) => ({
+      ...where,
+      ...snapshot(byId.get(id.toLowerCase())),
+      order: expectedCount + i,
+    })),
+  });
+  return serializeWorkout(
+    await tx.workout.findUniqueOrThrow({ where: { id: w.id, userId: w.userId }, include: workoutInclude }),
+  );
+});
 
 export const addExerciseToWorkout = sessionWrite(201, async (tx, w, req) => {
   const { exerciseId, notes, order } = parseOrThrow(addWorkoutExerciseSchema, req.body);

@@ -302,25 +302,204 @@ test("real mobile session coordinator renews against the local API", async () =>
   const login = await post(null, "/auth/login", credentials("ana"), 200);
   const { sid, sub } = jwt.decode(login.accessToken);
   const key = jwt.sign({ sid, sub }, process.env.JWT_SECRET, {
-    issuer: "hipertrofia-app-api", expiresIn: -1
+    issuer: "hipertrofia-app-api",
+    expiresIn: -1,
   });
   let saved = null;
   const store = createSessionStore({
-    uuid: randomUUID, read: async () => saved, write: async value => { saved = value; },
-    renew: ({refreshToken,requestId}) => post(null,"/auth/refresh",{refreshToken,requestId},200),
-    revoke: refreshToken => post(null,"/auth/logout",{refreshToken},204)
+    uuid: randomUUID,
+    read: async () => saved,
+    write: async (value) => {
+      saved = value;
+    },
+    renew: ({ refreshToken, requestId }) => post(null, "/auth/refresh", { refreshToken, requestId }, 200),
+    revoke: (refreshToken) => post(null, "/auth/logout", { refreshToken }, 204),
   });
-  await store.login(key,login.refreshToken);
-  const readProfile = async access => {
-    const result = await fetch(base + "/auth/me", {headers:{Authorization:"Bearer "+access}});
+  await store.login(key, login.refreshToken);
+  const readProfile = async (access) => {
+    const result = await fetch(base + "/auth/me", { headers: { Authorization: "Bearer " + access } });
     const body = await result.json();
-    if (!result.ok) throw new ApiError(result.status,body.error,body.message);
+    if (!result.ok) throw new ApiError(result.status, body.error, body.message);
     return body.user.id;
   };
-  assert.deepEqual(await Promise.all([store.request(key,readProfile),store.request(key,readProfile)]),[sub,sub]);
+  assert.deepEqual(await Promise.all([store.request(key, readProfile), store.request(key, readProfile)]), [
+    sub,
+    sub,
+  ]);
   const renewed = saved;
   assert.ok(renewed.refreshToken !== login.refreshToken);
   await store.logout();
-  assert.equal(saved,null);
-  await get(renewed,"/auth/me",401);
+  assert.equal(saved, null);
+  await get(renewed, "/auth/me", 401);
+});
+
+import { catalog, compile, source, normalize } from "../src/catalog/data.js";
+import { importCatalog } from "../src/catalog/import.js";
+import { rankAlternatives } from "../src/catalog/compatibility.js";
+const search = (user, query) => get(user, "/exercises?" + new URLSearchParams(query));
+const first = async (q) => (await search(a, { search: q })).items[0];
+const fav = (user, id, method = "PUT", status = 200) =>
+  call(user, method, "/exercises/" + id + "/favorite", undefined, status);
+
+test("catalog: stable identity, licensed data, distinct normalized names and classification", () => {
+  assert.ok(catalog.length >= 300);
+  const second = compile();
+  for (const k of ["sourceKey", "id", "name", "english"])
+    assert.equal(new Set(catalog.map((e) => normalize(e[k]))).size, catalog.length);
+  assert.deepEqual(
+    catalog.map((e) => e.id),
+    second.map((e) => e.id),
+  );
+  assert.ok(catalog.every((e) => e.pattern && e.equipment.length && !e.secondary.includes(e.muscleGroup)));
+  assert.throws(() => compile(undefined, { ...source, license: "unknown" }));
+  assert.throws(() => compile([{ pattern: "bad" }]));
+  assert.equal(normalize(" TrÍCePs  na  polia! "), "triceps na polia");
+});
+test("catalog: dry run, isolated seed, idempotence, targeted update and preservation", async () => {
+  const prior = await prisma.exercise.count();
+  assert.equal((await importCatalog(prisma)).insert, catalog.length);
+  assert.equal(await prisma.exercise.count(), prior);
+  assert.equal((await importCatalog(prisma, { dryRun: false })).insert, catalog.length);
+  assert.equal((await importCatalog(prisma, { dryRun: false })).unchanged, catalog.length);
+  assert.equal(await prisma.exercise.count(), prior + catalog.length);
+  await prisma.exercise.update({ where: { id: catalog[0].id }, data: { cue: "outdated" } });
+  assert.equal((await importCatalog(prisma, { dryRun: false })).update, 1);
+  assert.equal((await get(a, "/exercises/" + privateId)).ownerId, a.user.id);
+  assert.equal(
+    (await prisma.workoutExercise.findUnique({ where: { id: db.ids[3] } })).exerciseName,
+    "Legacy curl",
+  );
+});
+test("stage 2 private exercise and template survive migration and repeated imports", async () => {
+  const prior = await prisma.workoutTemplate.findUniqueOrThrow({
+    where: { id: db.ids[6] },
+    include: { exercises: { include: { exercise: true } } },
+  });
+  const item = prior.exercises[0].exercise;
+  assert.equal(prior.userId, db.ids[0]);
+  assert.equal(item.id, db.ids[5]);
+  assert.equal(item.ownerId, prior.userId);
+  assert.equal(item.official, false);
+  assert.equal(item.archivedAt, null);
+  assert.deepEqual(item.searchTerms, ["triceps antigo"]);
+  assert.equal((await search(a, { search: "triceps antigo" })).page.total, 0);
+});
+test("search: exact aliases, English, typo, partial, accents, distinct hinge exercises", async () => {
+  for (const q of ["supino", "bench press", "supnio", "SUPINO RETO COM BARRA"])
+    assert.equal((await first(q)).name, "Supino reto com barra");
+  assert.equal((await first("squat")).name, "Agachamento livre com barra");
+  assert.equal((await first("pulldown")).name, "Puxada alta aberta");
+  assert.notEqual((await first("Stiff")).id, (await first("Terra romeno")).id);
+  assert.deepEqual(await search(a, { search: "tríceps" }), await search(a, { search: "Triceps" }));
+  assert.ok((await search(a, { search: "inclina" })).page.total > 2);
+});
+test("combined filters, stable pagination and details", async () => {
+  const options = await get(a, "/exercises/filters");
+  assert.ok(options.equipment.includes("Barra W"));
+  assert.equal((await search(a, { pattern: "Adução de ombro" })).page.total, 2);
+  const query = {
+    muscleGroup: "Peitoral",
+    secondary: "Tríceps",
+    equipment: "Halteres",
+    scope: "Oficiais",
+    category: "Musculação",
+    movement: "Dinâmico",
+    pattern: "Empurrar horizontal",
+    kind: "Composto",
+    limit: 2,
+  };
+  const page = await search(a, query);
+  assert.ok(page.page.total > 2);
+  assert.deepEqual(await search(a, query), page);
+  const next = await search(a, { ...query, offset: 2 });
+  assert.ok(next.items.every((e) => !page.items.some((x) => x.id === e.id)));
+  const item = await get(a, "/exercises/" + page.items[0].id);
+  assert.ok(item.related.length && item.source.license === "Unlicense");
+  assert.ok((await search(a, { ...query, difficulty: item.difficulty })).items.some((e) => e.id === item.id));
+  assert.equal((await search(a, { ...query, offset: 999 })).page.total, page.page.total);
+});
+test("favorites persist per account, are idempotent and enforce authorization", async () => {
+  const { id } = await first("bench press");
+  await fav(a, id);
+  await fav(a, id);
+  assert.equal((await search(a, { favorites: true })).page.total, 1);
+  assert.equal((await search(b, { favorites: true })).page.total, 0);
+  assert.equal((await get(a, "/exercises/" + id)).favorite, true);
+  await fav(b, privateId, "PUT", 404);
+  await fav(b, privateId, "DELETE", 404);
+  await fav(a, id, "DELETE");
+  assert.equal((await search(a, { favorites: true })).page.total, 0);
+  await patch(a, "/exercises/" + id, { name: "bad" }, 404);
+  await del(a, "/exercises/" + id, 404);
+});
+test("private editing, atomic batch, snapshots and archive cleanup", async () => {
+  const local = await post(a, "/exercises", {
+    name: "Variação única",
+    muscleGroup: "Peitoral",
+    equipment: ["Polia"],
+  });
+  await patch(a, "/exercises/" + local.id, { name: "Variação editada", equipment: ["Halteres"] });
+  assert.equal((await search(b, { search: "variacao editada" })).page.total, 0);
+  assert.equal(
+    (await search(a, { scope: "Personalizados", equipment: "Halteres", search: "variacao" })).items[0].id,
+    local.id,
+  );
+  await fav(a, local.id);
+  const other = await post(b, "/exercises", { name: "Other" });
+  const workout = await post(a, "/workouts", { name: "Batch" });
+  const path = "/workouts/" + workout.id + "/exercises/batch";
+  await post(a, path, { exerciseIds: [local.id, other.id], expectedCount: 0 }, 404);
+  const ids = [local.id, catalog[0].id];
+  const result = await post(a, path, { exerciseIds: ids, expectedCount: 0 });
+  assert.deepEqual(
+    result.exercises.map((x) => x.exerciseId),
+    ids,
+  );
+  await post(a, path, { exerciseIds: ids, expectedCount: 0 }, 409);
+  await del(a, "/exercises/" + local.id);
+  assert.equal(await prisma.exerciseFavorite.count({ where: { exerciseId: local.id } }), 0);
+  assert.equal((await get(a, "/workouts/" + workout.id)).exercises[0].exercise.name, "Variação editada");
+});
+test("alternatives: ranking, constraints, ownership and equipment", () => {
+  const [bar, db] = catalog;
+  const fly = catalog.find((e) => e.name === "Crucifixo reto com halteres");
+  const ctx = { userId: a.user.id, available: db.equipment };
+  const unknown = { ...db, id: "unknown", pattern: null };
+  const hidden = { ...db, id: "hidden", ownerId: b.user.id, official: false };
+  const candidates = [
+    unknown,
+    fly,
+    db,
+    hidden,
+    { ...db, id: "old", archivedAt: new Date() },
+    catalog.find((e) => e.name === "Supino reto na máquina"),
+  ];
+  const ranked = rankAlternatives(bar, candidates, ctx);
+  assert.deepEqual(
+    ranked.map((x) => x.id),
+    [db.id, fly.id],
+  );
+  assert.ok(ranked[0].compatible && !ranked[1].compatible && ranked[0].score > ranked[1].score);
+  assert.deepEqual(ranked, rankAlternatives(bar, candidates.reverse(), ctx));
+  assert.equal(rankAlternatives(bar, [db], { ...ctx, restricted: [db.id], favorites: [db.id] }).length, 0);
+  assert.equal(rankAlternatives(bar, [db], { ...ctx, needsReview: true }).length, 0);
+  assert.equal(rankAlternatives(bar, [db], { ...ctx, available: ["Halteres"] }).length, 0);
+});
+test("catalog benchmark: 5 warmups, 50 sequential authenticated pages over loopback", async () => {
+  const samples = [],
+    queries = [
+      {},
+      { search: "supino" },
+      { equipment: "Halteres", kind: "Composto" },
+      { search: "triceps" },
+      { search: "squat" },
+    ];
+  for (let i = 0; i < 55; i++) {
+    const start = performance.now();
+    const result = await search(a, { ...queries[i % 5], limit: 20 });
+    if (i >= 5) samples.push(performance.now() - start);
+    assert.ok(result.items.length > 0 && result.items.length <= 20);
+  }
+  samples.sort((a, b) => a - b);
+  console.log("Catalog HTTP ms", { p50: samples[24], p95: samples[47], max: samples[49] });
 });
