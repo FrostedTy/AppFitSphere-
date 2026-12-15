@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  getExercise, listTemplates, getTemplate, createTemplate, updateTemplate, archiveTemplate, duplicateTemplate, runTemplate,
   addExerciseToWorkout,
   addSet,
   createExercise,
@@ -22,7 +23,14 @@ import {
 
 const router = Router();
 
-// Catálogo global de exercícios (a API inteira já está protegida no app Express).
+router.get("/templates",listTemplates);
+router.post("/templates",createTemplate);
+router.get("/templates/:id",getTemplate);
+router.patch("/templates/:id",updateTemplate);
+router.delete("/templates/:id",archiveTemplate);
+router.post("/templates/:id/duplicate",duplicateTemplate);
+router.post("/templates/:id/sessions",runTemplate);
+router.get("/exercises/:exerciseId",getExercise);
 router.get("/exercises", listExercises);
 router.post("/exercises", createExercise);
 router.patch("/exercises/:exerciseId", updateExercise);
