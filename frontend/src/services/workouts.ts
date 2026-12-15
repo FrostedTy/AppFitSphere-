@@ -45,14 +45,14 @@ export function addExerciseToWorkout(token: string, workoutId: string, exerciseI
 }
 
 export function addWorkoutSet(token: string, workoutId: string, workoutExerciseId: string, input: {
-  setNumber: number; repetitions: number; weightKg: number; restSeconds: number; completed?: boolean;
+  setNumber: number; repetitions: number; weightKg: number; restSeconds: number; rir?: number; rpe?: number; completed?: boolean;
 }) {
   return apiRequest<WorkoutSet>(`/api/v1/workouts/${encodeURIComponent(workoutId)}/exercises/${encodeURIComponent(workoutExerciseId)}/sets`, {
     method: "POST", token, body: input
   });
 }
 
-export function updateWorkoutSet(token: string, workoutId: string, workoutExerciseId: string, setId: string, input: Partial<Pick<WorkoutSet, "repetitions" | "weightKg" | "restSeconds" | "completed">>) {
+export function updateWorkoutSet(token: string, workoutId: string, workoutExerciseId: string, setId: string, input: Partial<Pick<WorkoutSet, "repetitions" | "weightKg" | "restSeconds" | "completed" | "rir" | "rpe">>) {
   return apiRequest<WorkoutSet>(`/api/v1/workouts/${encodeURIComponent(workoutId)}/exercises/${encodeURIComponent(workoutExerciseId)}/sets/${encodeURIComponent(setId)}`, {
     method: "PATCH", token, body: input
   });

@@ -5,6 +5,8 @@ export type WorkoutSet = {
   weightKg: number | string | null;
   restSeconds: number | null;
   completed: boolean;
+  rir: number | null;
+  rpe: number | null;
   createdAt?: string;
 };
 
@@ -29,6 +31,8 @@ export type Workout = {
   id: string;
   name: string;
   split: string | null;
+  templateId: string | null;
+  templateVersion: number | null;
   scheduledAt: string | null;
   startedAt: string | null;
   finishedAt: string | null;

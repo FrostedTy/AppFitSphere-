@@ -143,7 +143,7 @@ export function WorkoutsScreen({ token, onBack }: { token: string; onBack: () =>
     const weightKg = parseDecimal(draft.weight);
     const repetitions = parseWholeNumber(draft.repetitions);
     const restSeconds = parseWholeNumber(draft.rest);
-    if (weightKg === null || repetitions === null || restSeconds === null || weightKg < 0 || repetitions < 0 || restSeconds < 0) {
+    if (weightKg === null || repetitions === null || restSeconds === null || weightKg < 0 || repetitions < 1 || restSeconds < 0) {
       setError("Preencha carga, repetições e descanso com valores numéricos válidos.");
       return;
     }
@@ -359,11 +359,11 @@ function WorkoutDetail({
 
       <View style={styles.exerciseSectionHeader}>
         <View><Text style={styles.sectionTitle}>Exercícios</Text><Text style={styles.sectionSubtitle}>Registre carga, reps e descanso por série</Text></View>
-        <Pressable onPress={onAddExercise} style={styles.addExerciseButton}><Text style={styles.plus}>＋</Text></Pressable>
+        <Pressable disabled={completed} onPress={onAddExercise} style={styles.addExerciseButton}><Text style={styles.plus}>＋</Text></Pressable>
       </View>
 
       {workout.exercises.length === 0 ? (
-        <View style={styles.emptyExercise}><Text style={styles.emptyTitle}>Adicione o primeiro exercício</Text><Text style={styles.emptyCopy}>Escolha um exercício do catálogo ou crie um novo para esta ficha.</Text><Pressable onPress={onAddExercise} style={styles.inlineLink}><Text style={styles.inlineLinkText}>Abrir catálogo</Text></Pressable></View>
+        <View style={styles.emptyExercise}><Text style={styles.emptyTitle}>Adicione o primeiro exercício</Text><Text style={styles.emptyCopy}>Escolha um exercício do catálogo ou crie um novo para esta ficha.</Text><Pressable disabled={completed} onPress={onAddExercise} style={styles.inlineLink}><Text style={styles.inlineLinkText}>Abrir catálogo</Text></Pressable></View>
       ) : workout.exercises.map((item, index) => (
         <ExerciseCard
           key={item.id}
@@ -371,6 +371,8 @@ function WorkoutDetail({
           index={index}
           draft={drafts[item.id] ?? { weight: "", repetitions: "", rest: "90" }}
           saving={saving}
+          started={started}
+          finished={completed}
           progression={progression[item.exerciseId]}
           progressionLoading={progressionLoading === item.exerciseId}
           onDraftChange={(key, value) => onDraftChange(item.id, key, value)}
@@ -385,6 +387,7 @@ function WorkoutDetail({
 }
 
 function ExerciseCard({
+  started, finished,
   item,
   index,
   draft,
@@ -399,6 +402,8 @@ function ExerciseCard({
   item: WorkoutExercise;
   index: number;
   draft: SetDraft;
+  started: boolean;
+  finished: boolean;
   saving: boolean;
   progression?: ExerciseProgression | null;
   progressionLoading: boolean;
@@ -425,7 +430,7 @@ function ExerciseCard({
               <Text style={styles.setValue}>{set.weightKg === null ? "—" : `${formatNumber(Number(set.weightKg))} kg`}</Text>
               <Text style={styles.setValue}>{set.repetitions ?? "—"}</Text>
               <Text style={styles.setValue}>{set.restSeconds === null ? "—" : `${set.restSeconds}s`}</Text>
-              <Pressable onPress={() => onToggleSet(set)} disabled={saving} style={[styles.setCheck, set.completed && styles.setCheckDone]} accessibilityRole="checkbox" accessibilityState={{ checked: set.completed }} accessibilityLabel={`Marcar série ${set.setNumber} como ${set.completed ? "não concluída" : "concluída"}`}>
+              <Pressable onPress={() => onToggleSet(set)} disabled={saving || !started || finished} style={[styles.setCheck, set.completed && styles.setCheckDone]} accessibilityRole="checkbox" accessibilityState={{ checked: set.completed }} accessibilityLabel={`Marcar série ${set.setNumber} como ${set.completed ? "não concluída" : "concluída"}`}>
                 <Text style={[styles.setCheckText, set.completed && styles.setCheckTextDone]}>{set.completed ? "✓" : ""}</Text>
               </Pressable>
             </View>
@@ -433,7 +438,7 @@ function ExerciseCard({
         </View>
       ) : <Text style={styles.noSetsText}>Nenhuma série registrada ainda.</Text>}
 
-      <Text style={styles.newSetLabel}>NOVA SÉRIE {item.sets.length + 1}</Text>
+      {!finished && <><Text style={styles.newSetLabel}>NOVA SÉRIE {item.sets.length + 1}</Text>
       <View style={styles.setEntryRow}>
         <MiniField label="CARGA (KG)" value={draft.weight} onChangeText={(value) => onDraftChange("weight", value)} keyboardType="decimal-pad" placeholder="0" editable={!saving} />
         <MiniField label="REPS" value={draft.repetitions} onChangeText={(value) => onDraftChange("repetitions", value)} keyboardType="number-pad" placeholder="8" editable={!saving} />
@@ -442,6 +447,7 @@ function ExerciseCard({
       <Pressable onPress={onAddSet} disabled={saving} style={({ pressed }) => [styles.addSetButton, pressed && styles.pressed, saving && styles.disabled]}>
         {saving ? <ActivityIndicator color={C.green} size="small" /> : <><Text style={styles.addSetPlus}>＋</Text><Text style={styles.addSetText}>Registrar série</Text></>}
       </Pressable>
+      </>}
       <Pressable onPress={onProgression} disabled={progressionLoading} style={styles.progressionButton}>
         {progressionLoading ? <ActivityIndicator color={C.green} size="small" /> : <><Text style={styles.progressionGlyph}>↗</Text><Text style={styles.progressionText}>{progression ? "Atualizar progressão" : "Ver progressão de carga"}</Text></>}
       </Pressable>
