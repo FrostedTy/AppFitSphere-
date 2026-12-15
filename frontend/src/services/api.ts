@@ -9,7 +9,7 @@ const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
 export const API_BASE_URL = (configured || (__DEV__ ? local : "")).replace(/\/+$/, "");
 
 type ApiOptions = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "PUT" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   token?: string;
   idempotencyKey?: string;

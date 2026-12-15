@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   SafeAreaView,
@@ -14,25 +13,20 @@ import {
   View
 } from "react-native";
 import {
-  addExerciseToWorkout,
   addWorkoutSet,
-  createExercise,
   createWorkout,
   finishWorkout,
-  getExerciseCatalog,
   getExerciseProgression,
   getWorkout,
   getWorkouts,
   startWorkout,
   updateWorkoutSet
 } from "../services/workouts";
-import type { ExerciseCatalogItem, ExerciseProgression, Workout, WorkoutExercise, WorkoutSet } from "../types/workouts";
+import { ExerciseCatalog } from "../components/ExerciseCatalog";
+import { addCatalogItems } from "../services/catalog";
+import type { ExerciseProgression, Workout, WorkoutExercise, WorkoutSet } from "../types/workouts";
 
-const C = {
-  background: "#0B100E", surface: "#131A16", raised: "#19221D", border: "#29352E",
-  text: "#F4F7F4", muted: "#9BA99F", green: "#B8F36A", red: "#FF8C83",
-  orange: "#FFC46B", blue: "#83C9FF"
-};
+import { colors as C } from "../theme";
 
 type SetDraft = { weight: string; repetitions: string; rest: string };
 
@@ -122,19 +116,12 @@ export function WorkoutsScreen({ token, onBack }: { token: string; onBack: () =>
     }
   };
 
-  const handleAddExercise = async (exercise: ExerciseCatalogItem) => {
+  const handleAddExercises = async (ids: string[]) => {
     if (!selectedWorkout) return;
-    setSaving(true);
-    setError("");
-    try {
-      await addExerciseToWorkout(token, selectedWorkout.id, exercise.id, selectedWorkout.exercises.length);
-      await refreshSelectedWorkout();
-      setShowExercisePicker(false);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível adicionar o exercício.");
-    } finally {
-      setSaving(false);
-    }
+    const updated = await addCatalogItems(token,selectedWorkout.id,ids,selectedWorkout.exercises.length);
+    setSelectedWorkout(updated);
+    setWorkouts(current => current.map(w=>w.id===updated.id?updated:w));
+    setShowExercisePicker(false);
   };
 
   const handleAddSet = async (item: WorkoutExercise) => {
@@ -265,26 +252,8 @@ export function WorkoutsScreen({ token, onBack }: { token: string; onBack: () =>
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {selectedWorkout ? (
-        <ExercisePickerModal
-          visible={showExercisePicker}
-          token={token}
-          adding={saving}
-          onClose={() => setShowExercisePicker(false)}
-          onAdd={(exercise) => void handleAddExercise(exercise)}
-          onCreateAndAdd={async (input) => {
-            setSaving(true);
-            setError("");
-            try {
-              const exercise = await createExercise(token, input);
-              await handleAddExercise(exercise);
-            } catch (cause) {
-              setError(cause instanceof Error ? cause.message : "Não foi possível criar o exercício.");
-            } finally {
-              setSaving(false);
-            }
-          }}
-        />
+      {selectedWorkout && showExercisePicker ? (
+        <ExerciseCatalog token={token} onClose={() => setShowExercisePicker(false)} onAdd={handleAddExercises} />
       ) : null}
     </SafeAreaView>
   );
@@ -473,88 +442,6 @@ function ProgressionCard({ progression }: { progression: ExerciseProgression }) 
   );
 }
 
-function ExercisePickerModal({
-  visible,
-  token,
-  adding,
-  onClose,
-  onAdd,
-  onCreateAndAdd
-}: {
-  visible: boolean;
-  token: string;
-  adding: boolean;
-  onClose: () => void;
-  onAdd: (exercise: ExerciseCatalogItem) => void;
-  onCreateAndAdd: (input: { name: string; muscleGroup?: string }) => Promise<void>;
-}) {
-  const [search, setSearch] = useState("");
-  const [exercises, setExercises] = useState<ExerciseCatalogItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [modalError, setModalError] = useState("");
-  const [newName, setNewName] = useState("");
-  const [newMuscle, setNewMuscle] = useState("");
-
-  useEffect(() => {
-    if (!visible) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      setLoading(true);
-      getExerciseCatalog(token, search)
-        .then((result) => { if (active) setExercises(result.items); })
-        .catch((cause) => { if (active) setModalError(cause instanceof Error ? cause.message : "Não foi possível buscar exercícios."); })
-        .finally(() => { if (active) setLoading(false); });
-    }, 220);
-    return () => { active = false; clearTimeout(timer); };
-  }, [token, search, visible]);
-
-  const create = async () => {
-    if (!newName.trim()) {
-      setModalError("Informe o nome do exercício.");
-      return;
-    }
-    setModalError("");
-    await onCreateAndAdd({ name: newName.trim(), muscleGroup: newMuscle.trim() || undefined });
-    setNewName("");
-    setNewMuscle("");
-  };
-
-  return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <SafeAreaView style={styles.modalSafe}>
-        <StatusBar barStyle="light-content" backgroundColor={C.background} />
-        <ScrollView contentContainerStyle={styles.modalContent} keyboardShouldPersistTaps="handled">
-          <View style={styles.modalHeader}>
-            <View><Text style={styles.kicker}>MONTE SUA FICHA</Text><Text style={styles.modalTitle}>Adicionar exercício</Text></View>
-            <Pressable onPress={onClose} style={styles.modalClose}><Text style={styles.modalCloseText}>×</Text></Pressable>
-          </View>
-          <Field label="BUSCAR NO CATÁLOGO" value={search} onChangeText={setSearch} placeholder="Ex.: supino, agachamento..." autoCapitalize="none" />
-          {modalError ? <ErrorBanner message={modalError} onDismiss={() => setModalError("")} /> : null}
-          {loading ? <View style={styles.loading}><ActivityIndicator color={C.green} /><Text style={styles.muted}>Buscando...</Text></View> : exercises.length === 0 ? <Text style={styles.muted}>Nenhum exercício encontrado. Você pode criar um novo abaixo.</Text> : (
-            <View style={styles.catalogList}>
-              {exercises.map((exercise) => (
-                <Pressable key={exercise.id} onPress={() => onAdd(exercise)} disabled={adding} style={({ pressed }) => [styles.catalogRow, pressed && styles.pressed]}>
-                  <View style={styles.catalogIcon}><Text style={styles.catalogIconText}>＋</Text></View>
-                  <View style={styles.catalogCopy}><Text style={styles.catalogName}>{exercise.name}</Text><Text style={styles.catalogMuscle}>{exercise.muscleGroup || "Grupo não definido"}</Text></View>
-                  <Text style={styles.catalogArrow}>↗</Text>
-                </Pressable>
-              ))}
-            </View>
-          )}
-          <View style={styles.createExerciseCard}>
-            <Text style={styles.formTitle}>Não achou? Crie um exercício</Text>
-            <Field label="NOME" value={newName} onChangeText={setNewName} placeholder="Ex.: Remada unilateral" editable={!adding} />
-            <Field label="GRUPO MUSCULAR" value={newMuscle} onChangeText={setNewMuscle} placeholder="Ex.: Costas" editable={!adding} />
-            <Pressable onPress={() => void create()} disabled={adding} style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed, adding && styles.disabled]}>
-              {adding ? <ActivityIndicator color={C.green} /> : <Text style={styles.secondaryActionText}>Criar e adicionar à ficha</Text>}
-            </Pressable>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </Modal>
-  );
-}
-
 function Field({ label, ...props }: { label: string } & React.ComponentProps<typeof TextInput>) {
   return <View style={styles.field}><Text style={styles.fieldLabel}>{label}</Text><TextInput {...props} style={styles.input} placeholderTextColor="#718077" selectionColor={C.green} autoCorrect={false} /></View>;
 }
@@ -700,21 +587,5 @@ const styles = StyleSheet.create({
   deltaNegative: { color: C.orange },
   progressionEmpty: { color: C.muted, fontSize: 11, lineHeight: 16, marginTop: 6 },
   progressionSessions: { color: C.muted, fontSize: 10, marginTop: 8 },
-  modalSafe: { flex: 1, backgroundColor: C.background },
-  modalContent: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 40 },
-  modalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
-  modalTitle: { color: C.text, fontSize: 22, fontWeight: "900", marginTop: 4 },
-  modalClose: { width: 36, height: 36, borderRadius: 10, backgroundColor: C.surface, alignItems: "center", justifyContent: "center" },
-  modalCloseText: { color: C.muted, fontSize: 24, fontWeight: "900" },
-  catalogList: { gap: 8, marginTop: 4, marginBottom: 16 },
-  catalogRow: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface },
-  catalogIcon: { width: 32, height: 32, borderRadius: 8, backgroundColor: "#27351E", alignItems: "center", justifyContent: "center" },
-  catalogIconText: { color: C.green, fontSize: 16, fontWeight: "900" },
-  catalogCopy: { flex: 1 },
-  catalogName: { color: C.text, fontSize: 13, fontWeight: "800" },
-  catalogMuscle: { color: C.muted, fontSize: 10, marginTop: 2 },
-  catalogArrow: { color: C.green, fontSize: 14, fontWeight: "900" },
-  createExerciseCard: { padding: 16, borderRadius: 14, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, marginTop: 10 },
-  secondaryAction: { minHeight: 46, borderRadius: 10, borderWidth: 1, borderColor: "#42543A", alignItems: "center", justifyContent: "center", marginTop: 6 },
-  secondaryActionText: { color: C.green, fontSize: 12, fontWeight: "900" }
+
 });

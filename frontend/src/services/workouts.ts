@@ -1,5 +1,5 @@
 import { apiRequest } from "./api";
-import type { ExerciseCatalogItem, ExerciseProgression, Workout, WorkoutExercise, WorkoutSet } from "../types/workouts";
+import type { ExerciseProgression, Workout, WorkoutSet } from "../types/workouts";
 
 type Page<T> = { items: T[]; page: { limit: number; offset: number; total: number } };
 
@@ -24,24 +24,6 @@ export function startWorkout(token: string, workoutId: string) {
 
 export function finishWorkout(token: string, workoutId: string) {
   return apiRequest<Workout>(`/api/v1/workouts/${encodeURIComponent(workoutId)}/finish`, { method: "POST", token, body: {} });
-}
-
-export function getExerciseCatalog(token: string, search: string) {
-  const searchPart = search.trim() ? `&search=${encodeURIComponent(search.trim())}` : "";
-  return apiRequest<Page<ExerciseCatalogItem>>(`/api/v1/exercises?limit=50&offset=0${searchPart}`, { token });
-}
-
-export function createExercise(token: string, input: { name: string; muscleGroup?: string }) {
-  return apiRequest<ExerciseCatalogItem>("/api/v1/exercises", {
-    method: "POST", token,
-    body: { name: input.name, ...(input.muscleGroup ? { muscleGroup: input.muscleGroup } : {}) }
-  });
-}
-
-export function addExerciseToWorkout(token: string, workoutId: string, exerciseId: string, order: number) {
-  return apiRequest<WorkoutExercise>(`/api/v1/workouts/${encodeURIComponent(workoutId)}/exercises`, {
-    method: "POST", token, body: { exerciseId, order }
-  });
 }
 
 export function addWorkoutSet(token: string, workoutId: string, workoutExerciseId: string, input: {
