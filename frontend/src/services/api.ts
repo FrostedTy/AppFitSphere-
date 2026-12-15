@@ -1,45 +1,79 @@
 import { Platform } from "react-native";
+import { randomUUID } from "expo-crypto";
+import { createSessionStore, ApiError } from "./session";
+import { readTokens, writeTokens } from "./token-storage";
+import type { AuthResponse } from "../types/auth";
 
-const developmentFallback = Platform.OS === "android"
-  ? "http://10.0.2.2:3333"
-  : "http://localhost:3333";
-
-// Rede de segurança: garante que nunca falha, mesmo se a variável do EAS não for injetada
-const fallbackProductionUrl = "https://api-fitsphere.onrender.com";
-
-const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
-export const API_BASE_URL = (configuredApiUrl || (__DEV__ ? developmentFallback : fallbackProductionUrl)).replace(/\/+$/, "");
+const local = Platform.OS === "android" ? "http://10.0.2.2:3333" : "http://localhost:3333";
+const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
+export const API_BASE_URL = (configured || (__DEV__ ? local : "")).replace(/\/+$/, "");
 
 type ApiOptions = {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   token?: string;
+  idempotencyKey?: string;
 };
 
-export async function apiRequest<T>(path: string, options: ApiOptions = {}): Promise<T> {
-  if (!API_BASE_URL) {
-    throw new Error("EXPO_PUBLIC_API_URL não foi configurada para este build. Defina a URL HTTPS da API no ambiente EAS.");
+async function send<T>(path: string, options: ApiOptions, access?: string): Promise<T> {
+  if (!API_BASE_URL || (!__DEV__ && !API_BASE_URL.startsWith("https://"))) {
+    throw new ApiError(0, "CONFIG", "Configure o endereço HTTPS da API para este ambiente.");
   }
-
+  if (
+    process.env.EXPO_PUBLIC_STAGE === "preview" &&
+    new URL(API_BASE_URL).hostname.toLowerCase().replace(/\.$/, "") === "api-fitsphere.onrender.com"
+  )
+    throw new ApiError(0, "CONFIG", "Preview exige uma API isolada.");
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (options.body !== undefined) headers["Content-Type"] = "application/json";
-  if (options.token) headers.Authorization = `Bearer ${options.token}`;
-
-  let response: Response;
+  if (access) headers.Authorization = "Bearer " + access;
+  if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
+  const body = options.body instanceof FormData ? options.body : JSON.stringify(options.body);
+  if (typeof body === "string") headers["Content-Type"] = "application/json";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 60000);
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    const response = await fetch(API_BASE_URL + path, {
       method: options.method ?? "GET",
+      body,
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body)
+      signal: controller.signal,
     });
-  } catch {
-    throw new Error(`Não foi possível conectar à API em ${API_BASE_URL}. Verifique se o backend está ativo e se EXPO_PUBLIC_API_URL está correto.`);
+    if (response.status === 204) return undefined as T;
+    const payload = await response.json().catch(() => null);
+    if (!response.ok) {
+      if (response.status >= 500)
+        throw new ApiError(response.status, "UNAVAILABLE", "Servidor indisponível. Tente novamente.");
+      throw new ApiError(
+        response.status,
+        payload?.error ?? "HTTP",
+        payload?.message ?? "Falha na solicitação.",
+      );
+    }
+    if (!payload) throw new ApiError(502, "INVALID_RESPONSE", "Resposta inválida do servidor.");
+    return payload as T;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(0, "NETWORK", "Falha temporária de conexão. Verifique a rede e tente novamente.");
+  } finally {
+    clearTimeout(timer);
   }
+}
 
-  const payload = await response.json().catch(() => null) as { message?: string } | null;
-  if (!response.ok) {
-    throw new Error(payload?.message || `A solicitação falhou (HTTP ${response.status}).`);
-  }
+export const sessions = createSessionStore({
+  read: readTokens,
+  write: writeTokens,
+  uuid: randomUUID,
+  renew: ({ refreshToken, requestId }) =>
+    send<AuthResponse>("/api/v1/auth/refresh", {
+      method: "POST",
+      body: { refreshToken, requestId },
+    }),
+  revoke: (refreshToken) => send<void>("/api/v1/auth/logout", { method: "POST", body: { refreshToken } }),
+});
 
-  return payload as T;
+export async function apiRequest<T>(path: string, options: ApiOptions = {}): Promise<T> {
+  if (!options.token) return send<T>(path, options);
+  if (options.method && options.method !== "GET")
+    options = { ...options, idempotencyKey: options.idempotencyKey ?? randomUUID() };
+  return sessions.request(options.token!, (access) => send<T>(path, options, access));
 }

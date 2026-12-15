@@ -35,7 +35,7 @@ const mealMeta: Array<{ id: MealReminderId; title: string; subtitle: string }> =
 ];
 const weekdays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
-export function RemindersScreen({ onBack }: { onBack: () => void }) {
+export function RemindersScreen({ userId,onBack }: { userId:string; onBack: () => void }) {
   const [settings, setSettings] = useState<ReminderSettings>(defaultReminderSettings);
   const [timeDrafts, setTimeDrafts] = useState<Record<string, string>>({});
   const [permission, setPermission] = useState<ReminderPermissionState>("unknown");
@@ -46,7 +46,7 @@ export function RemindersScreen({ onBack }: { onBack: () => void }) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getReminderSettings(), getReminderPermissionState()])
+    Promise.all([getReminderSettings(userId), getReminderPermissionState()])
       .then(([stored, currentPermission]) => {
         if (!active) return;
         setSettings(stored);
@@ -56,7 +56,7 @@ export function RemindersScreen({ onBack }: { onBack: () => void }) {
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Não foi possível carregar as preferências."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [userId]);
 
   const updateMeal = (id: MealReminderId, patch: Partial<ReminderSettings["meals"][MealReminderId]>) => {
     setSettings((current) => ({ ...current, meals: { ...current.meals, [id]: { ...current.meals[id], ...patch } } }));
@@ -115,7 +115,7 @@ export function RemindersScreen({ onBack }: { onBack: () => void }) {
     }
     setSaving(true);
     try {
-      const count = await saveReminderSettings(next);
+      const count = await saveReminderSettings(userId,next);
       setSettings(next);
       setTimeDrafts(buildTimeDrafts(next));
       setPermission(await getReminderPermissionState());

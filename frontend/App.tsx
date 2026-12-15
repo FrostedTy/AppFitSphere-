@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  ActivityIndicator,
+  ActivityIndicator, Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -15,7 +15,9 @@ import {
   type TextInputProps
 } from "react-native";
 import { getCurrentUser, login, register } from "./src/services/auth";
-import { clearAccessToken, getStoredAccessToken, saveAccessToken } from "./src/services/token-storage";
+import { syncReminders } from "./src/services/reminders";
+import { sessions } from "./src/services/api";
+import { ApiError } from "./src/services/session";
 import { NutritionScreen } from "./src/screens/NutritionScreen";
 import { WorkoutsScreen } from "./src/screens/WorkoutsScreen";
 import { DashboardScreen } from "./src/screens/DashboardScreen";
@@ -66,38 +68,59 @@ export default function App() {
   const [activeScreen, setActiveScreen] = useState<"dashboard" | "nutrition" | "workouts" | "reminders">("dashboard");
   const [checkingSession, setCheckingSession] = useState(true);
 
+  const [retry, setRetry] = useState(0);
+  const [restoreError,setRestoreError] = useState("");
+  useEffect(() => {
+    sessions.onExpired(()=>{setSession(null);setActiveScreen("dashboard");});
+    return () => sessions.onExpired(()=>{});
+  },[]);
   useEffect(() => {
     let active = true;
     async function restoreSession() {
       try {
-        const token = await getStoredAccessToken();
+        const token = await sessions.restore();
         if (!token) return;
         const { user } = await getCurrentUser(token);
         if (active) setSession({ token, user });
-      } catch {
-        await clearAccessToken().catch(() => undefined);
+      } catch (error) {
+        if (active && !(error instanceof ApiError && error.status === 401))
+          setRestoreError("Não foi possível restaurar a sessão. Verifique a conexão.");
       } finally {
         if (active) setCheckingSession(false);
       }
     }
     void restoreSession();
     return () => { active = false; };
-  }, []);
+  }, [retry]);
 
   const handleAuthenticated = async (response: AuthResponse) => {
-    await saveAccessToken(response.accessToken);
+    await sessions.login(response.accessToken,response.refreshToken);
     setSession({ token: response.accessToken, user: response.user });
     setActiveScreen("dashboard");
   };
 
   const handleLogout = async () => {
-    await clearAccessToken().catch(() => undefined);
+    await sessions.logout().catch(() => Alert.alert("Saída","Não foi possível confirmar a saída completa. Verifique a conexão."));
     setSession(null);
     setActiveScreen("dashboard");
     setMode("login");
   };
 
+  useEffect(() => {
+    if (!checkingSession && !restoreError)
+      void syncReminders(session?.user.id).catch(()=>Alert.alert("Lembretes","Confira os agendamentos do aparelho."));
+  },[session?.user.id,checkingSession,restoreError]);
+
   if (checkingSession) return <LoadingScreen />;
+  if (restoreError) return <SafeAreaView style={styles.loadingScreen}>
+    <Text style={{color:C.text}}>{restoreError}</Text>
+    <Pressable onPress={()=>{setCheckingSession(true);setRestoreError("");setRetry(n=>n+1);}}>
+      <Text style={{color:C.green,padding:16}}>Tentar novamente</Text>
+    </Pressable>
+    <Pressable onPress={()=>{setRestoreError("");void handleLogout();}}>
+      <Text style={{color:C.muted,padding:16}}>Sair da conta</Text>
+    </Pressable>
+  </SafeAreaView>;
   if (session && activeScreen === "nutrition") {
     return <NutritionScreen token={session.token} onBack={() => setActiveScreen("dashboard")} />;
   }
@@ -105,7 +128,7 @@ export default function App() {
     return <WorkoutsScreen token={session.token} onBack={() => setActiveScreen("dashboard")} />;
   }
   if (session && activeScreen === "reminders") {
-    return <RemindersScreen onBack={() => setActiveScreen("dashboard")} />;
+    return <RemindersScreen userId={session.user.id} onBack={() => setActiveScreen("dashboard")} />;
   }
   if (session) {
     return <DashboardScreen

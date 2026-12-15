@@ -1,0 +1,111 @@
+export type Tokens = { accessToken: string; refreshToken: string; requestId: string };
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+type Dependencies = {
+  read: () => Promise<Tokens | null>;
+  write: (tokens: Tokens | null) => Promise<void>;
+  renew: (tokens: Tokens) => Promise<Omit<Tokens, "requestId">>;
+  revoke: (refreshToken: string) => Promise<void>;
+  uuid: () => string;
+};
+
+// Screens keep a stable handle. A delayed response must never switch accounts.
+export function createSessionStore(deps: Dependencies) {
+  let current: Tokens | null = null;
+  let handle: string | null = null;
+  let pending: Promise<void> | undefined;
+  let writing = Promise.resolve();
+  let expired = () => {};
+  const persist = (value: Tokens | null) => {
+    writing = writing.catch(() => {}).then(() => deps.write(value));
+    return writing;
+  };
+  const invalid = () => new ApiError(401, "SESSION_REVOKED", "Sessão encerrada. Entre novamente.");
+  async function clear() {
+    current = null;
+    handle = null;
+    pending = undefined;
+    expired();
+    await persist(null);
+  }
+  async function rotate(previous: Tokens) {
+    try {
+      const response = await deps.renew(previous);
+      if (current !== previous) throw invalid();
+      const next = {
+        accessToken: response.accessToken,
+        refreshToken: response.refreshToken,
+        requestId: deps.uuid(),
+      };
+      await persist(next);
+      if (current === previous) current = next;
+    } catch (error) {
+      if (current === previous && error instanceof ApiError && error.status === 401) await clear();
+      throw error;
+    }
+  }
+  return {
+    onExpired(listener: () => void) {
+      expired = listener;
+    },
+    async restore() {
+      const saved = await deps.read();
+      if (!current && saved) {
+        current = saved;
+        handle = saved.accessToken;
+      }
+      return handle;
+    },
+    async login(accessToken: string, refreshToken: string) {
+      const next = { accessToken, refreshToken, requestId: deps.uuid() };
+      await persist(next);
+      current = next;
+      handle = accessToken;
+      pending = undefined;
+    },
+    async logout() {
+      const old = current;
+      await Promise.all([clear(), old ? deps.revoke(old.refreshToken) : Promise.resolve()]);
+    },
+    async request<T>(key: string, send: (access: string) => Promise<T>): Promise<T> {
+      if (!current || key !== handle) throw invalid();
+      const previous = current;
+      try {
+        return await send(previous.accessToken);
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 401 || key !== handle) throw error;
+        if (previous === current) {
+          if (error.code !== "TOKEN_EXPIRED") {
+            await clear();
+            throw invalid();
+          }
+          if (!pending) {
+            const job = rotate(previous).finally(() => {
+              if (pending === job) pending = undefined;
+            });
+            pending = job;
+          }
+          await pending;
+        }
+        if (!current || key !== handle) throw invalid();
+        const retried = current;
+        try {
+          return await send(retried.accessToken);
+        } catch (retryError) {
+          if (current === retried && retryError instanceof ApiError && retryError.status === 401)
+            await clear();
+          throw retryError;
+        }
+      }
+    },
+  };
+}

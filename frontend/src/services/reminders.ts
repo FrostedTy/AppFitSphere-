@@ -4,7 +4,7 @@ import * as Notifications from "expo-notifications";
 import type { MealReminderId, ReminderPermissionState, ReminderSettings } from "../types/reminders";
 import { buildReminderPlan, cloneDefaultReminderSettings, mealNotificationContent, validateReminderSettings } from "../utils/reminder-settings";
 
-const STORAGE_KEY = "hipertrofia.reminders.v1";
+const keyFor = (userId:string) => "fitsphere.reminders.v2." + userId;
 const APP_TAG = "hipertrofia-local-reminder";
 const ANDROID_CHANNEL_ID = "fitness-reminders";
 
@@ -33,8 +33,8 @@ export async function getReminderPermissionState(): Promise<ReminderPermissionSt
   return permissionIsGranted(status) ? "granted" : status.status === "undetermined" ? "unknown" : "denied";
 }
 
-export async function getReminderSettings(): Promise<ReminderSettings> {
-  const stored = await AsyncStorage.getItem(STORAGE_KEY);
+export async function getReminderSettings(userId:string): Promise<ReminderSettings> {
+  const stored = await AsyncStorage.getItem(keyFor(userId));
   if (!stored) return cloneDefaultReminderSettings();
   try {
     const value: unknown = JSON.parse(stored);
@@ -102,16 +102,16 @@ async function scheduleSettings(settings: ReminderSettings): Promise<void> {
   }));
 }
 
-export async function saveReminderSettings(settings: ReminderSettings): Promise<number> {
+export async function saveReminderSettings(userId:string,settings: ReminderSettings): Promise<number> {
   if (!validateReminderSettings(settings)) throw new Error("Revise os horários e dias escolhidos para os lembretes.");
   const plan = buildReminderPlan(settings);
   if (plan.length > 0) await ensurePermission();
 
-  const previous = await getReminderSettings();
+  const previous = await getReminderSettings(userId);
   try {
     await cancelAppReminders();
     await scheduleSettings(settings);
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    await AsyncStorage.setItem(keyFor(userId), JSON.stringify(settings));
   } catch (error) {
     // Se o agendamento falhar no meio, desfaz parcialmente e restaura o conjunto anterior.
     await cancelAppReminders().catch(() => undefined);
@@ -119,6 +119,19 @@ export async function saveReminderSettings(settings: ReminderSettings): Promise<
     throw error;
   }
   return plan.length;
+}
+
+let synchronization = Promise.resolve();
+export function syncReminders(userId?:string) {
+  if(Platform.OS==="web") return Promise.resolve();
+  synchronization = synchronization.catch(()=>{}).then(async()=>{
+    await cancelAppReminders();
+    if(userId && await getReminderPermissionState()==="granted") {
+      const stored=await AsyncStorage.getItem(keyFor(userId));
+      if(stored) await scheduleSettings(await getReminderSettings(userId));
+    }
+  });
+  return synchronization;
 }
 
 export { buildReminderPlan, validateReminderSettings };

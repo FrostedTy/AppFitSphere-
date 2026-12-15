@@ -69,20 +69,7 @@ async function sendImage(token: string, input: AnalyzeNutritionInput): Promise<M
     } as unknown as Blob);
   }
 
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE_URL}/api/v1/nutrition/analyze`, {
-      method: "POST",
-      headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
-      body
-    });
-  } catch {
-    throw new Error(`Não foi possível conectar à API em ${API_BASE_URL}. Verifique o backend e a rede.`);
-  }
-
-  const payload = await response.json().catch(() => null) as (MealHistoryItem & { message?: string }) | null;
-  if (!response.ok) throw new Error(payload?.message || `A análise falhou (HTTP ${response.status}).`);
-  return validateMeal(payload);
+  return validateMeal(await apiRequest("/api/v1/nutrition/analyze",{method:"POST",token,body}));
 }
 
 export function analyzeNutrition(token: string, input: AnalyzeNutritionInput): Promise<MealHistoryItem> {
