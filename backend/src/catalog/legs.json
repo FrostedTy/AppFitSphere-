@@ -1,0 +1,281 @@
+[
+  {
+    "muscles": ["quad","glut","adut"],
+    "kind": "C",
+    "pattern": "Agachamento",
+    "steps": "Flexione quadris e joelhos, desça com controle e empurre o chão para subir.",
+    "cue": "Mantenha os pés apoiados e os joelhos acompanhando a direção dos pés.",
+    "items": [
+      {"id":"Barbell_Squat","name":"Barbell Squat","pt":"Agachamento livre com barra","aliases":["Agachamento livre","Agachamento","Squat","Back squat"],"level":"beginner","equipment":["br","rk"],"side":"B"},
+      {"id":"Bodyweight_Squat","name":"Bodyweight Squat","pt":"Agachamento com peso corporal","aliases":["Air squat"],"level":"beginner","equipment":["pc"],"side":"B"},
+      {"id":"Front_Barbell_Squat","name":"Front Barbell Squat","pt":"Agachamento frontal","aliases":["Front squat"],"level":"expert","equipment":["br","rk"],"side":"B"},
+      {"id":"Goblet_Squat","name":"Goblet Squat","pt":"Agachamento goblet com kettlebell","aliases":["Goblet squat"],"level":"beginner","equipment":["kb"],"side":"B"},
+      {"id":"Smith_Machine_Squat","name":"Smith Machine Squat","pt":"Agachamento no Smith","aliases":[],"level":"beginner","equipment":["sm"],"side":"B"},
+      {"id":"Hack_Squat","name":"Hack Squat","pt":"Agachamento hack na máquina","aliases":["Hack squat"],"level":"beginner","equipment":["ma"],"side":"B"},
+      {"id":"Barbell_Hack_Squat","name":"Barbell Hack Squat","pt":"Agachamento hack com barra","aliases":[],"level":"intermediate","equipment":["br"],"side":"B"},
+      {"id":"Dumbbell_Squat","name":"Dumbbell Squat","pt":"Agachamento com halteres","aliases":[],"level":"beginner","equipment":["ha"],"side":"B"},
+      {"id":"Plie_Dumbbell_Squat","name":"Plie Dumbbell Squat","pt":"Agachamento sumô com halter","aliases":[],"level":"beginner","equipment":["ha"],"side":"B"},
+      {"id":"Front_Squats_With_Two_Kettlebells","name":"Front Squats With Two Kettlebells","pt":"Agachamento frontal com dois kettlebells","aliases":[],"level":"intermediate","equipment":["kb"],"side":"B"},
+      {"id":"Box_Squat","name":"Box Squat","pt":"Agachamento na caixa com barra","aliases":["Box squat"],"level":"intermediate","equipment":["br","rk","cx"],"side":"B"},
+      {"id":"Zercher_Squats","name":"Zercher Squats","pt":"Agachamento Zercher","aliases":[],"level":"expert","equipment":["br","rk"],"side":"B"},
+      {"id":"Overhead_Squat","name":"Overhead Squat","pt":"Agachamento com barra acima da cabeça","aliases":["Overhead squat"],"level":"expert","equipment":["br"],"side":"B"},
+      {"id":"Kettlebell_Pistol_Squat","name":"Kettlebell Pistol Squat","pt":"Agachamento pistol com kettlebell","aliases":[],"level":"expert","equipment":["kb"],"side":"U"},
+      {"id":"Single-Leg_High_Box_Squat","name":"Single-Leg High Box Squat","pt":"Agachamento unilateral na caixa","aliases":[],"level":"beginner","equipment":["pc","cx"],"side":"U"},
+      {"id":"Smith_Machine_Pistol_Squat","name":"Smith Machine Pistol Squat","pt":"Agachamento pistol no Smith","aliases":[],"level":"intermediate","equipment":["sm"],"side":"U"},
+      {"id":"Squat_with_Bands","name":"Squat with Bands","pt":"Agachamento com barra e elásticos","aliases":[],"level":"intermediate","equipment":["br","rk","el"],"side":"B"},
+      {"id":"Squat_with_Chains","name":"Squat with Chains","pt":"Agachamento com correntes","aliases":[],"level":"intermediate","equipment":["br","rk","co"],"side":"B"},
+      {"id":"Wide_Stance_Barbell_Squat","name":"Wide Stance Barbell Squat","pt":"Agachamento com barra em base ampla","aliases":[],"level":"intermediate","equipment":["br","rk"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["quad","glut","adut"],
+    "kind": "C",
+    "pattern": "Pressão de pernas",
+    "steps": "Apoie o tronco e empurre a plataforma com os pés, voltando com controle.",
+    "cue": "Limite a descida antes de perder o apoio da pelve.",
+    "items": [
+      {"id":"Leg_Press","name":"Leg Press","pt":"Leg press 45 graus","aliases":["Leg press","Leg press 45°"],"level":"beginner","equipment":["ma"],"side":"B"},
+      {"id":"Narrow_Stance_Leg_Press","name":"Narrow Stance Leg Press","pt":"Leg press com pés próximos","aliases":[],"level":"intermediate","equipment":["ma"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["quad","glut","med"],
+    "kind": "C",
+    "pattern": "Afundo",
+    "steps": "Em base afastada, flexione as pernas e pressione o pé da frente para subir.",
+    "cue": "Controle o alinhamento do joelho dianteiro e mantenha a pelve estável.",
+    "items": [
+      {"id":"Barbell_Lunge","name":"Barbell Lunge","pt":"Avanço com barra","aliases":[],"level":"intermediate","equipment":["br"],"side":"A"},
+      {"id":"Dumbbell_Lunges","name":"Dumbbell Lunges","pt":"Avanço com halteres","aliases":["Passada com halteres"],"level":"beginner","equipment":["ha"],"side":"A"},
+      {"id":"Dumbbell_Rear_Lunge","name":"Dumbbell Rear Lunge","pt":"Afundo reverso com halteres","aliases":[],"level":"intermediate","equipment":["ha"],"side":"A"},
+      {"id":"Barbell_Walking_Lunge","name":"Barbell Walking Lunge","pt":"Passada caminhando com barra","aliases":[],"level":"beginner","equipment":["br"],"side":"A"},
+      {"id":"Bodyweight_Walking_Lunge","name":"Bodyweight Walking Lunge","pt":"Passada caminhando sem carga","aliases":[],"level":"beginner","equipment":["pc"],"side":"A"},
+      {"id":"Crossover_Reverse_Lunge","name":"Crossover Reverse Lunge","pt":"Afundo cruzado para trás","aliases":[],"level":"intermediate","equipment":["pc"],"side":"A"},
+      {"id":"Split_Squat_with_Dumbbells","name":"Split Squat with Dumbbells","pt":"Afundo estático com halteres","aliases":[],"level":"beginner","equipment":["ha"],"side":"U"},
+      {"id":"Split_Squats","name":"Split Squats","pt":"Afundo estático sem carga","aliases":["Agachamento dividido"],"level":"intermediate","equipment":["pc"],"side":"U"},
+      {"id":"Smith_Single-Leg_Split_Squat","name":"Smith Single-Leg Split Squat","pt":"Agachamento búlgaro no Smith","aliases":[],"level":"beginner","equipment":["sm","bn"],"side":"U"},
+      {"id":"One_Leg_Barbell_Squat","name":"One Leg Barbell Squat","pt":"Agachamento búlgaro com barra","aliases":[],"level":"expert","equipment":["br","bn"],"side":"U"},
+      {"id":"Suspended_Split_Squat","name":"Suspended Split Squat","pt":"Afundo em suspensão","aliases":[],"level":"intermediate","equipment":["su","pc"],"side":"U"},
+      {"id":"Lunge_Pass_Through","name":"Lunge Pass Through","pt":"Avanço passando kettlebell sob a perna","aliases":[],"level":"intermediate","equipment":["kb"],"side":"A"}
+    ]
+  },
+  {
+    "muscles": ["quad","adut","glut"],
+    "kind": "C",
+    "pattern": "Afundo lateral",
+    "steps": "Desloque o quadril para um lado dobrando o joelho desse lado e volte ao centro.",
+    "cue": "Mantenha o pé da perna de apoio no chão.",
+    "items": [
+      {"id":"Barbell_Side_Split_Squat","name":"Barbell Side Split Squat","pt":"Afundo lateral com barra","aliases":[],"level":"beginner","equipment":["br"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["quad","glut","med"],
+    "kind": "C",
+    "pattern": "Subida no degrau",
+    "steps": "Apoie um pé no degrau, estenda a perna para subir e desça devagar.",
+    "cue": "Evite impulsionar o corpo com a perna de trás.",
+    "items": [
+      {"id":"Barbell_Step_Ups","name":"Barbell Step Ups","pt":"Subida no caixote com barra","aliases":[],"level":"intermediate","equipment":["br","cx"],"side":"U"},
+      {"id":"Dumbbell_Step_Ups","name":"Dumbbell Step Ups","pt":"Subida no caixote com halteres","aliases":["Step up"],"level":"intermediate","equipment":["ha","cx"],"side":"U"},
+      {"id":"Step-up_with_Knee_Raise","name":"Step-up with Knee Raise","pt":"Subida no degrau com elevação de joelho","aliases":[],"level":"beginner","equipment":["pc","cx"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["quad"],
+    "kind": "I",
+    "pattern": "Extensão de joelho",
+    "steps": "Alinhe o eixo da máquina ao joelho e estenda as pernas, voltando devagar.",
+    "cue": "Mantenha o quadril apoiado no assento.",
+    "items": [
+      {"id":"Leg_Extensions","name":"Leg Extensions","pt":"Cadeira extensora","aliases":["Extensão de joelhos"],"level":"beginner","equipment":["ma"],"side":"B"},
+      {"id":"Single-Leg_Leg_Extension","name":"Single-Leg Leg Extension","pt":"Cadeira extensora unilateral","aliases":[],"level":"beginner","equipment":["ma"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["post","glut","lomb"],
+    "kind": "C",
+    "pattern": "Dobradiça de quadril",
+    "steps": "Partindo de pé, mantenha leve flexão dos joelhos, leve o quadril para trás e estenda-o para voltar.",
+    "cue": "Mantenha a carga próxima ao corpo.",
+    "items": [
+      {"id":"Romanian_Deadlift","name":"Romanian Deadlift","pt":"Levantamento terra romeno","aliases":["Terra romeno","RDL"],"level":"intermediate","equipment":["br"],"side":"B"},
+      {"id":"Romanian_Deadlift_from_Deficit","name":"Romanian Deadlift from Deficit","pt":"Terra romeno em déficit","aliases":[],"level":"intermediate","equipment":["br","pl"],"side":"B"},
+      {"id":"Kettlebell_One-Legged_Deadlift","name":"Kettlebell One-Legged Deadlift","pt":"Terra unilateral com kettlebell","aliases":[],"level":"intermediate","equipment":["kb"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["post","glut","lomb"],
+    "kind": "C",
+    "pattern": "Dobradiça de quadril",
+    "steps": "Incline o tronco pelo quadril com joelhos quase estendidos e eleve a carga ao voltar.",
+    "cue": "Não force a descida até o chão.",
+    "items": [
+      {"id":"Stiff-Legged_Barbell_Deadlift","name":"Stiff-Legged Barbell Deadlift","pt":"Stiff com barra","aliases":["Stiff","Terra com pernas semiestendidas"],"level":"intermediate","equipment":["br"],"side":"B"},
+      {"id":"Stiff-Legged_Dumbbell_Deadlift","name":"Stiff-Legged Dumbbell Deadlift","pt":"Stiff com halteres","aliases":[],"level":"beginner","equipment":["ha"],"side":"B"},
+      {"id":"Smith_Machine_Stiff-Legged_Deadlift","name":"Smith Machine Stiff-Legged Deadlift","pt":"Stiff no Smith","aliases":[],"level":"beginner","equipment":["sm"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["glut","post","quad","lomb"],
+    "kind": "C",
+    "pattern": "Dobradiça de quadril",
+    "steps": "Aproxime-se da carga, firme o tronco e estenda quadris e joelhos para levantar.",
+    "cue": "Controle o retorno e termine em pé sem inclinar o tronco para trás.",
+    "items": [
+      {"id":"Barbell_Deadlift","name":"Barbell Deadlift","pt":"Levantamento terra convencional","aliases":["Levantamento terra","Deadlift"],"level":"intermediate","equipment":["br"],"side":"B"},
+      {"id":"Sumo_Deadlift","name":"Sumo Deadlift","pt":"Levantamento terra sumô","aliases":["Terra sumô"],"level":"intermediate","equipment":["br"],"side":"B"},
+      {"id":"Trap_Bar_Deadlift","name":"Trap Bar Deadlift","pt":"Levantamento terra com barra hexagonal","aliases":["Trap bar deadlift"],"level":"beginner","equipment":["tr"],"side":"B"},
+      {"id":"Deficit_Deadlift","name":"Deficit Deadlift","pt":"Terra em déficit","aliases":[],"level":"intermediate","equipment":["br","pl"],"side":"B"},
+      {"id":"Rack_Pulls","name":"Rack Pulls","pt":"Terra parcial no rack","aliases":["Rack pull"],"level":"intermediate","equipment":["br","rk"],"side":"B"},
+      {"id":"Deadlift_with_Bands","name":"Deadlift with Bands","pt":"Terra com elásticos","aliases":[],"level":"expert","equipment":["br","el"],"side":"B"},
+      {"id":"Deadlift_with_Chains","name":"Deadlift with Chains","pt":"Terra com correntes","aliases":[],"level":"expert","equipment":["br","co"],"side":"B"},
+      {"id":"Cable_Deadlifts","name":"Cable Deadlifts","pt":"Levantamento terra na polia","aliases":[],"level":"beginner","equipment":["po"],"side":"B"},
+      {"id":"Leverage_Deadlift","name":"Leverage Deadlift","pt":"Levantamento terra na máquina","aliases":[],"level":"beginner","equipment":["ma"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["post","glut","lomb"],
+    "kind": "C",
+    "pattern": "Dobradiça de quadril",
+    "steps": "Com resistência apoiada na região alta das costas, incline o tronco a partir dos quadris e retorne.",
+    "cue": "Controle a posição da coluna durante todo o percurso.",
+    "items": [
+      {"id":"Good_Morning","name":"Good Morning","pt":"Bom dia com barra","aliases":["Good morning"],"level":"intermediate","equipment":["br","rk"],"side":"B"},
+      {"id":"Band_Good_Morning","name":"Band Good Morning","pt":"Bom dia com elástico","aliases":[],"level":"beginner","equipment":["el"],"side":"B"},
+      {"id":"Seated_Good_Mornings","name":"Seated Good Mornings","pt":"Bom dia sentado","aliases":[],"level":"intermediate","equipment":["br","bn"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["glut","post"],
+    "kind": "I",
+    "pattern": "Extensão de quadril",
+    "steps": "Com as costas apoiadas, pressione os pés e eleve o quadril, depois desça devagar.",
+    "cue": "Termine com tronco e coxas alinhados sem compensar com a lombar.",
+    "items": [
+      {"id":"Barbell_Hip_Thrust","name":"Barbell Hip Thrust","pt":"Elevação pélvica com barra","aliases":["Elevação pélvica","Hip thrust"],"level":"intermediate","equipment":["br","bn"],"side":"B"},
+      {"id":"Barbell_Glute_Bridge","name":"Barbell Glute Bridge","pt":"Ponte de glúteos com barra no chão","aliases":[],"level":"intermediate","equipment":["br"],"side":"B"},
+      {"id":"Butt_Lift_Bridge","name":"Butt Lift (Bridge)","pt":"Ponte de glúteos","aliases":["Glute bridge"],"level":"beginner","equipment":["pc"],"side":"B"},
+      {"id":"Single_Leg_Glute_Bridge","name":"Single Leg Glute Bridge","pt":"Ponte unilateral","aliases":[],"level":"beginner","equipment":["pc"],"side":"U"},
+      {"id":"Physioball_Hip_Bridge","name":"Physioball Hip Bridge","pt":"Ponte de quadril na bola suíça","aliases":[],"level":"beginner","equipment":["bo","pc"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["glut","post"],
+    "kind": "I",
+    "pattern": "Extensão de quadril",
+    "steps": "Leve a coxa para trás mantendo a pelve alinhada e retorne sem impulso.",
+    "cue": "Evite compensar com rotação do quadril.",
+    "items": [
+      {"id":"Glute_Kickback","name":"Glute Kickback","pt":"Extensão de quadril em quatro apoios","aliases":["Coice de glúteo"],"level":"beginner","equipment":["pc"],"side":"U"},
+      {"id":"One-Legged_Cable_Kickback","name":"One-Legged Cable Kickback","pt":"Coice na polia","aliases":["Glúteo na polia"],"level":"intermediate","equipment":["po"],"side":"U"},
+      {"id":"Hip_Extension_with_Bands","name":"Hip Extension with Bands","pt":"Extensão de quadril com elástico","aliases":[],"level":"beginner","equipment":["el"],"side":"U"},
+      {"id":"Reverse_Hyperextension","name":"Reverse Hyperextension","pt":"Hiperextensão reversa","aliases":[],"level":"intermediate","equipment":["ma"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["glut","post"],
+    "kind": "C",
+    "pattern": "Dobradiça de quadril",
+    "steps": "De costas para a polia baixa, conduza a corda entre as pernas e estenda os quadris.",
+    "cue": "Mantenha os braços alongados e deixe o quadril mover a carga.",
+    "items": [
+      {"id":"Pull_Through","name":"Pull Through","pt":"Pull through na polia","aliases":[],"level":"beginner","equipment":["po"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["post","gastro"],
+    "kind": "I",
+    "pattern": "Flexão de joelho",
+    "steps": "Dobre os joelhos levando os calcanhares para trás contra a resistência e retorne.",
+    "cue": "Mantenha a pelve estável.",
+    "items": [
+      {"id":"Lying_Leg_Curls","name":"Lying Leg Curls","pt":"Mesa flexora","aliases":["Flexora deitada"],"level":"beginner","equipment":["ma"],"side":"B"},
+      {"id":"Seated_Leg_Curl","name":"Seated Leg Curl","pt":"Cadeira flexora","aliases":["Flexora sentada"],"level":"beginner","equipment":["ma"],"side":"B"},
+      {"id":"Standing_Leg_Curl","name":"Standing Leg Curl","pt":"Flexora em pé unilateral","aliases":[],"level":"beginner","equipment":["ma"],"side":"U"},
+      {"id":"Seated_Band_Hamstring_Curl","name":"Seated Band Hamstring Curl","pt":"Flexão de joelhos sentado com elástico","aliases":[],"level":"beginner","equipment":["el","ca"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["post","glut"],
+    "kind": "C",
+    "pattern": "Flexão de joelho",
+    "steps": "Em ponte, puxe os calcanhares em direção ao quadril e afaste-os devagar.",
+    "cue": "Mantenha o quadril elevado durante a flexão.",
+    "items": [
+      {"id":"Ball_Leg_Curl","name":"Ball Leg Curl","pt":"Flexão de joelhos na bola suíça","aliases":[],"level":"beginner","equipment":["pc","bo"],"side":"B"},
+      {"id":"Platform_Hamstring_Slides","name":"Platform Hamstring Slides","pt":"Flexão de joelhos com discos deslizantes","aliases":[],"level":"beginner","equipment":["pc","ds"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["post","glut"],
+    "kind": "C",
+    "pattern": "Flexão de joelho",
+    "steps": "Com os tornozelos presos e o corpo alinhado, controle a inclinação à frente e flexione os joelhos para voltar.",
+    "cue": "Use apoio das mãos quando necessário para frear a descida.",
+    "items": [
+      {"id":"Floor_Glute-Ham_Raise","name":"Floor Glute-Ham Raise","pt":"Flexão nórdica","aliases":["Nordic curl"],"level":"intermediate","equipment":["pc","fx"],"side":"B"},
+      {"id":"Glute_Ham_Raise","name":"Glute Ham Raise","pt":"Flexão de joelhos no GHD","aliases":["Glute ham raise"],"level":"intermediate","equipment":["pc","gh"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["abdut","med"],
+    "kind": "I",
+    "pattern": "Abdução de quadril",
+    "steps": "Afaste a coxa da linha central do corpo e volte sem soltar a resistência.",
+    "cue": "Evite inclinar o tronco para aumentar a amplitude.",
+    "items": [
+      {"id":"Thigh_Abductor","name":"Thigh Abductor","pt":"Cadeira abdutora","aliases":[],"level":"beginner","equipment":["ma"],"side":"B"},
+      {"id":"Side_Leg_Raises","name":"Side Leg Raises","pt":"Abdução de quadril deitado de lado","aliases":[],"level":"beginner","equipment":["pc"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["med","abdut"],
+    "kind": "C",
+    "pattern": "Abdução de quadril",
+    "steps": "Dê passos diagonais contra a tensão do elástico mantendo leve flexão dos joelhos.",
+    "cue": "Não deixe a faixa perder a tensão ao aproximar os pés.",
+    "items": [
+      {"id":"Monster_Walk","name":"Monster Walk","pt":"Caminhada diagonal com miniband","aliases":["Monster walk"],"level":"beginner","equipment":["el"],"side":"A"}
+    ]
+  },
+  {
+    "muscles": ["adut"],
+    "kind": "I",
+    "pattern": "Adução de quadril",
+    "steps": "Aproxime a coxa da linha média contra a resistência e retorne sob controle.",
+    "cue": "Mantenha a pelve estável.",
+    "items": [
+      {"id":"Thigh_Adductor","name":"Thigh Adductor","pt":"Cadeira adutora","aliases":[],"level":"beginner","equipment":["ma"],"side":"B"},
+      {"id":"Cable_Hip_Adduction","name":"Cable Hip Adduction","pt":"Adução de quadril na polia","aliases":[],"level":"beginner","equipment":["po"],"side":"U"},
+      {"id":"Band_Hip_Adductions","name":"Band Hip Adductions","pt":"Adução de quadril com elástico","aliases":[],"level":"beginner","equipment":["el"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["gastro","soleo"],
+    "kind": "I",
+    "pattern": "Flexão plantar",
+    "steps": "Com joelhos quase estendidos, pressione o antepé para elevar os calcanhares e desça lentamente.",
+    "cue": "Não use impulso no ponto mais baixo.",
+    "items": [
+      {"id":"Standing_Calf_Raises","name":"Standing Calf Raises","pt":"Panturrilha em pé na máquina","aliases":["Panturrilha em pé"],"level":"beginner","equipment":["ma"],"side":"B"},
+      {"id":"Smith_Machine_Calf_Raise","name":"Smith Machine Calf Raise","pt":"Panturrilha em pé no Smith","aliases":[],"level":"beginner","equipment":["sm"],"side":"B"},
+      {"id":"Standing_Barbell_Calf_Raise","name":"Standing Barbell Calf Raise","pt":"Panturrilha em pé com barra","aliases":[],"level":"beginner","equipment":["br"],"side":"B"},
+      {"id":"Standing_Dumbbell_Calf_Raise","name":"Standing Dumbbell Calf Raise","pt":"Panturrilha em pé com halteres","aliases":[],"level":"intermediate","equipment":["ha"],"side":"B"},
+      {"id":"Calf_Press_On_The_Leg_Press_Machine","name":"Calf Press On The Leg Press Machine","pt":"Panturrilha no leg press","aliases":[],"level":"beginner","equipment":["ma"],"side":"B"},
+      {"id":"Calf_Raises_-_With_Bands","name":"Calf Raises - With Bands","pt":"Panturrilha com elástico","aliases":[],"level":"beginner","equipment":["el"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["soleo","gastro"],
+    "kind": "I",
+    "pattern": "Flexão plantar",
+    "steps": "Com joelhos dobrados e carga apoiada nas coxas, eleve e abaixe os calcanhares.",
+    "cue": "Controle a amplitude sem rebater.",
+    "items": [
+      {"id":"Seated_Calf_Raise","name":"Seated Calf Raise","pt":"Panturrilha sentada na máquina","aliases":["Panturrilha sentado"],"level":"beginner","equipment":["ma"],"side":"B"},
+      {"id":"Barbell_Seated_Calf_Raise","name":"Barbell Seated Calf Raise","pt":"Panturrilha sentada com barra","aliases":[],"level":"beginner","equipment":["br","bn"],"side":"B"},
+      {"id":"Dumbbell_Seated_One-Leg_Calf_Raise","name":"Dumbbell Seated One-Leg Calf Raise","pt":"Panturrilha sentada unilateral com halter","aliases":[],"level":"beginner","equipment":["ha","bn"],"side":"U"}
+    ]
+  }
+]

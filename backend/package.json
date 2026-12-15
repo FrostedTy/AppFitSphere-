@@ -14,7 +14,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
-    "test": "node --experimental-strip-types --test test/integration.test.js"
+    "test": "node --experimental-strip-types --test test/integration.test.js",
+    "catalog:import": "node src/catalog/import.js"
   },
   "dependencies": {
     "@google/genai": "^2.24.0",

@@ -14,16 +14,17 @@ enum MealSource {
 }
 
 model User {
-  id                String   @id @default(uuid()) @db.Uuid
+  favorites         ExerciseFavorite[]
+  id                String             @id @default(uuid()) @db.Uuid
   name              String
-  email             String   @unique
-  passwordHash      String   @map("password_hash")
-  calorieGoal       Int?     @map("calorie_goal")
-  proteinGoalG      Decimal? @map("protein_goal_g") @db.Decimal(10, 2)
-  carbohydrateGoalG Decimal? @map("carbohydrate_goal_g") @db.Decimal(10, 2)
-  fatGoalG          Decimal? @map("fat_goal_g") @db.Decimal(10, 2)
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt         DateTime @updatedAt @map("updated_at")
+  email             String             @unique
+  passwordHash      String             @map("password_hash")
+  calorieGoal       Int?               @map("calorie_goal")
+  proteinGoalG      Decimal?           @map("protein_goal_g") @db.Decimal(10, 2)
+  carbohydrateGoalG Decimal?           @map("carbohydrate_goal_g") @db.Decimal(10, 2)
+  fatGoalG          Decimal?           @map("fat_goal_g") @db.Decimal(10, 2)
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
 
   templates         WorkoutTemplate[]
   privateExercises  Exercise[]
@@ -95,20 +96,45 @@ model Workout {
 }
 
 model Exercise {
-  official      Boolean            @default(false)
-  ownerId       String?            @map("owner_id") @db.Uuid
-  owner         User?              @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  archivedAt    DateTime?          @map("archived_at")
-  templateItems TemplateExercise[]
-  id            String             @id @default(uuid()) @db.Uuid
-  name          String
-  muscleGroup   String?            @map("muscle_group") @db.VarChar(80)
-  instructions  String?            @db.Text
-  createdAt     DateTime           @default(now()) @map("created_at")
-  updatedAt     DateTime           @updatedAt @map("updated_at")
+  sourceKey         String?            @unique @map("source_key")
+  catalogVersion    Int?               @map("catalog_version")
+  english           String?
+  aliases           String[]           @default([])
+  searchTerms       String[]           @default([]) @map("search_terms")
+  secondary         String[]           @default([])
+  equipment         String[]           @default([])
+  optionalEquipment String[]           @default([]) @map("optional_equipment")
+  category          String?
+  difficulty        String?
+  pattern           String?
+  movement          String?
+  kind              String?
+  laterality        String?
+  resistance        String?
+  tracking          String?
+  cue               String?
+  biomechanics      Json?
+  media             Json?
+  favorites         ExerciseFavorite[]
+  official          Boolean            @default(false)
+  ownerId           String?            @map("owner_id") @db.Uuid
+  owner             User?              @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  archivedAt        DateTime?          @map("archived_at")
+  templateItems     TemplateExercise[]
+  id                String             @id @default(uuid()) @db.Uuid
+  name              String
+  muscleGroup       String?            @map("muscle_group") @db.VarChar(80)
+  instructions      String?            @db.Text
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
 
   workouts WorkoutExercise[]
 
+  @@index([official, archivedAt, name, id])
+  @@index([equipment], type: Gin)
+  @@index([secondary], type: Gin)
+  @@index([searchTerms], type: Gin)
+  @@index([muscleGroup, pattern])
   @@index([ownerId, archivedAt])
   @@index([name])
   @@map("exercises")
@@ -237,4 +263,16 @@ model MutationReceipt {
   @@id([userId, key])
   @@index([createdAt])
   @@map("mutation_receipts")
+}
+
+model ExerciseFavorite {
+  userId     String   @map("user_id") @db.Uuid
+  exerciseId String   @map("exercise_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@id([userId, exerciseId])
+  @@index([exerciseId])
+  @@map("exercise_favorites")
 }

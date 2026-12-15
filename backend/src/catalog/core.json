@@ -1,0 +1,352 @@
+[
+  {
+    "muscles": ["abs"],
+    "kind": "I",
+    "pattern": "Flexão de tronco",
+    "steps": "Aproxime as costelas da pelve enrolando o tronco e volte sob controle.",
+    "cue": "Evite puxar a cabeça ou usar balanço.",
+    "items": [
+      {"id":"Crunches","name":"Crunches","pt":"Abdominal curto no solo","aliases":["Crunch"],"level":"beginner","equipment":["pc"],"side":"B"},
+      {"id":"Ab_Crunch_Machine","name":"Ab Crunch Machine","pt":"Abdominal na máquina","aliases":[],"level":"intermediate","equipment":["ma"],"side":"B"},
+      {"id":"Cable_Crunch","name":"Cable Crunch","pt":"Abdominal ajoelhado na polia","aliases":[],"level":"beginner","equipment":["po"],"side":"B"},
+      {"id":"Cable_Seated_Crunch","name":"Cable Seated Crunch","pt":"Abdominal sentado na polia","aliases":[],"level":"beginner","equipment":["po","bn"],"side":"B"},
+      {"id":"Standing_Rope_Crunch","name":"Standing Rope Crunch","pt":"Abdominal em pé com corda na polia","aliases":[],"level":"beginner","equipment":["po"],"side":"B"},
+      {"id":"Exercise_Ball_Crunch","name":"Exercise Ball Crunch","pt":"Abdominal na bola suíça","aliases":[],"level":"beginner","equipment":["pc","bo"],"side":"B"},
+      {"id":"Decline_Crunch","name":"Decline Crunch","pt":"Abdominal no banco declinado","aliases":[],"level":"intermediate","equipment":["pc","bd"],"side":"B"},
+      {"id":"Weighted_Crunches","name":"Weighted Crunches","pt":"Abdominal curto com carga","aliases":[],"level":"beginner","equipment":["mb"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["abs"],
+    "kind": "I",
+    "pattern": "Flexão de tronco",
+    "steps": "Eleve o quadril enrolando a pelve em direção ao tórax e retorne lentamente.",
+    "cue": "Evite embalar as pernas.",
+    "items": [
+      {"id":"Reverse_Crunch","name":"Reverse Crunch","pt":"Abdominal reverso","aliases":[],"level":"beginner","equipment":["pc"],"side":"B"},
+      {"id":"Decline_Reverse_Crunch","name":"Decline Reverse Crunch","pt":"Abdominal reverso no banco declinado","aliases":[],"level":"beginner","equipment":["pc","bd"],"side":"B"},
+      {"id":"Cable_Reverse_Crunch","name":"Cable Reverse Crunch","pt":"Abdominal reverso na polia","aliases":[],"level":"beginner","equipment":["po"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["ob","abs"],
+    "kind": "I",
+    "pattern": "Flexão lateral",
+    "steps": "Aproxime as costelas da lateral da pelve e retorne ao centro.",
+    "cue": "Mantenha o tronco sem rotação excessiva.",
+    "items": [
+      {"id":"Dumbbell_Side_Bend","name":"Dumbbell Side Bend","pt":"Flexão lateral de tronco com halter","aliases":[],"level":"beginner","equipment":["ha"],"side":"U"},
+      {"id":"One-Arm_High-Pulley_Cable_Side_Bends","name":"One-Arm High-Pulley Cable Side Bends","pt":"Flexão lateral de tronco na polia","aliases":[],"level":"beginner","equipment":["po"],"side":"U"},
+      {"id":"Alternate_Heel_Touchers","name":"Alternate Heel Touchers","pt":"Abdominal tocando os calcanhares","aliases":[],"level":"beginner","equipment":["pc"],"side":"A"}
+    ]
+  },
+  {
+    "muscles": ["ob","abs"],
+    "kind": "C",
+    "pattern": "Rotação de tronco",
+    "steps": "Gire o tronco de forma controlada, retorne ao centro e alterne o lado.",
+    "cue": "Mova tórax e braços juntos sem forçar a amplitude.",
+    "items": [
+      {"id":"Russian_Twist","name":"Russian Twist","pt":"Torção russa","aliases":["Russian twist"],"level":"intermediate","equipment":["pc"],"side":"A"},
+      {"id":"Plate_Twist","name":"Plate Twist","pt":"Torção russa com anilha","aliases":[],"level":"intermediate","equipment":["an"],"side":"A"},
+      {"id":"Cable_Russian_Twists","name":"Cable Russian Twists","pt":"Torção russa na bola com polia","aliases":[],"level":"beginner","equipment":["po","bo"],"side":"A"}
+    ]
+  },
+  {
+    "muscles": ["ob","abs"],
+    "kind": "C",
+    "pattern": "Rotação de tronco",
+    "steps": "Segure o cabo com as duas mãos e conduza-o na diagonal girando o tronco.",
+    "cue": "Permita que os pés acompanhem a rotação quando necessário.",
+    "items": [
+      {"id":"Standing_Cable_Wood_Chop","name":"Standing Cable Wood Chop","pt":"Rotação diagonal de cima para baixo na polia","aliases":["Wood chop"],"level":"beginner","equipment":["po"],"side":"U"},
+      {"id":"Standing_Cable_Lift","name":"Standing Cable Lift","pt":"Rotação diagonal de baixo para cima na polia","aliases":[],"level":"beginner","equipment":["po"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["ob","abs","trans"],
+    "kind": "S",
+    "pattern": "Antirrotação",
+    "steps": "De lado para a polia, estenda os braços à frente do peito resistindo à rotação e recolha.",
+    "cue": "Mantenha a pelve e o tórax voltados para a frente.",
+    "items": [
+      {"id":"Pallof_Press","name":"Pallof Press","pt":"Pallof press","aliases":["Press antirrotação"],"level":"beginner","equipment":["po"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["trans","abs","ob"],
+    "kind": "S",
+    "pattern": "Estabilização",
+    "steps": "Apoie antebraços e pontas dos pés e sustente o tronco alinhado.",
+    "cue": "Respire sem perder a posição do quadril.",
+    "items": [
+      {"id":"Plank","name":"Plank","pt":"Prancha frontal","aliases":["Prancha"],"level":"beginner","equipment":["pc"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["ob","trans","med"],
+    "kind": "S",
+    "pattern": "Estabilização",
+    "steps": "Apoie o antebraço e a lateral do pé e eleve o quadril mantendo o corpo de lado.",
+    "cue": "Mantenha o cotovelo sob o ombro.",
+    "items": [
+      {"id":"Side_Bridge","name":"Side Bridge","pt":"Prancha lateral","aliases":["Side plank"],"level":"beginner","equipment":["pc"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["trans","abs","ob"],
+    "kind": "C",
+    "pattern": "Estabilização",
+    "steps": "Deitado de costas, estenda uma perna e o braço oposto e retorne alternando.",
+    "cue": "Reduza a amplitude se perder o controle do tronco.",
+    "items": [
+      {"id":"Dead_Bug","name":"Dead Bug","pt":"Inseto morto","aliases":["Dead bug"],"level":"beginner","equipment":["pc"],"side":"A"}
+    ]
+  },
+  {
+    "muscles": ["abs","trans","lat"],
+    "kind": "C",
+    "pattern": "Antiextensão",
+    "steps": "Avance as mãos à frente mantendo o tronco estável e puxe de volta à posição inicial.",
+    "cue": "Vá somente até onde controlar a lombar.",
+    "items": [
+      {"id":"Ab_Roller","name":"Ab Roller","pt":"Roda abdominal","aliases":["Ab wheel"],"level":"intermediate","equipment":["ro","pc"],"side":"B"},
+      {"id":"Barbell_Ab_Rollout_-_On_Knees","name":"Barbell Ab Rollout - On Knees","pt":"Abdominal com rolagem de barra de joelhos","aliases":[],"level":"expert","equipment":["br","pc"],"side":"B"},
+      {"id":"Barbell_Ab_Rollout","name":"Barbell Ab Rollout","pt":"Abdominal com rolagem de barra em pé","aliases":[],"level":"intermediate","equipment":["br","pc"],"side":"B"},
+      {"id":"Suspended_Fallout","name":"Suspended Fallout","pt":"Abdominal em suspensão com braços estendidos","aliases":[],"level":"intermediate","equipment":["su","pc"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["ili","abs"],
+    "kind": "C",
+    "pattern": "Flexão de quadril",
+    "steps": "Eleve as pernas à frente e controle o retorno sem balançar o tronco.",
+    "cue": "Mantenha a pelve sob controle durante a descida.",
+    "items": [
+      {"id":"Hanging_Leg_Raise","name":"Hanging Leg Raise","pt":"Elevação de pernas na barra fixa","aliases":[],"level":"expert","equipment":["pc","bf"],"side":"B"},
+      {"id":"Knee_Hip_Raise_On_Parallel_Bars","name":"Knee/Hip Raise On Parallel Bars","pt":"Elevação de joelhos nas paralelas","aliases":[],"level":"beginner","equipment":["pc","pa"],"side":"B"},
+      {"id":"Flat_Bench_Lying_Leg_Raise","name":"Flat Bench Lying Leg Raise","pt":"Elevação de pernas deitado no banco","aliases":[],"level":"beginner","equipment":["pc","bn"],"side":"B"},
+      {"id":"Flutter_Kicks","name":"Flutter Kicks","pt":"Elevação alternada de pernas no solo","aliases":["Flutter kicks"],"level":"beginner","equipment":["pc"],"side":"A"}
+    ]
+  },
+  {
+    "muscles": ["ob","abs","ili"],
+    "kind": "C",
+    "pattern": "Rotação de tronco",
+    "steps": "Aproxime um ombro do joelho oposto e alterne os lados com controle.",
+    "cue": "Evite fazer força com as mãos na nuca.",
+    "items": [
+      {"id":"Air_Bike","name":"Air Bike","pt":"Abdominal bicicleta","aliases":[],"level":"beginner","equipment":["pc"],"side":"A"},
+      {"id":"Cross-Body_Crunch","name":"Cross-Body Crunch","pt":"Abdominal cruzado no solo","aliases":[],"level":"beginner","equipment":["pc"],"side":"A"}
+    ]
+  },
+  {
+    "muscles": ["lomb","glut","post"],
+    "kind": "C",
+    "pattern": "Extensão de tronco",
+    "steps": "Com a pelve apoiada, eleve o tronco e retorne lentamente.",
+    "cue": "Evite forçar a extensão da coluna.",
+    "items": [
+      {"id":"Hyperextensions_Back_Extensions","name":"Hyperextensions (Back Extensions)","pt":"Extensão de tronco no banco romano","aliases":[],"level":"beginner","equipment":["pc","rm"],"side":"B"},
+      {"id":"Superman","name":"Superman","pt":"Superman no solo","aliases":[],"level":"beginner","equipment":["pc"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["ante","ob","trap"],
+    "kind": "C",
+    "pattern": "Estabilização",
+    "steps": "Segure as cargas junto ao corpo e caminhe com passos regulares.",
+    "cue": "Mantenha os ombros nivelados e o tronco ereto.",
+    "items": [
+      {"id":"Farmers_Walk","name":"Farmer's Walk","pt":"Caminhada do fazendeiro","aliases":["Farmer walk"],"level":"intermediate","equipment":["ha"],"side":"A"}
+    ]
+  },
+  {
+    "muscles": ["glut","post","lomb"],
+    "kind": "C",
+    "pattern": "Dobradiça de quadril",
+    "steps": "Conduza o kettlebell entre as pernas e estenda os quadris para projetá-lo à frente.",
+    "cue": "O movimento parte do quadril, sem levantar a carga pelo ombro.",
+    "items": [
+      {"id":"One-Arm_Kettlebell_Swings","name":"One-Arm Kettlebell Swings","pt":"Swing unilateral com kettlebell","aliases":[],"level":"intermediate","equipment":["kb"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["quad","glut","gastro"],
+    "kind": "C",
+    "pattern": "Salto",
+    "steps": "Flexione quadris e joelhos, impulsione o chão e amorteça a aterrissagem.",
+    "cue": "Recupere o equilíbrio antes do próximo salto.",
+    "items": [
+      {"id":"Freehand_Jump_Squat","name":"Freehand Jump Squat","pt":"Agachamento com salto","aliases":[],"level":"intermediate","equipment":["pc"],"side":"B"},
+      {"id":"Front_Box_Jump","name":"Front Box Jump","pt":"Salto no caixote","aliases":[],"level":"beginner","equipment":["pc","cx"],"side":"B"},
+      {"id":"Standing_Long_Jump","name":"Standing Long Jump","pt":"Salto horizontal parado","aliases":[],"level":"beginner","equipment":["pc"],"side":"B"},
+      {"id":"Lateral_Box_Jump","name":"Lateral Box Jump","pt":"Salto lateral no caixote","aliases":[],"level":"beginner","equipment":["pc","cx"],"side":"B"},
+      {"id":"Lateral_Bound","name":"Lateral Bound","pt":"Salto lateral alternado","aliases":["Skater jump"],"level":"beginner","equipment":["pc"],"side":"A"},
+      {"id":"Split_Jump","name":"Split Jump","pt":"Afundo com salto","aliases":[],"level":"beginner","equipment":["pc"],"side":"A"},
+      {"id":"Knee_Tuck_Jump","name":"Knee Tuck Jump","pt":"Salto com joelhos ao peito","aliases":[],"level":"beginner","equipment":["pc"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["peito","tri","da"],
+    "kind": "C",
+    "pattern": "Empurrar horizontal",
+    "steps": "Em posição de flexão, empurre o chão com potência para tirar as mãos do apoio.",
+    "cue": "Flexione os cotovelos para amortecer o retorno.",
+    "items": [
+      {"id":"Plyo_Push-up","name":"Plyo Push-up","pt":"Flexão pliométrica","aliases":[],"level":"beginner","equipment":["pc"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["peito","tri","da"],
+    "kind": "C",
+    "pattern": "Empurrar horizontal",
+    "steps": "Segure a bola junto ao peito e arremesse à frente com as duas mãos.",
+    "cue": "Use uma área livre e um alvo apropriado.",
+    "items": [
+      {"id":"Medicine_Ball_Chest_Pass","name":"Medicine Ball Chest Pass","pt":"Passe de peito com medicine ball","aliases":[],"level":"beginner","equipment":["mb"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["lat","abs","tri"],
+    "kind": "C",
+    "pattern": "Extensão de ombro",
+    "steps": "Eleve a bola acima da cabeça e lance-a ao chão à frente do corpo.",
+    "cue": "Use bola apropriada para impacto e controle o rebote.",
+    "items": [
+      {"id":"Overhead_Slam","name":"Overhead Slam","pt":"Arremesso de bola ao chão","aliases":["Slam"],"level":"beginner","equipment":["mb"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["da","tri","quad"],
+    "kind": "C",
+    "pattern": "Empurrar vertical",
+    "steps": "Flexione levemente as pernas e use a extensão para acelerar a carga acima da cabeça.",
+    "cue": "Conclua com os braços estendidos e o tronco estável.",
+    "items": [
+      {"id":"Push_Press","name":"Push Press","pt":"Push press com barra","aliases":[],"level":"expert","equipment":["br"],"side":"B"},
+      {"id":"Double_Kettlebell_Push_Press","name":"Double Kettlebell Push Press","pt":"Push press com dois kettlebells","aliases":[],"level":"intermediate","equipment":["kb"],"side":"B"},
+      {"id":"One-Arm_Kettlebell_Push_Press","name":"One-Arm Kettlebell Push Press","pt":"Push press unilateral com kettlebell","aliases":[],"level":"intermediate","equipment":["kb"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["quad","glut","gastro"],
+    "kind": "C",
+    "pattern": "Locomoção",
+    "steps": "Apoie as mãos no trenó e empurre com passos contínuos.",
+    "cue": "Conserve o tronco firme durante o deslocamento.",
+    "items": [
+      {"id":"Sled_Push","name":"Sled Push","pt":"Empurrada de trenó","aliases":["Sled push"],"level":"beginner","equipment":["sl"],"side":"A"}
+    ]
+  },
+  {
+    "muscles": ["abs","trans","ili"],
+    "kind": "C",
+    "pattern": "Estabilização",
+    "steps": "Em prancha alta, aproxime um joelho do peito e alterne as pernas.",
+    "cue": "Mantenha os ombros sobre as mãos.",
+    "items": [
+      {"id":"Mountain_Climbers","name":"Mountain Climbers","pt":"Escalador","aliases":["Mountain climbers"],"level":"beginner","equipment":["pc"],"side":"A"}
+    ]
+  },
+  {
+    "muscles": ["quad","peito","glut"],
+    "kind": "C",
+    "pattern": "Locomoção",
+    "steps": "Agache, apoie as mãos, leve os pés para trás em prancha e retorne para saltar.",
+    "cue": "Mantenha o controle ao trocar de posição.",
+    "items": [
+      {"id":"Burpees","name":"Burpees","pt":"Burpee","aliases":[],"level":"intermediate","equipment":["pc"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["gastro","quad","dl"],
+    "kind": "C",
+    "pattern": "Salto",
+    "steps": "Salte abrindo as pernas e elevando os braços, depois retorne à base inicial.",
+    "cue": "Aterrisse suavemente e mantenha um ritmo regular.",
+    "items": [
+      {"id":"Jumping_Jacks","name":"Jumping Jacks","pt":"Polichinelo","aliases":[],"level":"beginner","equipment":["pc"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["gastro","soleo"],
+    "kind": "C",
+    "pattern": "Salto",
+    "steps": "Gire a corda pelos punhos e salte apenas o necessário para deixá-la passar.",
+    "cue": "Mantenha os saltos baixos e ritmados.",
+    "items": [
+      {"id":"Rope_Jumping","name":"Rope Jumping","pt":"Pular corda","aliases":[],"level":"intermediate","equipment":["pc","cr"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["da","dl"],
+    "kind": "M",
+    "pattern": "Mobilidade de ombro",
+    "steps": "Descreva círculos com os braços e depois inverta o sentido.",
+    "cue": "Comece com círculos pequenos e aumente gradualmente.",
+    "items": [
+      {"id":"Arm_Circles","name":"Arm Circles","pt":"Círculos com os braços","aliases":[],"level":"beginner","equipment":["pc"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["med","glut"],
+    "kind": "M",
+    "pattern": "Mobilidade de quadril",
+    "steps": "Em pé, faça círculos controlados com o quadril e inverta o sentido.",
+    "cue": "Mantenha a base estável.",
+    "items": [
+      {"id":"Standing_Hip_Circles","name":"Standing Hip Circles","pt":"Círculos de quadril em pé","aliases":[],"level":"beginner","equipment":["pc"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["gastro","soleo"],
+    "kind": "M",
+    "pattern": "Mobilidade de tornozelo",
+    "steps": "Eleve um pé e faça círculos com o tornozelo nos dois sentidos.",
+    "cue": "Movimente o pé sem arrastar o joelho junto.",
+    "items": [
+      {"id":"Ankle_Circles","name":"Ankle Circles","pt":"Círculos de tornozelo","aliases":[],"level":"beginner","equipment":["pc"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["lomb","abs"],
+    "kind": "M",
+    "pattern": "Mobilidade de coluna",
+    "steps": "Em quatro apoios, arredonde as costas e volte devagar à posição inicial.",
+    "cue": "Coordene o movimento com a respiração.",
+    "items": [
+      {"id":"Cat_Stretch","name":"Cat Stretch","pt":"Mobilidade de coluna em quatro apoios","aliases":["Postura do gato"],"level":"beginner","equipment":["pc"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["ili","quad"],
+    "kind": "M",
+    "pattern": "Mobilidade de quadril",
+    "steps": "Em meio-ajoelhado, desloque a pelve à frente até sentir tensão leve no quadril de trás.",
+    "cue": "Não compense arqueando a lombar.",
+    "items": [
+      {"id":"Kneeling_Hip_Flexor","name":"Kneeling Hip Flexor","pt":"Alongamento do flexor do quadril ajoelhado","aliases":[],"level":"beginner","equipment":["pc"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["gastro"],
+    "kind": "M",
+    "pattern": "Mobilidade de tornozelo",
+    "steps": "Com as mãos na parede, leve uma perna estendida atrás e mantenha o calcanhar no chão.",
+    "cue": "Avance o tronco de forma suave.",
+    "items": [
+      {"id":"Calf_Stretch_Hands_Against_Wall","name":"Calf Stretch Hands Against Wall","pt":"Alongamento de panturrilha na parede","aliases":[],"level":"beginner","equipment":["pc","wa"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["post","abs","da"],
+    "kind": "C",
+    "pattern": "Estabilização",
+    "steps": "Incline o tronco, caminhe com as mãos até a prancha e aproxime os pés.",
+    "cue": "Flexione ligeiramente os joelhos se necessário.",
+    "items": [
+      {"id":"Inchworm","name":"Inchworm","pt":"Caminhada com as mãos","aliases":["Inchworm"],"level":"beginner","equipment":["pc"],"side":"A"}
+    ]
+  }
+]

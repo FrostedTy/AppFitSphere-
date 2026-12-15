@@ -1,0 +1,2052 @@
+[
+  {
+    "muscles": [
+      "peito",
+      "tri",
+      "da"
+    ],
+    "kind": "C",
+    "pattern": "Empurrar horizontal",
+    "steps": "Empurre à frente do peito e retorne sem rebater a carga.",
+    "cue": "Alinhe os punhos aos antebraços.",
+    "items": [
+      {
+        "id": "Barbell_Bench_Press_-_Medium_Grip",
+        "name": "Barbell Bench Press - Medium Grip",
+        "pt": "Supino reto com barra",
+        "aliases": [
+          "Supino reto",
+          "Bench press",
+          "Supino"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "br",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Dumbbell_Bench_Press",
+        "name": "Dumbbell Bench Press",
+        "pt": "Supino reto com halteres",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Dumbbell_Bench_Press_with_Neutral_Grip",
+        "name": "Dumbbell Bench Press with Neutral Grip",
+        "pt": "Supino reto com halteres em pegada neutra",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "One_Arm_Dumbbell_Bench_Press",
+        "name": "One Arm Dumbbell Bench Press",
+        "pt": "Supino unilateral com halter",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bn"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Smith_Machine_Bench_Press",
+        "name": "Smith Machine Bench Press",
+        "pt": "Supino reto no Smith",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "sm",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Machine_Bench_Press",
+        "name": "Machine Bench Press",
+        "pt": "Supino reto na máquina",
+        "aliases": [
+          "Chest press"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "ma"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Standing_Cable_Chest_Press",
+        "name": "Standing Cable Chest Press",
+        "pt": "Supino em pé na polia",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Floor_Press",
+        "name": "Floor Press",
+        "pt": "Supino no chão com barra",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "br"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Dumbbell_Floor_Press",
+        "name": "Dumbbell Floor Press",
+        "pt": "Supino no chão com halteres",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "ha"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "One-Arm_Kettlebell_Floor_Press",
+        "name": "One-Arm Kettlebell Floor Press",
+        "pt": "Supino unilateral no chão com kettlebell",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "kb"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Bench_Press_-_With_Bands",
+        "name": "Bench Press - With Bands",
+        "pt": "Supino com barra e elásticos",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "br",
+          "bn",
+          "el"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Bench_Press_with_Chains",
+        "name": "Bench Press with Chains",
+        "pt": "Supino com correntes",
+        "aliases": [],
+        "level": "expert",
+        "equipment": [
+          "br",
+          "bn",
+          "co"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Board_Press",
+        "name": "Board Press",
+        "pt": "Supino com prancha limitadora",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "br",
+          "bn",
+          "ta"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Pin_Presses",
+        "name": "Pin Presses",
+        "pt": "Supino parcial nos pinos",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "br",
+          "rk",
+          "bn"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "sup",
+      "tri",
+      "da"
+    ],
+    "kind": "C",
+    "pattern": "Empurrar inclinado",
+    "steps": "Com as costas apoiadas em inclinação, empurre acima do alto do peito.",
+    "cue": "Não projete os ombros para a frente ao terminar.",
+    "items": [
+      {
+        "id": "Barbell_Incline_Bench_Press_-_Medium_Grip",
+        "name": "Barbell Incline Bench Press - Medium Grip",
+        "pt": "Supino inclinado com barra",
+        "aliases": [
+          "Incline bench press"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "br",
+          "bi"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Incline_Dumbbell_Press",
+        "name": "Incline Dumbbell Press",
+        "pt": "Supino inclinado com halteres",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bi"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Hammer_Grip_Incline_DB_Bench_Press",
+        "name": "Hammer Grip Incline DB Bench Press",
+        "pt": "Supino inclinado com halteres em pegada neutra",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bi"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Leverage_Incline_Chest_Press",
+        "name": "Leverage Incline Chest Press",
+        "pt": "Supino inclinado na máquina",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ma"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Smith_Machine_Incline_Bench_Press",
+        "name": "Smith Machine Incline Bench Press",
+        "pt": "Supino inclinado no Smith",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "sm",
+          "bi"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Incline_Cable_Chest_Press",
+        "name": "Incline Cable Chest Press",
+        "pt": "Supino inclinado na polia",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po",
+          "bi"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "inf",
+      "tri",
+      "da"
+    ],
+    "kind": "C",
+    "pattern": "Empurrar declinado",
+    "steps": "Ajuste o apoio em declínio e pressione na linha inferior do peito.",
+    "cue": "Fixe os pés ou pernas nos apoios e controle a descida.",
+    "items": [
+      {
+        "id": "Decline_Barbell_Bench_Press",
+        "name": "Decline Barbell Bench Press",
+        "pt": "Supino declinado com barra",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "br",
+          "bd"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Decline_Dumbbell_Bench_Press",
+        "name": "Decline Dumbbell Bench Press",
+        "pt": "Supino declinado com halteres",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bd"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Decline_Smith_Press",
+        "name": "Decline Smith Press",
+        "pt": "Supino declinado no Smith",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "sm",
+          "bd"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Leverage_Decline_Chest_Press",
+        "name": "Leverage Decline Chest Press",
+        "pt": "Supino declinado na máquina",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ma"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "peito",
+      "tri",
+      "da"
+    ],
+    "kind": "C",
+    "pattern": "Empurrar horizontal",
+    "steps": "Flexione os cotovelos para aproximar o peito do apoio e empurre de volta.",
+    "cue": "Mantenha tronco e quadril alinhados.",
+    "items": [
+      {
+        "id": "Pushups",
+        "name": "Pushups",
+        "pt": "Flexão de braços",
+        "aliases": [
+          "Flexão de solo",
+          "Push up"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "pc"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Incline_Push-Up",
+        "name": "Incline Push-Up",
+        "pt": "Flexão com mãos elevadas",
+        "aliases": [
+          "Flexão inclinada"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "pc",
+          "cx"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Decline_Push-Up",
+        "name": "Decline Push-Up",
+        "pt": "Flexão com pés elevados",
+        "aliases": [
+          "Flexão declinada"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "pc",
+          "cx"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Push-Up_Wide",
+        "name": "Push-Up Wide",
+        "pt": "Flexão com mãos afastadas",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "pc"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Push-Ups_With_Feet_On_An_Exercise_Ball",
+        "name": "Push-Ups With Feet On An Exercise Ball",
+        "pt": "Flexão com pés na bola suíça",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "pc",
+          "bo"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Suspended_Push-Up",
+        "name": "Suspended Push-Up",
+        "pt": "Flexão em suspensão",
+        "aliases": [
+          "Flexão TRX"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "pc",
+          "su"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Single-Arm_Push-Up",
+        "name": "Single-Arm Push-Up",
+        "pt": "Flexão com um braço",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "pc"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Clock_Push-Up",
+        "name": "Clock Push-Up",
+        "pt": "Flexão relógio",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "pc"
+        ],
+        "side": "A"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "peito",
+      "da"
+    ],
+    "kind": "I",
+    "pattern": "Adução horizontal",
+    "steps": "Aproxime os braços em arco à frente do peito e abra de forma controlada.",
+    "cue": "Preserve uma pequena flexão nos cotovelos.",
+    "items": [
+      {
+        "id": "Butterfly",
+        "name": "Butterfly",
+        "pt": "Crucifixo na máquina",
+        "aliases": [
+          "Peck deck",
+          "Voador",
+          "Pec deck"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "ma"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Dumbbell_Flyes",
+        "name": "Dumbbell Flyes",
+        "pt": "Crucifixo reto com halteres",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "One-Arm_Flat_Bench_Dumbbell_Flye",
+        "name": "One-Arm Flat Bench Dumbbell Flye",
+        "pt": "Crucifixo unilateral com halter",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bn"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Flat_Bench_Cable_Flyes",
+        "name": "Flat Bench Cable Flyes",
+        "pt": "Crucifixo deitado na polia",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "po",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Cable_Crossover",
+        "name": "Cable Crossover",
+        "pt": "Crossover na polia alta",
+        "aliases": [
+          "Cross over"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Single-Arm_Cable_Crossover",
+        "name": "Single-Arm Cable Crossover",
+        "pt": "Crossover unilateral na polia",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Cross_Over_-_With_Bands",
+        "name": "Cross Over - With Bands",
+        "pt": "Crucifixo com elástico",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "sup",
+      "da"
+    ],
+    "kind": "I",
+    "pattern": "Adução horizontal",
+    "steps": "Conduza os braços em arco até a linha superior do peito.",
+    "cue": "Abra sem forçar os ombros.",
+    "items": [
+      {
+        "id": "Low_Cable_Crossover",
+        "name": "Low Cable Crossover",
+        "pt": "Crossover na polia baixa",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Incline_Cable_Flye",
+        "name": "Incline Cable Flye",
+        "pt": "Crucifixo inclinado na polia",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "po",
+          "bi"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Incline_Dumbbell_Flyes",
+        "name": "Incline Dumbbell Flyes",
+        "pt": "Crucifixo inclinado com halteres",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bi"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "inf",
+      "da"
+    ],
+    "kind": "I",
+    "pattern": "Adução horizontal",
+    "steps": "No banco declinado, aproxime os halteres em arco e retorne.",
+    "cue": "Evite transformar a abertura em um supino.",
+    "items": [
+      {
+        "id": "Decline_Dumbbell_Flyes",
+        "name": "Decline Dumbbell Flyes",
+        "pt": "Crucifixo declinado com halteres",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bd"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "inf",
+      "tri",
+      "da"
+    ],
+    "kind": "C",
+    "pattern": "Empurrar para baixo",
+    "steps": "Sustente o corpo, incline levemente o tronco, dobre os cotovelos e empurre os apoios.",
+    "cue": "Desça somente até onde mantém o controle.",
+    "items": [
+      {
+        "id": "Dips_-_Chest_Version",
+        "name": "Dips - Chest Version",
+        "pt": "Paralelas com ênfase no peito",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "pc",
+          "pa"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Ring_Dips",
+        "name": "Ring Dips",
+        "pt": "Mergulho nas argolas",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "pc",
+          "ar"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "tri",
+      "peito",
+      "da"
+    ],
+    "kind": "C",
+    "pattern": "Empurrar horizontal",
+    "steps": "Flexione os cotovelos próximos ao tronco e empurre de volta.",
+    "cue": "Use uma distância entre mãos que permita manter os punhos alinhados.",
+    "items": [
+      {
+        "id": "Close-Grip_Barbell_Bench_Press",
+        "name": "Close-Grip Barbell Bench Press",
+        "pt": "Supino fechado com barra",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "br",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Close-Grip_Dumbbell_Press",
+        "name": "Close-Grip Dumbbell Press",
+        "pt": "Supino fechado com halteres",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Smith_Machine_Close-Grip_Bench_Press",
+        "name": "Smith Machine Close-Grip Bench Press",
+        "pt": "Supino fechado no Smith",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "sm",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Push-Ups_-_Close_Triceps_Position",
+        "name": "Push-Ups - Close Triceps Position",
+        "pt": "Flexão fechada",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "pc"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Incline_Push-Up_Close-Grip",
+        "name": "Incline Push-Up Close-Grip",
+        "pt": "Flexão fechada com mãos elevadas",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "pc",
+          "cx"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "tri",
+      "peito",
+      "da"
+    ],
+    "kind": "C",
+    "pattern": "Empurrar para baixo",
+    "steps": "Com o tronco mais vertical, estenda os cotovelos contra a resistência.",
+    "cue": "Controle a profundidade do mergulho.",
+    "items": [
+      {
+        "id": "Dips_-_Triceps_Version",
+        "name": "Dips - Triceps Version",
+        "pt": "Paralelas com ênfase no tríceps",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "pc",
+          "pa"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Dip_Machine",
+        "name": "Dip Machine",
+        "pt": "Mergulho na máquina",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ma"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Bench_Dips",
+        "name": "Bench Dips",
+        "pt": "Tríceps no banco",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "pc",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Weighted_Bench_Dip",
+        "name": "Weighted Bench Dip",
+        "pt": "Tríceps no banco com carga",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "pc",
+          "bn",
+          "an"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "costas",
+      "lat",
+      "rom",
+      "trap",
+      "bi"
+    ],
+    "kind": "C",
+    "pattern": "Puxar horizontal",
+    "steps": "Puxe em direção ao tronco conduzindo os cotovelos para trás e retorne.",
+    "cue": "Mantenha o tronco estável sem usar balanço.",
+    "items": [
+      {
+        "id": "Bent_Over_Barbell_Row",
+        "name": "Bent Over Barbell Row",
+        "pt": "Remada curvada com barra",
+        "aliases": [
+          "Remada curvada",
+          "Barbell row"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "br"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Reverse_Grip_Bent-Over_Rows",
+        "name": "Reverse Grip Bent-Over Rows",
+        "pt": "Remada curvada supinada",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "br"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Bent_Over_Two-Dumbbell_Row",
+        "name": "Bent Over Two-Dumbbell Row",
+        "pt": "Remada curvada com halteres",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "One-Arm_Dumbbell_Row",
+        "name": "One-Arm Dumbbell Row",
+        "pt": "Remada unilateral com halter",
+        "aliases": [
+          "Serrote"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bn"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Smith_Machine_Bent_Over_Row",
+        "name": "Smith Machine Bent Over Row",
+        "pt": "Remada curvada no Smith",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "sm"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Dumbbell_Incline_Row",
+        "name": "Dumbbell Incline Row",
+        "pt": "Remada com halteres no banco inclinado",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bi"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Incline_Bench_Pull",
+        "name": "Incline Bench Pull",
+        "pt": "Remada com barra no banco inclinado",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "br",
+          "bi"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "T-Bar_Row_with_Handle",
+        "name": "T-Bar Row with Handle",
+        "pt": "Remada cavalinho",
+        "aliases": [
+          "Remada T"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "br",
+          "la"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Lying_T-Bar_Row",
+        "name": "Lying T-Bar Row",
+        "pt": "Remada cavalinho com apoio peitoral",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "ma"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Bent_Over_One-Arm_Long_Bar_Row",
+        "name": "Bent Over One-Arm Long Bar Row",
+        "pt": "Remada unilateral com barra ancorada",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "br",
+          "la"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Seated_Cable_Rows",
+        "name": "Seated Cable Rows",
+        "pt": "Remada baixa na polia",
+        "aliases": [
+          "Remada baixa",
+          "Seated row"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Seated_One-arm_Cable_Pulley_Rows",
+        "name": "Seated One-arm Cable Pulley Rows",
+        "pt": "Remada baixa unilateral",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "po"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Leverage_Iso_Row",
+        "name": "Leverage Iso Row",
+        "pt": "Remada articulada na máquina",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ma"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Inverted_Row",
+        "name": "Inverted Row",
+        "pt": "Remada invertida",
+        "aliases": [
+          "Remada australiana"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "pc",
+          "br",
+          "rk"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Suspended_Row",
+        "name": "Suspended Row",
+        "pt": "Remada em suspensão",
+        "aliases": [
+          "Remada TRX"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "pc",
+          "su"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Two-Arm_Kettlebell_Row",
+        "name": "Two-Arm Kettlebell Row",
+        "pt": "Remada curvada com dois kettlebells",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "kb"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "One-Arm_Kettlebell_Row",
+        "name": "One-Arm Kettlebell Row",
+        "pt": "Remada unilateral com kettlebell",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "kb"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Alternating_Kettlebell_Row",
+        "name": "Alternating Kettlebell Row",
+        "pt": "Remada alternada com kettlebells",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "kb"
+        ],
+        "side": "A"
+      },
+      {
+        "id": "Alternating_Renegade_Row",
+        "name": "Alternating Renegade Row",
+        "pt": "Remada renegada com kettlebells",
+        "aliases": [],
+        "level": "expert",
+        "equipment": [
+          "kb"
+        ],
+        "side": "A"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "lat",
+      "rom",
+      "bi"
+    ],
+    "kind": "C",
+    "pattern": "Puxar diagonal",
+    "steps": "Traga os cotovelos de cima para trás em direção ao tronco.",
+    "cue": "Não use a extensão da coluna para completar a puxada.",
+    "items": [
+      {
+        "id": "Kneeling_High_Pulley_Row",
+        "name": "Kneeling High Pulley Row",
+        "pt": "Remada ajoelhada na polia alta",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Kneeling_Single-Arm_High_Pulley_Row",
+        "name": "Kneeling Single-Arm High Pulley Row",
+        "pt": "Remada unilateral ajoelhada na polia alta",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Leverage_High_Row",
+        "name": "Leverage High Row",
+        "pt": "Remada articulada alta para costas",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ma"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "lat",
+      "bi",
+      "bra",
+      "rom"
+    ],
+    "kind": "C",
+    "pattern": "Puxar vertical",
+    "steps": "Puxe os cotovelos em direção às costelas aproximando o peito e a barra.",
+    "cue": "Controle o retorno sem embalo.",
+    "items": [
+      {
+        "id": "Wide-Grip_Lat_Pulldown",
+        "name": "Wide-Grip Lat Pulldown",
+        "pt": "Puxada alta aberta",
+        "aliases": [
+          "Puxada alta",
+          "Lat pulldown",
+          "Pulldown"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "V-Bar_Pulldown",
+        "name": "V-Bar Pulldown",
+        "pt": "Puxada alta com triângulo",
+        "aliases": [
+          "Puxada neutra"
+        ],
+        "level": "intermediate",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Underhand_Cable_Pulldowns",
+        "name": "Underhand Cable Pulldowns",
+        "pt": "Puxada alta supinada",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "One_Arm_Lat_Pulldown",
+        "name": "One Arm Lat Pulldown",
+        "pt": "Puxada alta unilateral",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Pullups",
+        "name": "Pullups",
+        "pt": "Barra fixa pronada",
+        "aliases": [
+          "Barra fixa",
+          "Pull up"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "pc",
+          "bf"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Chin-Up",
+        "name": "Chin-Up",
+        "pt": "Barra fixa supinada",
+        "aliases": [
+          "Chin up"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "pc",
+          "bf"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Band_Assisted_Pull-Up",
+        "name": "Band Assisted Pull-Up",
+        "pt": "Barra fixa assistida com elástico",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "pc",
+          "bf",
+          "el"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Weighted_Pull_Ups",
+        "name": "Weighted Pull Ups",
+        "pt": "Barra fixa com carga adicional",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "pc",
+          "bf",
+          "an"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "V-Bar_Pullup",
+        "name": "V-Bar Pullup",
+        "pt": "Barra fixa com triângulo",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "pc",
+          "bf",
+          "vg"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "One_Arm_Chin-Up",
+        "name": "One Arm Chin-Up",
+        "pt": "Barra fixa supinada unilateral",
+        "aliases": [],
+        "level": "expert",
+        "equipment": [
+          "pc",
+          "bf"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Side_To_Side_Chins",
+        "name": "Side To Side Chins",
+        "pt": "Barra fixa lateral alternada",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "pc",
+          "bf"
+        ],
+        "side": "A"
+      },
+      {
+        "id": "Gironda_Sternum_Chins",
+        "name": "Gironda Sternum Chins",
+        "pt": "Barra fixa ao esterno",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "pc",
+          "bf"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "lat",
+      "peito"
+    ],
+    "kind": "I",
+    "pattern": "Extensão de ombro",
+    "steps": "Parta com os braços elevados e leve-os em arco em direção ao tronco.",
+    "cue": "Mantenha o ângulo dos cotovelos estável.",
+    "items": [
+      {
+        "id": "Straight-Arm_Pulldown",
+        "name": "Straight-Arm Pulldown",
+        "pt": "Pulldown com braços estendidos",
+        "aliases": [
+          "Pullover na polia"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Straight-Arm_Dumbbell_Pullover",
+        "name": "Straight-Arm Dumbbell Pullover",
+        "pt": "Pullover com halter e braços estendidos",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "ha",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Bent-Arm_Barbell_Pullover",
+        "name": "Bent-Arm Barbell Pullover",
+        "pt": "Pullover com barra e cotovelos flexionados",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "br",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Bent-Arm_Dumbbell_Pullover",
+        "name": "Bent-Arm Dumbbell Pullover",
+        "pt": "Pullover com halter e cotovelos flexionados",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "ha",
+          "bn"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "da",
+      "dl",
+      "tri"
+    ],
+    "kind": "C",
+    "pattern": "Empurrar vertical",
+    "steps": "Empurre acima da cabeça e abaixe até a altura dos ombros.",
+    "cue": "Mantenha as costelas alinhadas à pelve.",
+    "items": [
+      {
+        "id": "Standing_Military_Press",
+        "name": "Standing Military Press",
+        "pt": "Desenvolvimento militar em pé",
+        "aliases": [
+          "Desenvolvimento militar",
+          "Overhead press"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "br"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Seated_Barbell_Military_Press",
+        "name": "Seated Barbell Military Press",
+        "pt": "Desenvolvimento sentado com barra",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "br",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Standing_Dumbbell_Press",
+        "name": "Standing Dumbbell Press",
+        "pt": "Desenvolvimento em pé com halteres",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Seated_Dumbbell_Press",
+        "name": "Seated Dumbbell Press",
+        "pt": "Desenvolvimento sentado com halteres",
+        "aliases": [
+          "Desenvolvimento com halteres"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Dumbbell_One-Arm_Shoulder_Press",
+        "name": "Dumbbell One-Arm Shoulder Press",
+        "pt": "Desenvolvimento unilateral com halter",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "ha"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Arnold_Dumbbell_Press",
+        "name": "Arnold Dumbbell Press",
+        "pt": "Desenvolvimento Arnold",
+        "aliases": [
+          "Arnold press"
+        ],
+        "level": "intermediate",
+        "equipment": [
+          "ha"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Standing_Alternating_Dumbbell_Press",
+        "name": "Standing Alternating Dumbbell Press",
+        "pt": "Desenvolvimento alternado com halteres",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha"
+        ],
+        "side": "A"
+      },
+      {
+        "id": "Machine_Shoulder_Military_Press",
+        "name": "Machine Shoulder (Military) Press",
+        "pt": "Desenvolvimento na máquina",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ma"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Smith_Machine_Overhead_Shoulder_Press",
+        "name": "Smith Machine Overhead Shoulder Press",
+        "pt": "Desenvolvimento no Smith",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "sm",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Cable_Shoulder_Press",
+        "name": "Cable Shoulder Press",
+        "pt": "Desenvolvimento em pé na polia",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Seated_Cable_Shoulder_Press",
+        "name": "Seated Cable Shoulder Press",
+        "pt": "Desenvolvimento sentado na polia",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Alternating_Cable_Shoulder_Press",
+        "name": "Alternating Cable Shoulder Press",
+        "pt": "Desenvolvimento alternado na polia",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "A"
+      },
+      {
+        "id": "Shoulder_Press_-_With_Bands",
+        "name": "Shoulder Press - With Bands",
+        "pt": "Desenvolvimento com elástico",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Two-Arm_Kettlebell_Military_Press",
+        "name": "Two-Arm Kettlebell Military Press",
+        "pt": "Desenvolvimento com dois kettlebells",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "kb"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Kettlebell_Seated_Press",
+        "name": "Kettlebell Seated Press",
+        "pt": "Desenvolvimento sentado com kettlebell",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "kb",
+          "bn"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Kettlebell_Seesaw_Press",
+        "name": "Kettlebell Seesaw Press",
+        "pt": "Desenvolvimento gangorra com kettlebells",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "kb"
+        ],
+        "side": "A"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "da",
+      "dl",
+      "tri"
+    ],
+    "kind": "C",
+    "pattern": "Empurrar vertical",
+    "steps": "Em parada de mãos, flexione os cotovelos com controle e empurre o solo.",
+    "cue": "Exige domínio prévio do apoio invertido.",
+    "items": [
+      {
+        "id": "Handstand_Push-Ups",
+        "name": "Handstand Push-Ups",
+        "pt": "Flexão em parada de mãos",
+        "aliases": [],
+        "level": "expert",
+        "equipment": [
+          "pc"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "dl",
+      "supra"
+    ],
+    "kind": "I",
+    "pattern": "Abdução de ombro",
+    "steps": "Eleve os braços lateralmente e retorne devagar.",
+    "cue": "Não use impulso do tronco.",
+    "items": [
+      {
+        "id": "Side_Lateral_Raise",
+        "name": "Side Lateral Raise",
+        "pt": "Elevação lateral com halteres",
+        "aliases": [
+          "Elevação lateral"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "ha"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Seated_Side_Lateral_Raise",
+        "name": "Seated Side Lateral Raise",
+        "pt": "Elevação lateral sentada",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "One-Arm_Side_Laterals",
+        "name": "One-Arm Side Laterals",
+        "pt": "Elevação lateral unilateral com halter",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Lying_One-Arm_Lateral_Raise",
+        "name": "Lying One-Arm Lateral Raise",
+        "pt": "Elevação lateral deitado de lado",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "ha",
+          "bn"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Standing_Low-Pulley_Deltoid_Raise",
+        "name": "Standing Low-Pulley Deltoid Raise",
+        "pt": "Elevação lateral unilateral na polia",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Cable_Seated_Lateral_Raise",
+        "name": "Cable Seated Lateral Raise",
+        "pt": "Elevação lateral sentada na polia",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Lateral_Raise_-_With_Bands",
+        "name": "Lateral Raise - With Bands",
+        "pt": "Elevação lateral com elástico",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "da",
+      "dl"
+    ],
+    "kind": "I",
+    "pattern": "Flexão de ombro",
+    "steps": "Eleve os braços à frente e retorne sob controle.",
+    "cue": "Mantenha o tronco estável e evite encolher os ombros.",
+    "items": [
+      {
+        "id": "Front_Dumbbell_Raise",
+        "name": "Front Dumbbell Raise",
+        "pt": "Elevação frontal alternada com halteres",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha"
+        ],
+        "side": "A"
+      },
+      {
+        "id": "Front_Two-Dumbbell_Raise",
+        "name": "Front Two-Dumbbell Raise",
+        "pt": "Elevação frontal simultânea com halteres",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Front_Cable_Raise",
+        "name": "Front Cable Raise",
+        "pt": "Elevação frontal na polia",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Front_Plate_Raise",
+        "name": "Front Plate Raise",
+        "pt": "Elevação frontal com anilha",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "an"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Front_Incline_Dumbbell_Raise",
+        "name": "Front Incline Dumbbell Raise",
+        "pt": "Elevação frontal no banco inclinado",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha",
+          "bi"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Standing_Front_Barbell_Raise_Over_Head",
+        "name": "Standing Front Barbell Raise Over Head",
+        "pt": "Elevação frontal completa com barra",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "br"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "dp",
+      "rom",
+      "trap"
+    ],
+    "kind": "I",
+    "pattern": "Abdução horizontal",
+    "steps": "Abra os braços em arco para os lados contra a resistência.",
+    "cue": "Mantenha os cotovelos levemente dobrados.",
+    "items": [
+      {
+        "id": "Reverse_Flyes",
+        "name": "Reverse Flyes",
+        "pt": "Crucifixo inverso com halteres",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Seated_Bent-Over_Rear_Delt_Raise",
+        "name": "Seated Bent-Over Rear Delt Raise",
+        "pt": "Crucifixo inverso sentado",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "ha",
+          "bn"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Reverse_Machine_Flyes",
+        "name": "Reverse Machine Flyes",
+        "pt": "Crucifixo inverso na máquina",
+        "aliases": [
+          "Voador inverso"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "ma"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Cable_Rear_Delt_Fly",
+        "name": "Cable Rear Delt Fly",
+        "pt": "Crucifixo inverso na polia",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Band_Pull_Apart",
+        "name": "Band Pull Apart",
+        "pt": "Abertura de elástico à frente",
+        "aliases": [
+          "Band pull apart"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Dumbbell_Lying_Rear_Lateral_Raise",
+        "name": "Dumbbell Lying Rear Lateral Raise",
+        "pt": "Crucifixo inverso deitado de bruços",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "ha",
+          "bn"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "dp",
+      "rom",
+      "trap",
+      "rot"
+    ],
+    "kind": "C",
+    "pattern": "Puxar horizontal",
+    "steps": "Puxe em direção à parte alta do tronco com os cotovelos abertos.",
+    "cue": "Evite inclinar o tronco para trás.",
+    "items": [
+      {
+        "id": "Face_Pull",
+        "name": "Face Pull",
+        "pt": "Face pull com corda",
+        "aliases": [
+          "Face pull"
+        ],
+        "level": "intermediate",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Barbell_Rear_Delt_Row",
+        "name": "Barbell Rear Delt Row",
+        "pt": "Remada curvada com cotovelos abertos",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "br"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Cable_Rope_Rear-Delt_Rows",
+        "name": "Cable Rope Rear-Delt Rows",
+        "pt": "Remada para deltoide posterior com corda",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "dl",
+      "trap",
+      "bi"
+    ],
+    "kind": "C",
+    "pattern": "Remada vertical",
+    "steps": "Puxe junto ao corpo conduzindo pelos cotovelos.",
+    "cue": "Use uma altura confortável para os ombros.",
+    "items": [
+      {
+        "id": "Upright_Barbell_Row",
+        "name": "Upright Barbell Row",
+        "pt": "Remada alta com barra",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "br"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Standing_Dumbbell_Upright_Row",
+        "name": "Standing Dumbbell Upright Row",
+        "pt": "Remada alta com halteres",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Upright_Cable_Row",
+        "name": "Upright Cable Row",
+        "pt": "Remada alta na polia",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Upright_Row_-_With_Bands",
+        "name": "Upright Row - With Bands",
+        "pt": "Remada alta com elástico",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Smith_Machine_Upright_Row",
+        "name": "Smith Machine Upright Row",
+        "pt": "Remada alta no Smith",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "sm"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Dumbbell_One-Arm_Upright_Row",
+        "name": "Dumbbell One-Arm Upright Row",
+        "pt": "Remada alta unilateral com halter",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "ha"
+        ],
+        "side": "U"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "trap"
+    ],
+    "kind": "I",
+    "pattern": "Elevação escapular",
+    "steps": "Eleve os ombros em direção às orelhas e abaixe devagar.",
+    "cue": "Não faça círculos com a carga.",
+    "items": [
+      {
+        "id": "Barbell_Shrug",
+        "name": "Barbell Shrug",
+        "pt": "Encolhimento com barra",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "br"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Barbell_Shrug_Behind_The_Back",
+        "name": "Barbell Shrug Behind The Back",
+        "pt": "Encolhimento com barra atrás do corpo",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "br"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Dumbbell_Shrug",
+        "name": "Dumbbell Shrug",
+        "pt": "Encolhimento com halteres",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Cable_Shrugs",
+        "name": "Cable Shrugs",
+        "pt": "Encolhimento na polia",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "Leverage_Shrug",
+        "name": "Leverage Shrug",
+        "pt": "Encolhimento na máquina",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ma"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "rot",
+      "dp"
+    ],
+    "kind": "I",
+    "pattern": "Rotação externa",
+    "steps": "Mantenha o cotovelo flexionado próximo ao tronco e gire o antebraço para fora.",
+    "cue": "Evite rodar o tronco.",
+    "items": [
+      {
+        "id": "External_Rotation_with_Band",
+        "name": "External Rotation with Band",
+        "pt": "Rotação externa com elástico",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "External_Rotation_with_Cable",
+        "name": "External Rotation with Cable",
+        "pt": "Rotação externa na polia",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "U"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "rot"
+    ],
+    "kind": "I",
+    "pattern": "Rotação interna",
+    "steps": "Com o cotovelo ao lado do tronco, aproxime o antebraço do abdômen contra a resistência.",
+    "cue": "Mantenha o braço junto ao corpo.",
+    "items": [
+      {
+        "id": "Cable_Internal_Rotation",
+        "name": "Cable Internal Rotation",
+        "pt": "Rotação interna na polia",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "po"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "Internal_Rotation_with_Band",
+        "name": "Internal Rotation with Band",
+        "pt": "Rotação interna com elástico",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "U"
+      }
+    ]
+  }
+]

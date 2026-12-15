@@ -1,0 +1,168 @@
+[
+  {
+    "muscles": ["bi","bra","brad"],
+    "kind": "I",
+    "pattern": "Flexão de cotovelo",
+    "steps": "Dobre os cotovelos trazendo a resistência em direção aos ombros e retorne devagar.",
+    "cue": "Evite embalar o tronco e mantenha os punhos firmes.",
+    "items": [
+      {"id":"Barbell_Curl","name":"Barbell Curl","pt":"Rosca direta com barra","aliases":["Rosca direta","Barbell biceps curl"],"level":"beginner","equipment":["br"],"side":"B"},
+      {"id":"EZ-Bar_Curl","name":"EZ-Bar Curl","pt":"Rosca direta com barra W","aliases":["Rosca EZ"],"level":"beginner","equipment":["bw"],"side":"B"},
+      {"id":"Dumbbell_Bicep_Curl","name":"Dumbbell Bicep Curl","pt":"Rosca simultânea com halteres","aliases":[],"level":"beginner","equipment":["ha"],"side":"B"},
+      {"id":"Dumbbell_Alternate_Bicep_Curl","name":"Dumbbell Alternate Bicep Curl","pt":"Rosca alternada com halteres","aliases":[],"level":"beginner","equipment":["ha"],"side":"A"},
+      {"id":"Seated_Dumbbell_Curl","name":"Seated Dumbbell Curl","pt":"Rosca sentada com halteres","aliases":[],"level":"beginner","equipment":["ha","bn"],"side":"B"},
+      {"id":"Incline_Dumbbell_Curl","name":"Incline Dumbbell Curl","pt":"Rosca inclinada com halteres","aliases":[],"level":"beginner","equipment":["ha","bi"],"side":"B"},
+      {"id":"Concentration_Curls","name":"Concentration Curls","pt":"Rosca concentrada","aliases":[],"level":"beginner","equipment":["ha","bn"],"side":"U"},
+      {"id":"Standing_Biceps_Cable_Curl","name":"Standing Biceps Cable Curl","pt":"Rosca direta na polia","aliases":[],"level":"beginner","equipment":["po"],"side":"B"},
+      {"id":"Standing_One-Arm_Cable_Curl","name":"Standing One-Arm Cable Curl","pt":"Rosca unilateral na polia","aliases":[],"level":"intermediate","equipment":["po"],"side":"U"},
+      {"id":"High_Cable_Curls","name":"High Cable Curls","pt":"Rosca na polia alta com braços abertos","aliases":[],"level":"intermediate","equipment":["po"],"side":"B"},
+      {"id":"Lying_Cable_Curl","name":"Lying Cable Curl","pt":"Rosca deitada na polia","aliases":[],"level":"intermediate","equipment":["po"],"side":"B"},
+      {"id":"Preacher_Curl","name":"Preacher Curl","pt":"Rosca Scott com barra","aliases":["Rosca Scott"],"level":"beginner","equipment":["br","sc"],"side":"B"},
+      {"id":"Two-Arm_Dumbbell_Preacher_Curl","name":"Two-Arm Dumbbell Preacher Curl","pt":"Rosca Scott com halteres","aliases":[],"level":"beginner","equipment":["ha","sc"],"side":"B"},
+      {"id":"One_Arm_Dumbbell_Preacher_Curl","name":"One Arm Dumbbell Preacher Curl","pt":"Rosca Scott unilateral","aliases":[],"level":"beginner","equipment":["ha","sc"],"side":"U"},
+      {"id":"Machine_Preacher_Curls","name":"Machine Preacher Curls","pt":"Rosca Scott na máquina","aliases":[],"level":"beginner","equipment":["ma"],"side":"B"},
+      {"id":"Cable_Preacher_Curl","name":"Cable Preacher Curl","pt":"Rosca Scott na polia","aliases":[],"level":"beginner","equipment":["po","sc"],"side":"B"},
+      {"id":"Dumbbell_Prone_Incline_Curl","name":"Dumbbell Prone Incline Curl","pt":"Rosca aranha com halteres","aliases":["Rosca spider com halteres"],"level":"intermediate","equipment":["ha","bi"],"side":"B"},
+      {"id":"Spider_Curl","name":"Spider Curl","pt":"Rosca aranha com barra W","aliases":[],"level":"beginner","equipment":["bw","sc"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["bi","brad","bra"],
+    "kind": "I",
+    "pattern": "Flexão de cotovelo",
+    "steps": "Suba em supinação e gire para descer com as palmas para baixo.",
+    "cue": "Faça a transição de pegada no alto sem dobrar os punhos.",
+    "items": [
+      {"id":"Zottman_Curl","name":"Zottman Curl","pt":"Rosca Zottman","aliases":[],"level":"intermediate","equipment":["ha"],"side":"B"},
+      {"id":"Zottman_Preacher_Curl","name":"Zottman Preacher Curl","pt":"Rosca Zottman no banco Scott","aliases":[],"level":"intermediate","equipment":["ha","sc"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["bra","brad","bi"],
+    "kind": "I",
+    "pattern": "Flexão de cotovelo",
+    "steps": "Com as palmas voltadas uma para a outra, dobre os cotovelos e desça devagar.",
+    "cue": "Mantenha a pegada neutra durante o percurso.",
+    "items": [
+      {"id":"Hammer_Curls","name":"Hammer Curls","pt":"Rosca martelo com halteres","aliases":["Rosca martelo"],"level":"beginner","equipment":["ha"],"side":"B"},
+      {"id":"Alternate_Hammer_Curl","name":"Alternate Hammer Curl","pt":"Rosca martelo alternada","aliases":[],"level":"beginner","equipment":["ha"],"side":"A"},
+      {"id":"Cross_Body_Hammer_Curl","name":"Cross Body Hammer Curl","pt":"Rosca martelo cruzada","aliases":[],"level":"beginner","equipment":["ha"],"side":"A"},
+      {"id":"Incline_Hammer_Curls","name":"Incline Hammer Curls","pt":"Rosca martelo inclinada","aliases":[],"level":"beginner","equipment":["ha","bi"],"side":"B"},
+      {"id":"Cable_Hammer_Curls_-_Rope_Attachment","name":"Cable Hammer Curls - Rope Attachment","pt":"Rosca martelo na polia com corda","aliases":[],"level":"beginner","equipment":["po"],"side":"B"},
+      {"id":"Preacher_Hammer_Dumbbell_Curl","name":"Preacher Hammer Dumbbell Curl","pt":"Rosca martelo Scott unilateral","aliases":[],"level":"beginner","equipment":["ha","sc"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["brad","bra","bi"],
+    "kind": "I",
+    "pattern": "Flexão de cotovelo",
+    "steps": "Use pegada pronada e flexione os cotovelos sem dobrar os punhos.",
+    "cue": "Desça sem soltar a pegada.",
+    "items": [
+      {"id":"Reverse_Barbell_Curl","name":"Reverse Barbell Curl","pt":"Rosca inversa com barra","aliases":[],"level":"beginner","equipment":["br"],"side":"B"},
+      {"id":"Reverse_Barbell_Preacher_Curls","name":"Reverse Barbell Preacher Curls","pt":"Rosca inversa no banco Scott","aliases":[],"level":"intermediate","equipment":["bw","sc"],"side":"B"},
+      {"id":"Reverse_Cable_Curl","name":"Reverse Cable Curl","pt":"Rosca inversa na polia","aliases":[],"level":"beginner","equipment":["po"],"side":"B"},
+      {"id":"Standing_Dumbbell_Reverse_Curl","name":"Standing Dumbbell Reverse Curl","pt":"Rosca inversa com halteres","aliases":[],"level":"intermediate","equipment":["ha"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["tri"],
+    "kind": "I",
+    "pattern": "Extensão de cotovelo",
+    "steps": "Parta com cotovelos dobrados ao lado do corpo e estenda os braços para baixo.",
+    "cue": "Evite mover o tronco para auxiliar.",
+    "items": [
+      {"id":"Triceps_Pushdown","name":"Triceps Pushdown","pt":"Tríceps na polia com barra","aliases":["Tríceps na polia","Triceps pushdown"],"level":"beginner","equipment":["po"],"side":"B"},
+      {"id":"Triceps_Pushdown_-_Rope_Attachment","name":"Triceps Pushdown - Rope Attachment","pt":"Tríceps na polia com corda","aliases":["Tríceps corda"],"level":"beginner","equipment":["po"],"side":"B"},
+      {"id":"Reverse_Grip_Triceps_Pushdown","name":"Reverse Grip Triceps Pushdown","pt":"Tríceps na polia com pegada supinada","aliases":[],"level":"beginner","equipment":["po"],"side":"B"},
+      {"id":"Cable_One_Arm_Tricep_Extension","name":"Cable One Arm Tricep Extension","pt":"Tríceps unilateral na polia","aliases":[],"level":"beginner","equipment":["po"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["tri"],
+    "kind": "I",
+    "pattern": "Extensão de cotovelo",
+    "steps": "Ajuste o assento, alinhe o cotovelo ao eixo e estenda os braços.",
+    "cue": "Mantenha os braços nos apoios.",
+    "items": [
+      {"id":"Machine_Triceps_Extension","name":"Machine Triceps Extension","pt":"Extensão de tríceps na máquina","aliases":[],"level":"beginner","equipment":["ma"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["tri"],
+    "kind": "I",
+    "pattern": "Extensão de cotovelo",
+    "steps": "Com os braços elevados, flexione os cotovelos atrás da cabeça e volte a estendê-los.",
+    "cue": "Estabilize o tronco e evite arquear as costas.",
+    "items": [
+      {"id":"Cable_Rope_Overhead_Triceps_Extension","name":"Cable Rope Overhead Triceps Extension","pt":"Tríceps francês na polia com corda","aliases":[],"level":"beginner","equipment":["po"],"side":"B"},
+      {"id":"Dumbbell_One-Arm_Triceps_Extension","name":"Dumbbell One-Arm Triceps Extension","pt":"Tríceps francês unilateral","aliases":[],"level":"intermediate","equipment":["ha"],"side":"U"},
+      {"id":"Standing_Dumbbell_Triceps_Extension","name":"Standing Dumbbell Triceps Extension","pt":"Tríceps francês em pé com halter","aliases":[],"level":"beginner","equipment":["ha"],"side":"B"},
+      {"id":"Seated_Triceps_Press","name":"Seated Triceps Press","pt":"Tríceps francês sentado com halter","aliases":[],"level":"beginner","equipment":["ha","bn"],"side":"B"},
+      {"id":"Standing_Overhead_Barbell_Triceps_Extension","name":"Standing Overhead Barbell Triceps Extension","pt":"Tríceps francês com barra","aliases":[],"level":"beginner","equipment":["br"],"side":"B"},
+      {"id":"Kettlebell_Overhead_Triceps_Extension","name":"Kettlebell Overhead Triceps Extension","pt":"Tríceps francês com kettlebell","aliases":[],"level":"beginner","equipment":["kb"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["tri"],
+    "kind": "I",
+    "pattern": "Extensão de cotovelo",
+    "steps": "Deitado, flexione os cotovelos conduzindo a resistência perto da cabeça e estenda os braços.",
+    "cue": "Controle a descida sem deixar a carga cair.",
+    "items": [
+      {"id":"EZ-Bar_Skullcrusher","name":"EZ-Bar Skullcrusher","pt":"Tríceps testa com barra W","aliases":["Tríceps testa"],"level":"beginner","equipment":["bw","bn"],"side":"B"},
+      {"id":"Lying_Dumbbell_Tricep_Extension","name":"Lying Dumbbell Tricep Extension","pt":"Tríceps testa com halteres","aliases":[],"level":"intermediate","equipment":["ha","bn"],"side":"B"},
+      {"id":"Cable_Lying_Triceps_Extension","name":"Cable Lying Triceps Extension","pt":"Tríceps testa na polia","aliases":[],"level":"beginner","equipment":["po","bn"],"side":"B"},
+      {"id":"Decline_Dumbbell_Triceps_Extension","name":"Decline Dumbbell Triceps Extension","pt":"Tríceps testa declinado com halteres","aliases":[],"level":"beginner","equipment":["ha","bd"],"side":"B"},
+      {"id":"Incline_Barbell_Triceps_Extension","name":"Incline Barbell Triceps Extension","pt":"Tríceps testa inclinado com barra","aliases":[],"level":"intermediate","equipment":["br","bi"],"side":"B"},
+      {"id":"Cable_Incline_Triceps_Extension","name":"Cable Incline Triceps Extension","pt":"Tríceps testa inclinado na polia","aliases":[],"level":"beginner","equipment":["po","bi"],"side":"B"},
+      {"id":"Band_Skull_Crusher","name":"Band Skull Crusher","pt":"Tríceps testa com elástico","aliases":[],"level":"beginner","equipment":["el"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["tri"],
+    "kind": "I",
+    "pattern": "Extensão de cotovelo",
+    "steps": "Incline o tronco, posicione o braço junto às costelas e estenda o cotovelo para trás.",
+    "cue": "Mantenha o braço estável ao retornar.",
+    "items": [
+      {"id":"Tricep_Dumbbell_Kickback","name":"Tricep Dumbbell Kickback","pt":"Tríceps coice unilateral","aliases":[],"level":"beginner","equipment":["ha"],"side":"U"},
+      {"id":"Standing_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension","name":"Standing Bent-Over Two-Arm Dumbbell Triceps Extension","pt":"Tríceps coice bilateral","aliases":[],"level":"beginner","equipment":["ha"],"side":"B"},
+      {"id":"Seated_Bent-Over_One-Arm_Dumbbell_Triceps_Extension","name":"Seated Bent-Over One-Arm Dumbbell Triceps Extension","pt":"Tríceps coice sentado unilateral","aliases":[],"level":"beginner","equipment":["ha","bn"],"side":"U"}
+    ]
+  },
+  {
+    "muscles": ["ante"],
+    "kind": "I",
+    "pattern": "Flexão de punho",
+    "steps": "Flexione os punhos trazendo as palmas em direção aos antebraços.",
+    "cue": "Mantenha os antebraços estáveis.",
+    "items": [
+      {"id":"Palms-Up_Barbell_Wrist_Curl_Over_A_Bench","name":"Palms-Up Barbell Wrist Curl Over A Bench","pt":"Flexão de punhos com barra no banco","aliases":[],"level":"beginner","equipment":["br","bn"],"side":"B"},
+      {"id":"Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench","name":"Palms-Up Dumbbell Wrist Curl Over A Bench","pt":"Flexão de punhos com halteres no banco","aliases":[],"level":"beginner","equipment":["ha","bn"],"side":"B"},
+      {"id":"Cable_Wrist_Curl","name":"Cable Wrist Curl","pt":"Flexão de punhos na polia","aliases":[],"level":"beginner","equipment":["po"],"side":"B"},
+      {"id":"Standing_Palms-Up_Barbell_Behind_The_Back_Wrist_Curl","name":"Standing Palms-Up Barbell Behind The Back Wrist Curl","pt":"Flexão de punhos com barra atrás do corpo","aliases":[],"level":"beginner","equipment":["br"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["ante"],
+    "kind": "I",
+    "pattern": "Extensão de punho",
+    "steps": "Com as palmas para baixo e os antebraços apoiados, eleve o dorso das mãos.",
+    "cue": "Use movimento curto e controlado.",
+    "items": [
+      {"id":"Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench","name":"Palms-Down Dumbbell Wrist Curl Over A Bench","pt":"Extensão de punhos com halteres no banco","aliases":[],"level":"beginner","equipment":["ha","bn"],"side":"B"},
+      {"id":"Palms-Down_Wrist_Curl_Over_A_Bench","name":"Palms-Down Wrist Curl Over A Bench","pt":"Extensão de punhos com barra no banco","aliases":[],"level":"beginner","equipment":["br","bn"],"side":"B"}
+    ]
+  },
+  {
+    "muscles": ["ante"],
+    "kind": "S",
+    "pattern": "Preensão",
+    "steps": "Segure as anilhas por pinça entre os dedos e o polegar pelo tempo previsto.",
+    "cue": "Mantenha a carga afastada dos pés.",
+    "items": [
+      {"id":"Plate_Pinch","name":"Plate Pinch","pt":"Pinça de anilhas","aliases":[],"level":"intermediate","equipment":["an"],"side":"B"}
+    ]
+  }
+]
