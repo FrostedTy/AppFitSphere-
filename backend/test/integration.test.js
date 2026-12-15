@@ -291,3 +291,36 @@ test("concurrent replay of one session start creates only one record", async () 
   assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
   assert.equal(await prisma.workout.count({ where: { templateId: t.id } }), 1);
 });
+
+test("test harness rejects externally configured database addresses", async () => {
+  // startDatabase has already set both variables to its own local addresses.
+  await assert.rejects(startDatabase(), /Remove database variables/);
+});
+
+test("real mobile session coordinator renews against the local API", async () => {
+  const { createSessionStore, ApiError } = await import("../../frontend/src/services/session.ts");
+  const login = await post(null, "/auth/login", credentials("ana"), 200);
+  const { sid, sub } = jwt.decode(login.accessToken);
+  const key = jwt.sign({ sid, sub }, process.env.JWT_SECRET, {
+    issuer: "hipertrofia-app-api", expiresIn: -1
+  });
+  let saved = null;
+  const store = createSessionStore({
+    uuid: randomUUID, read: async () => saved, write: async value => { saved = value; },
+    renew: ({refreshToken,requestId}) => post(null,"/auth/refresh",{refreshToken,requestId},200),
+    revoke: refreshToken => post(null,"/auth/logout",{refreshToken},204)
+  });
+  await store.login(key,login.refreshToken);
+  const readProfile = async access => {
+    const result = await fetch(base + "/auth/me", {headers:{Authorization:"Bearer "+access}});
+    const body = await result.json();
+    if (!result.ok) throw new ApiError(result.status,body.error,body.message);
+    return body.user.id;
+  };
+  assert.deepEqual(await Promise.all([store.request(key,readProfile),store.request(key,readProfile)]),[sub,sub]);
+  const renewed = saved;
+  assert.ok(renewed.refreshToken !== login.refreshToken);
+  await store.logout();
+  assert.equal(saved,null);
+  await get(renewed,"/auth/me",401);
+});

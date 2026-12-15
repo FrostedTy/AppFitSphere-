@@ -44,6 +44,11 @@ export async function startDatabase() {
       env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url },
       stdio: "ignore",
     });
+    execFileSync(process.execPath, [
+      "node_modules/prisma/build/index.js", "migrate", "diff",
+      "--from-schema-datasource", "prisma/schema.prisma",
+      "--to-schema-datamodel", "prisma/schema.prisma", "--exit-code"
+    ], { env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url }, stdio: "ignore" });
     const db = base + "postgres";
     if (new URL(db).hostname !== ip) throw Error("Unexpected database host.");
     Object.assign(process.env, {
