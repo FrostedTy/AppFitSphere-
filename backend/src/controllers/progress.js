@@ -170,3 +170,21 @@ export const changeBody = mutation(
   },
   true,
 );
+
+export const schedule = asyncHandler(async (req, res) => {
+  const plan = await prisma.trainingPlan.findFirst({
+    where: { userId: req.auth.userId, active: true, archivedAt: null },
+    select: {
+      id: true,
+      name: true,
+      version: true,
+      available: true,
+      workouts: {
+        where: { archivedAt: null },
+        select: { id: true, name: true, weekdays: true },
+        orderBy: { position: "asc" },
+      },
+    },
+  });
+  res.json({ plan });
+});

@@ -945,3 +945,83 @@ test("body: measurements without weight, replay, legacy weight filter, deletion 
     (await get(a, url + "-weight")).entries.some((x) => x.id === combined.id && x.weightKg === 78.45),
   );
 });
+
+test("progress: active schedule omits other accounts and private details", async () => {
+  const plan = await create4([block4(catalog[0].id)]);
+  await post(a, "/plans/" + plan.id + "/state", { action: "activate", version: 1 }, 200);
+  const { plan: active } = await get(a, "/progress/schedule");
+  assert.equal(active.id, plan.id);
+  assert.deepEqual(active.workouts[0].weekdays, [1, 5]);
+  assert.ok(!("exercises" in active.workouts[0]));
+  assert.notEqual((await get(b, "/progress/schedule")).plan?.id, plan.id);
+});
+test("two SQLite clients: stale completion is archived after explicit reconciliation, remote stays immutable", async (t) => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { training, sqlite } = await import("../../frontend/src/utils/local.ts");
+  const { bodyStore } = await import("../../frontend/src/utils/body.ts");
+  function device() {
+    const db = new DatabaseSync(":memory:");
+    t.after(() => db.close());
+    return training(
+      sqlite({
+        execSync: (q) => db.exec(q),
+        getFirstSync: (q, ...args) => db.prepare(q).get(...args),
+        getAllSync: (q, ...args) => db.prepare(q).all(...args),
+        runSync: (q, ...args) => db.prepare(q).run(...args),
+      }),
+      a.user.id,
+      randomUUID,
+    );
+  }
+  const first = device(),
+    second = device(),
+    run = executionFixture();
+  await pushRun(run);
+  for (const d of [first, second]) {
+    d.receive(run, 1);
+    const row = done({ weightKg: d === first ? 20 : 40, repetitions: 8 });
+    d.record({ ...run, ended: Date.now(), items: [{ ...run.items[0], sets: [row] }] });
+  }
+  await first.drain(run.id, (op, k) => put4(a, "/execution", op, 200, k));
+  await assert.rejects(
+    second.drain(run.id, async (op, k) => {
+      await put4(a, "/execution", op, 409, k);
+      throw { status: 409, message: "changed" };
+    }),
+  );
+  const current = await get(a, "/workouts/" + run.id);
+  second.resolve(current.execution, current.revision, second.get(run.id));
+  assert.equal(second.archives()[0].run.items[0].sets[0].data.weightKg, 40);
+  assert.equal(second.get(run.id).run.items[0].sets[0].data.weightKg, 20);
+  assert.equal(second.get(run.id).pending.length, 0);
+  assert.equal((await get(a, "/progress/history")).items.filter((x) => x.run.id === run.id).length, 1);
+  const book = bodyStore(first, a.user.id, randomUUID);
+  const id = randomUUID();
+  book.record({
+    id,
+    action: "add",
+    weightKg: 70,
+    measurements: { armL: 30 },
+    notes: null,
+    measuredAt: new Date().toISOString(),
+  });
+  const send = (op, key) => put4(a, "/progress/body", op, 200, key);
+  await assert.rejects(
+    book.drain(async (op, k) => {
+      await send(op, k);
+      throw Error("lost");
+    }),
+    /lost/,
+  );
+  await book.drain(send);
+  await book.pull(async () => (await get(a, "/progress/body")).items);
+  assert.equal(book.read().rows.filter((x) => x.id === id).length, 1);
+  book.record({ id, action: "remove" });
+  await book.drain(send);
+  assert.ok(!(await get(a, "/progress/body")).items.some((x) => x.id === id));
+});
+
+test("completed workout dates stay constrained alongside status", async () => {
+  const result = await get(a, "/workouts?status=completed&from=2090-01-01T00:00:00Z&to=2090-01-02T00:00:00Z");
+  assert.equal(result.page.total, 0);
+});

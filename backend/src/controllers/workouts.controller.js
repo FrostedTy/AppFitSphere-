@@ -362,10 +362,10 @@ export const listWorkouts = asyncHandler(async (req, res) => {
   const { from, to, status, limit, offset } = parseOrThrow(workoutListQuerySchema, req.query);
   const where = {
     userId: req.auth.userId,
-    ...((from || to) && { [status === "completed" ? "finishedAt" : "scheduledAt"]: { gte: from, lte: to } }),
+    ...(status !== "completed" && (from || to) && { scheduledAt: { gte: from, lte: to } }),
     ...(status === "scheduled" && { startedAt: null, finishedAt: null }),
     ...(status === "in_progress" && { startedAt: { not: null }, finishedAt: null }),
-    ...(status === "completed" && { finishedAt: { not: null } }),
+    ...(status === "completed" && { finishedAt: { not: null, gte: from, lte: to } }),
   };
   const [items, total] = await prisma.$transaction([
     prisma.workout.findMany({
