@@ -503,3 +503,187 @@ test("catalog benchmark: 5 warmups, 50 sequential authenticated pages over loopb
   samples.sort((a, b) => a - b);
   console.log("Catalog HTTP ms", { p50: samples[24], p95: samples[47], max: samples[49] });
 });
+
+test("plans: prior favorites and legacy prescriptions survive the incremental migration", async () => {
+  const favorite = await prisma.exerciseFavorite.findUniqueOrThrow({
+    where: { userId_exerciseId: { userId: db.ids[0], exerciseId: db.ids[5] } },
+  });
+  assert.equal(favorite.userId, db.ids[0]);
+  const set = await prisma.setPrescription.findFirstOrThrow({ where: { item: { templateId: db.ids[6] } } });
+  assert.equal(set.kind, "work");
+  assert.equal(Number(set.weightKg), 32.5);
+  assert.equal(set.repetitions, 8);
+});
+const planBase = { name: "Força", split: "AB", available: [1, 3, 5], workouts: [] };
+const block4 = (id, sets = []) => ({ name: "A", weekdays: [1, 5], exercises: [{ exerciseId: id, sets }] });
+const create4 = (workouts = [], status = 201, key) =>
+  post(a, "/plans", { ...planBase, workouts }, status, key);
+const put4 = (user, path, data, status, key) => call(user, "PUT", path, data, status, key);
+test("plans: empty draft, repeated weekdays, isolation, stale and concurrent writes", async () => {
+  // Start a fresh HTTP instance for this suite. Keep the real 300/minute limiter enabled.
+  await new Promise((resolve) => server.close(resolve));
+  const app = (await import("../src/app.js?plans")).default;
+  server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  base = "http://127.0.0.1:" + server.address().port + "/api/v1";
+  const key = randomUUID(),
+    p = await create4([], 201, key),
+    url = "/plans/" + p.id;
+  await create4([], 409, key);
+  await get(b, url, 404);
+  await put4(b, url, { ...planBase, version: 1 }, 404);
+  const w = block4(privateId, [
+    { repetitions: 6, maxReps: 8, kind: "warmup" },
+    { weightKg: 30, rpe: 7.5, rir: 2, restSeconds: 70 },
+  ]);
+  w.exercises.unshift({ exerciseId: catalog[0].id, sets: [] });
+  const draft = { ...planBase, version: 1, workouts: [w] };
+  const e = await put4(a, url, draft);
+  assert.deepEqual(e.workouts[0].weekdays, [1, 5]);
+  assert.equal(e.workouts[0].exercises[1].sets[0].maxReps, 8);
+  await put4(a, url, draft, 409);
+  const updated = {
+    ...draft,
+    version: 2,
+    workouts: [{ ...w, id: e.workouts[0].id, exercises: w.exercises.reverse() }],
+  };
+  const results = await Promise.all(
+    [1, 2].map(() =>
+      fetch(base + url, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + a.accessToken },
+        body: JSON.stringify(updated),
+      }),
+    ),
+  );
+  assert.deepEqual(results.map((x) => x.status).sort(), [200, 409]);
+  const current = await get(a, url);
+  assert.equal(current.workouts[0].exercises[0].exerciseId, privateId);
+  await patch(a, "/templates/" + e.workouts[0].id, { version: 2, name: "bypass" }, 404);
+});
+test("plans: duplicate independent, active, archive, restore, safe delete", async () => {
+  const p = await create4([block4(privateId, [{ repetitions: 10 }])]),
+    url = "/plans/" + p.id;
+  const copy = await post(a, url + "/duplicate", { version: 1 });
+  assert.notEqual(p.workouts[0].exercises[0].sets[0].id, copy.workouts[0].exercises[0].sets[0].id);
+  const state = (id, action, version) => post(a, "/plans/" + id + "/state", { action, version }, 200);
+  await state(p.id, "activate", 1);
+  await state(copy.id, "activate", 1);
+  assert.equal((await get(a, url)).active, null);
+  await state(copy.id, "archive", 2);
+  await state(copy.id, "restore", 3);
+  await state(copy.id, "archive", 4);
+  await state(copy.id, "delete", 5);
+  await get(a, "/plans/" + copy.id, 404);
+  assert.equal((await get(a, url)).workouts.length, 1);
+});
+test("plans: invalid days, cross-account exercises and mode validation", async () => {
+  const w = block4(privateId);
+  await create4([w, w], 400);
+  await create4([{ ...w, weekdays: [2] }], 400);
+  await create4([{ ...w, id: randomUUID() }], 400);
+  await create4([block4((await post(b, "/exercises", { name: "Only B" })).id)], 404);
+  for (const s of [
+    { repetitions: 8, maxReps: 7 },
+    { rpe: 11 },
+    { rir: -1 },
+    { weightKg: 10, addedKg: 2 },
+    { seconds: 0 },
+    { completed: true },
+  ])
+    await create4([block4(privateId, [s])], 400);
+  for (const [mode, good, bad] of [
+    ["Tempo", { seconds: 30 }, { repetitions: 12 }],
+    ["Distância", { meters: 20 }, { repetitions: 8 }],
+    ["Assistência e repetições", { assistanceKg: 12, bodyweight: true }, { weightKg: 3 }],
+    ["Carga adicional e repetições", { addedKg: 10 }, { assistanceKg: 3 }],
+    ["Peso corporal e repetições", { bodyweight: true }, { meters: 1 }],
+  ]) {
+    const id = catalog.find((x) => x.tracking === mode).id;
+    await create4([block4(id, [bad])], 400);
+    await create4([block4(id, [good])]);
+  }
+});
+test("plans: immutable targets, separate actuals, history survives edits", async () => {
+  const p = await create4([block4(catalog[0].id, [{ weightKg: 25, repetitions: 10 }])]),
+    path = "/plans/" + p.id;
+  const body = { version: 1, workoutId: p.workouts[0].id },
+    key = randomUUID();
+  await post(b, path + "/sessions", body, 404);
+  const w = await post(a, path + "/sessions", body, 201, key);
+  await post(a, path + "/sessions", body, 409, key);
+  assert.deepEqual(w.exercises[0].sets, []);
+  const url = "/workouts/" + w.id;
+  await post(a, url + "/exercises/" + w.exercises[0].id + "/sets", {
+    setNumber: 1,
+    weightKg: 15,
+    repetitions: 8,
+    completed: true,
+  });
+  await post(a, url + "/finish", {}, 200);
+  await put4(a, path, { ...planBase, version: 1 });
+  await post(a, path + "/state", { version: 2, action: "archive" }, 200);
+  await post(a, path + "/state", { version: 3, action: "delete" }, 409);
+  const old = await get(a, url);
+  assert.equal(old.prescription.exercises[0].sets[0].weightKg, 25);
+  assert.equal(old.exercises[0].sets[0].weightKg, 15);
+});
+test("plans: persistent preferences, restrictions override favorites, temporary blocks and ranking", async () => {
+  const [bar, dumb] = catalog;
+  const alternatives = (reason = "variation", blocked = []) =>
+    post(a, "/plans/alternatives", { exerciseId: bar.id, reason, blocked }, 200);
+  const path = "/plans/preferences",
+    preferences = await get(a, path);
+  await put4(
+    b,
+    path + "/save",
+    { ...preferences, entries: [{ exerciseId: privateId, kind: "reject" }] },
+    404,
+  );
+  await fav(a, dumb.id);
+  const choice = (await alternatives()).find((x) => x.id === dumb.id);
+  assert.equal(choice.tier, "similar");
+  assert.ok(choice.reasons.includes("Favorito"));
+  assert.ok(!(await alternatives("busy", ["Halteres"])).some((x) => x.id === dumb.id));
+  assert.deepEqual(await alternatives("discomfort"), []);
+  for (const kind of ["reject", "avoid", "restrict"]) {
+    const next = await put4(a, path + "/save", {
+      ...preferences,
+      entries: [{ exerciseId: dumb.id, kind, reason: "other" }],
+    });
+    assert.equal((await get(a, path)).entries[0].kind, kind);
+    assert.deepEqual((await get(b, path)).entries, []);
+    assert.ok(!(await alternatives()).some((x) => x.id === dumb.id));
+    preferences.version = next.version;
+  }
+  await put4(a, path + "/save", { ...preferences, equipment: [] });
+  await put4(a, path + "/save", preferences, 409);
+  assert.deepEqual(await alternatives("missing", ["Peso corporal"]), []);
+  await put4(a, path + "/save", { ...preferences, version: preferences.version + 1 });
+});
+test("plans: persisted substitution clears the old targets but preserves the original session", async () => {
+  const [bar, dumb] = catalog;
+  const p = await create4([block4(bar.id, [{ weightKg: 32.5, repetitions: 8 }])]);
+  const path = "/plans/" + p.id;
+  const w = await post(a, path + "/sessions", { version: 1, workoutId: p.workouts[0].id });
+  const draft = { ...planBase, version: 1, workouts: [{ ...block4(dumb.id), id: p.workouts[0].id }] };
+  const saved = await put4(a, path, draft);
+  assert.deepEqual(saved.workouts[0].exercises[0].sets, []);
+  const original = await get(a, "/workouts/" + w.id);
+  assert.equal(original.prescription.exercises[0].id, bar.id);
+  assert.equal(original.prescription.exercises[0].sets[0].weightKg, 32.5);
+  await get(b, "/workouts/" + w.id, 404);
+  await post(b, "/plans/alternatives", { exerciseId: privateId, reason: "other", blocked: [] }, 404);
+  await post(a, "/plans/alternatives", { exerciseId: bar.id, reason: "busy", blocked: [] }, 400);
+});
+test("plans: authenticated local read benchmark", async () => {
+  const p = await create4([block4(catalog[0].id, [{ repetitions: 10 }])]);
+  const samples = [];
+  for (let i = 0; i < 33; i++) {
+    const start = performance.now();
+    await get(a, "/plans/" + p.id);
+    if (i >= 3) samples.push(performance.now() - start);
+  }
+  samples.sort((a, b) => a - b);
+  console.log("Plan HTTP ms", samples[14], samples[28], samples[29]);
+});

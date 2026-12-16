@@ -138,7 +138,7 @@ const snapshot = (exercise) => ({
 
 // Lock only the authenticated user's row. Every write below runs under this same lock.
 // Never persist request bodies in receipts. A replay returns a conflict and requires a reload.
-function mutation(status, handler) {
+export function mutation(status, handler) {
   return asyncHandler(async (req, res) => {
     const userId = req.auth.userId;
     const key = req.get("Idempotency-Key");
@@ -253,7 +253,7 @@ const templatePatch = templateSchema
 async function templateFor(tx, userId, id) {
   return found(
     await tx.workoutTemplate.findFirst({
-      where: { userId, id: idOf(id), archivedAt: null },
+      where: { userId, id: idOf(id), archivedAt: null, planId: null },
       include: templateInclude,
     }),
   );
@@ -273,7 +273,7 @@ async function prescription(tx, userId, exercises) {
 export const listTemplates = asyncHandler(async (req, res) => {
   const { limit, offset } = parseOrThrow(pageSchema, req.query);
   const items = await prisma.workoutTemplate.findMany({
-    where: { userId: req.auth.userId, archivedAt: null },
+    where: { userId: req.auth.userId, archivedAt: null, planId: null },
     orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
     take: limit,
     skip: offset,
@@ -323,7 +323,12 @@ function copyTemplate(execute) {
         order,
         notes,
         ...(execute ? snapshot(exercise) : { exerciseId: exercise.id }),
-        sets: { create: sets.map(({ id, itemId, ...target }) => target) },
+        sets: {
+          create: sets.map(({ id, itemId, ...target }) => {
+            const { setNumber, weightKg, repetitions, rir, rpe, restSeconds } = target;
+            return execute ? { setNumber, weightKg, repetitions, rir, rpe, restSeconds } : target;
+          }),
+        },
       };
     });
     if (!execute)
@@ -337,6 +342,7 @@ function copyTemplate(execute) {
           ...data,
           templateId: source.id,
           templateVersion: source.version,
+          prescription: JSON.parse(JSON.stringify(source.exercises)),
           startedAt: new Date(),
           exercises: { create },
         },
@@ -623,3 +629,5 @@ export const getExerciseProgression = asyncHandler(async (req, res) => {
     },
   });
 });
+
+export { found, conflict, visible, idOf, snapshot, serializeWorkout, workoutInclude, setFields };

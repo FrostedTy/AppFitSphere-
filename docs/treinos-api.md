@@ -160,3 +160,31 @@ As sessões são retornadas em ordem cronológica crescente. A sessão mais rece
 - `500`: erro não previsto; detalhes internos não são enviados ao cliente.
 
 Paginação aceita `limit` de 1 a 100 e `offset` até 100.000.
+
+
+## Fichas semanais da Etapa 4
+
+As rotas abaixo ficam sob /api/v1/plans e exigem JWT. Use Idempotency-Key nas escritas e repita a mesma chave em tentativas da mesma operação. Repetição já aplicada ou versão obsoleta retorna 409. Reabra a ficha em caso de conflito.
+
+| Método e caminho relativo | Contrato |
+|---|---|
+| GET / | Lista fichas próprias com treinos resumidos, limit e offset. Inclui arquivadas |
+| POST / | Cria a ficha pelo contrato planDraft, inclusive sem treinos |
+| GET /:id | Dados completos, versões, treinos ordenados, exercícios e séries |
+| PUT /:id | Envia o planejamento completo com version. Conservar id dos treinos existentes. Omitir um treino o arquiva |
+| POST /:id/duplicate | Recebe version e cria cópia independente inativa |
+| POST /:id/state | Recebe version e action entre activate, deactivate, archive, restore e delete. Excluir exige arquivamento e ausência de sessões |
+| POST /:id/sessions | Recebe version e workoutId. Inicia sessão com prescription congelada e nenhuma série realizada |
+| GET /preferences | Preferências próprias com version, experience, equipment e entries |
+| PUT /preferences/save | Envia o conjunto completo com versão. Cada entrada aceita exerciseId, kind (reject, avoid ou restrict) e reason opcional (dislike, variation, equipment ou other). Remover a entrada para desfazer. Omitir name na escrita |
+| POST /alternatives | Recebe exerciseId, reason (dislike, missing, busy, variation, discomfort ou other) e blocked com equipamentos temporariamente indisponíveis. Retorna alternativas com tier, reasons e differences sem gravação |
+
+Exemplo de criação sem exercícios com o mesmo treino em dois dias e quarta livre.
+
+~~~json
+{"name":"Rotina","available":[1,3,5],"workouts":[{"name":"A","weekdays":[1,5],"exercises":[]}]}
+~~~
+
+Um dia fora de available indica descanso. Cada dia admite um treino. A ordem dos arrays determina a ordem persistida. A ficha aceita description, goal, split e notes. Cada exercício exige exerciseId e sets. Treino, exercício e série aceitam notes. A série admite kind entre warmup, work, drop ou other e campos opcionais repetitions, maxReps, weightKg, addedKg, assistanceKg, bodyweight, seconds, meters, restSeconds, rir e rpe. Cargas são mutuamente exclusivas. A API valida a modalidade conforme o catálogo. Limites operacionais de 14 treinos, 100 exercícios por treino, 100 séries por exercício, 350 exercícios e 1500 séries por ficha, respeitado o limite HTTP de 1 MB.
+
+O catálogo mantém as estrelas em /exercises/:exerciseId/favorite. Equipamento null não restringe sugestões, lista vazia permite só movimentos sem equipamento externo. Bloqueios têm precedência sobre favoritos. As rotas /templates continuam disponíveis para os modelos avulsos anteriores. Os integrantes de uma ficha semanal são alterados exclusivamente via ficha.

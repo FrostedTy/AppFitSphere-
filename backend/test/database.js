@@ -44,11 +44,20 @@ export async function startDatabase() {
       env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url },
       stdio: "ignore",
     });
-    execFileSync(process.execPath, [
-      "node_modules/prisma/build/index.js", "migrate", "diff",
-      "--from-schema-datasource", "prisma/schema.prisma",
-      "--to-schema-datamodel", "prisma/schema.prisma", "--exit-code"
-    ], { env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url }, stdio: "ignore" });
+    execFileSync(
+      process.execPath,
+      [
+        "node_modules/prisma/build/index.js",
+        "migrate",
+        "diff",
+        "--from-schema-datasource",
+        "prisma/schema.prisma",
+        "--to-schema-datamodel",
+        "prisma/schema.prisma",
+        "--exit-code",
+      ],
+      { env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url }, stdio: "ignore" },
+    );
     const db = base + "postgres";
     if (new URL(db).hostname !== ip) throw Error("Unexpected database host.");
     Object.assign(process.env, {
@@ -99,6 +108,16 @@ export async function startDatabase() {
         await client.query(
           'INSERT INTO template_exercises(id,template_id,exercise_id,"order") VALUES($1,$2,$3,0)',
           [randomUUID(), ids[6], ids[5]],
+        );
+      }
+      if (name === "20261215050000_plans") {
+        await client.query("INSERT INTO exercise_favorites(user_id,exercise_id) VALUES ($1,$2)", [
+          ids[0],
+          ids[5],
+        ]);
+        await client.query(
+          "INSERT INTO set_prescriptions(id,item_id,set_number,repetitions,weight_kg) SELECT $1,id,1,8,32.5 FROM template_exercises WHERE template_id=$2",
+          [randomUUID(), ids[6]],
         );
       }
       await apply(name);

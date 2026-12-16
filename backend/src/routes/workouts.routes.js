@@ -31,7 +31,9 @@ import {
   updateWorkoutExercise,
 } from "../controllers/workouts.controller.js";
 
+import { plansRouter } from "../controllers/plans.js";
 const router = Router();
+router.use("/plans", plansRouter);
 
 router.get("/templates", listTemplates);
 router.post("/templates", createTemplate);
