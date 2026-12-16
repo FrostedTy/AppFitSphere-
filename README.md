@@ -2,7 +2,7 @@
 
 Starter kit do aplicativo mobile de saúde, academia e alimentação, com frontend e backend separados.
 
-Consulte o [cronograma oficial](docs/ROADMAP.md), a [execução de treinos e suas validações](docs/FIT_SPHERE_STAGE_5_REPORT.md) e a [matriz de aceite](docs/FIT_SPHERE_ACCEPTANCE.md).
+Consulte o [cronograma oficial](docs/ROADMAP.md), a [execução de treinos](docs/FIT_SPHERE_STAGE_5_REPORT.md), o [histórico e Fit Sphere Body](docs/FIT_SPHERE_STAGE_6_REPORT.md) e a [matriz de aceite](docs/FIT_SPHERE_ACCEPTANCE.md).
 
 ## Arquitetura de pastas
 

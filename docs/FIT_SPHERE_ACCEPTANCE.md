@@ -63,3 +63,21 @@ Os estados são registrados separadamente. Planejado exige escopo definido. Impl
 | 6 a 30 • sem campanha própria de aceite | 0 | 0 | 0 | 0 | 0 | 0 |
 
 **16/150 ≈ 10,7%** de evidências ponderadas. Soma das células dividida por 150, equivalente à média simples das 30 médias. Sem aceite formal inferido. Faltam confirmação externa na primeira etapa, ensaios completos de carga e recuperação nas etapas 2 a 4, microfone e ciclo de vida físicos na quinta. A fila e o banco real isolado sustentam D e Q da Etapa 5. A contagem conservadora das etapas futuras evita creditar componentes legados sem verificar a jornada inteira. Nenhum ponto por escrever esta matriz.
+
+## Revisão 1.1 • proposta ao responsável • 16/12/2026
+
+Decisão solicitada ao responsável — aprovar ou revisar os cinco pesos iguais e os ensaios de cada linha para medições futuras. Nenhum aceite foi presumido. Mantêm-se os 16/150 publicados na Etapa 5 e os denominadores. A leitura da Etapa 6 é adicional. Os 30 cenários anteriores constituem as linhas. Aplicar a cada um os dois ensaios de cada coluna da tabela de evidências, totalizando 150 células. Cada cenário depende da integração indicada na sua linha, de uma versão identificável e de um ambiente autorizado.
+
+Cada etapa representa 1/30 do total. Cada dimensão vale 20% da etapa, cada ensaio vale 10%. O peso uniforme evita inventar prioridade comercial ou estimativa de esforço. Segurança e integridade também têm poder de veto. Uma média alta não compensa exposição, corrupção ou perda de dados. Zero por plano, documentação, duplicação de teste ou evidência ausente. Meio ponto por um dos dois ensaios demonstrado e um ponto por ambos. Uma etapa só recebe aceite integral com as cinco células demonstradas, ausência de bloqueador crítico e responsáveis identificados. Sem exclusões. Revisões futuras devem preservar a série anterior e sua data.
+
+Para evitar dupla contagem, F observa a jornada, D a persistência e recuperação, S a fronteira de acesso, Q a regressão e o custo medido e A o aceite externo. Uma mesma execução pode produzir evidências independentes, por exemplo uma tela funcional e uma leitura SQL posterior. Repetir a mesma asserção não gera crédito. Estados físico, profissional e produção permanecem independentes da nota. A confirmação de entrega em produção exige versão publicada e monitorada.
+
+| Etapa 6 | Evidência local | Falta ou dependência | Pontos |
+|---|---|---|---:|
+| F | Fluxo web do painel ao registro, histórico, recordes e medidas | Fluxo de captura e comparação no Android | ½ |
+| D | SQLite → HTTP → PostgreSQL, perda de confirmação, leitura única e exclusão. Conflito entre dois bancos locais | Repetir em hardware para aceite | 1 |
+| S | Filtro de titular, isolamento de índices, acesso cruzado negado | Confirmar SecureStore, backups, caches e exclusão no dispositivo | ½ |
+| Q | 90 testes, histórico sintético e recuperação de falha de gravação | Perfil de renderização em aparelho permanece em A | 1 |
+| A | Sem parecer ou teste físico | Revisão profissional e [roteiro de aparelho](FIT_SPHERE_PHASE_1_DEVICE.md) | 0 |
+
+Leitura preliminar acumulada de **19/150 ≈ 12,7%**. As etapas 1 a 5 conservam os 16 pontos. A Etapa 6 acrescenta 3. Etapas 7 a 30 continuam com zero. [Resultados e limitações](FIT_SPHERE_STAGE_6_REPORT.md). Sem homologação física, profissional ou de produção para esta versão.
