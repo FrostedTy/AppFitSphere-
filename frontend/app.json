@@ -14,13 +14,15 @@
     "android": {
       "package": "com.gabriel.fitsphereapp",
       "permissions": [
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.POST_NOTIFICATIONS"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#0B100E",
         "foregroundImage": "./assets/icon.png",
         "backgroundImage": "./assets/icon.png"
-      }
+      },
+      "allowBackup": false
     },
     "web": {
       "bundler": "metro",
@@ -32,8 +34,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Permita que o Fit Sphere selecione uma foto da sua refeição para estimar os macronutrientes.",
-          "cameraPermission": "Permita que o Fit Sphere fotografe sua refeição para estimar os macronutrientes.",
+          "photosPermission": "Escolha imagens de refeições ou fotos privadas do Body.",
+          "cameraPermission": "Use a câmera para refeições ou fotos privadas do Body.",
           "microphonePermission": "Permita usar o microfone apenas para comandos de treino."
         }
       ],
