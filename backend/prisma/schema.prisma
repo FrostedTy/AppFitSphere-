@@ -14,6 +14,8 @@ enum MealSource {
 }
 
 model User {
+  plans             TrainingPlan[]
+  trainingOptions   Json?              @map("training_options")
   favorites         ExerciseFavorite[]
   id                String             @id @default(uuid()) @db.Uuid
   name              String
@@ -72,6 +74,7 @@ model BodyWeightEntry {
 }
 
 model Workout {
+  prescription    Json?
   templateId      String?          @map("template_id") @db.Uuid
   templateVersion Int?             @map("template_version")
   template        WorkoutTemplate? @relation(fields: [templateId], references: [id], onDelete: Restrict)
@@ -181,7 +184,31 @@ model WorkoutSet {
 }
 
 // Reusable prescription. Workout remains the execution record for v1 clients.
+model TrainingPlan {
+  id          String            @id @default(uuid()) @db.Uuid
+  userId      String            @map("user_id") @db.Uuid
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  goal        String?
+  notes       String?
+  split       String?
+  available   Int[]             @default([])
+  active      Boolean?
+  version     Int               @default(1)
+  archivedAt  DateTime?         @map("archived_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+  workouts    WorkoutTemplate[]
+
+  @@unique([userId, active])
+  @@index([userId, updatedAt])
+  @@map("training_plans")
+}
+
 model WorkoutTemplate {
+  planId     String?            @map("plan_id") @db.Uuid
+  plan       TrainingPlan?      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  position   Int?
   id         String             @id @default(uuid()) @db.Uuid
   userId     String             @map("user_id") @db.Uuid
   name       String
@@ -196,6 +223,7 @@ model WorkoutTemplate {
   exercises  TemplateExercise[]
   sessions   Workout[]
 
+  @@index([planId, position])
   @@index([userId, archivedAt])
   @@map("workout_templates")
 }
@@ -216,15 +244,23 @@ model TemplateExercise {
 }
 
 model SetPrescription {
-  id          String           @id @default(uuid()) @db.Uuid
-  itemId      String           @map("item_id") @db.Uuid
-  item        TemplateExercise @relation(fields: [itemId], references: [id], onDelete: Cascade)
-  setNumber   Int              @map("set_number")
-  repetitions Int?
-  weightKg    Decimal?         @map("weight_kg") @db.Decimal(8, 2)
-  restSeconds Int?             @map("rest_seconds")
-  rir         Int?
-  rpe         Float?
+  kind         String           @default("work")
+  maxReps      Int?             @map("max_reps")
+  seconds      Int?
+  meters       Float?
+  addedKg      Float?           @map("added_kg")
+  assistanceKg Float?           @map("assistance_kg")
+  bodyweight   Boolean?
+  notes        String?
+  id           String           @id @default(uuid()) @db.Uuid
+  itemId       String           @map("item_id") @db.Uuid
+  item         TemplateExercise @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  setNumber    Int              @map("set_number")
+  repetitions  Int?
+  weightKg     Decimal?         @map("weight_kg") @db.Decimal(8, 2)
+  restSeconds  Int?             @map("rest_seconds")
+  rir          Int?
+  rpe          Float?
 
   @@unique([itemId, setNumber])
   @@map("set_prescriptions")
