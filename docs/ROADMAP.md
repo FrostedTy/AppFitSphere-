@@ -1,6 +1,6 @@
 # Fit Sphere • Cronograma oficial de 30 etapas
 
-Este plano substitui a sequência anterior de 24 etapas. A autorização atual cobre a Etapa 4. Builds intermediários exigem autorização específica e ambiente isolado. A expansão após o lançamento depende de validação técnica e comercial.
+Este plano substitui a sequência anterior de 24 etapas. A autorização atual cobre a Etapa 5. A Etapa 6 aguarda autorização. Builds intermediários exigem autorização específica e ambiente isolado. A expansão após o lançamento depende de validação técnica e comercial.
 
 ## Fase 1 — Treinamento profissional
 
@@ -71,9 +71,9 @@ Validar demanda, custo por usuário, inferência, armazenamento, comissões e ma
 
 ## Como medir
 
-Manter a [série original de 45 capacidades](FIT_SPHERE_TECHNICAL_AUDIT.md#23-progresso-estimado), inclusive seus pesos e resultados anteriores. Acompanhar substituição e IA personalizada em linhas separadas. A [Etapa 4](FIT_SPHERE_STAGE_4_REPORT.md) detalha a arquitetura e as evidências atuais.
+Manter a [série original de 45 capacidades](FIT_SPHERE_TECHNICAL_AUDIT.md#23-progresso-estimado), inclusive seus pesos e resultados anteriores. Acompanhar substituição e IA personalizada em linhas separadas. A [Etapa 4](FIT_SPHERE_STAGE_4_REPORT.md) detalha o editor. A [Etapa 5](FIT_SPHERE_STAGE_5_REPORT.md) registra a execução e os testes de sincronização.
 
-**Proposta adicional, ainda sem pontuação.** Para cada uma das 30 etapas, aprovar antes da execução um conjunto de critérios de aceite observáveis em cinco dimensões. Cada dimensão precisa de uma evidência reproduzível.
+**[Matriz ampliada v1](FIT_SPHERE_ACCEPTANCE.md), com leitura preliminar para aprovação.** Para cada uma das 30 etapas, aprovar antes da execução um conjunto de critérios de aceite observáveis em cinco dimensões. Cada dimensão precisa de uma evidência reproduzível.
 
 | Dimensão | Evidência esperada |
 |---|---|
