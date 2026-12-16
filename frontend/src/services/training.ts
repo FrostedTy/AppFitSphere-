@@ -130,7 +130,12 @@ export function notify(end?: number, sound = false) {
         throw Error("Ative a permissão de notificações para alertas.");
       await Notifications.scheduleNotificationAsync({
         identifier,
-        content: { title: "Fit Sphere", body: "Descanso encerrado", sound: sound ? "default" : false },
+        content: {
+          title: "Fit Sphere",
+          body: "Descanso encerrado",
+          data: { restSound: sound },
+          sound: sound ? "default" : false,
+        },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(end), channelId },
       });
     });

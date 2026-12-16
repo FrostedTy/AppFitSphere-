@@ -74,7 +74,7 @@ test("swap preserves prior sets and separates volume and incomplete targets", ()
 test("real SQLite: offline start, draft, restart, rotation and isolation", async () => {
   const first = training(open(), "a", randomUUID),
     r = run();
-  first.write("draft", { name: "A" });
+  first.write("plan-draft", { name: "A" });
   first.write("cache", { plans: [1] });
   first.record(r);
   assert.throws(() => first.record(run()));
@@ -82,14 +82,14 @@ test("real SQLite: offline start, draft, restart, rotation and isolation", async
   const kv = open(),
     a = training(kv, "a", randomUUID),
     b = training(kv, "b", randomUUID);
-  assert.deepEqual(a.read("draft"), { name: "A" });
-  assert.equal(b.read("draft"), null);
+  assert.deepEqual(a.read("plan-draft"), { name: "A" });
+  assert.equal(b.read("plan-draft"), null);
   assert.equal(b.list().length, 0);
   assert.equal(a.get(r.id).run.id, r.id);
   assert.deepEqual(a.read("cache").plans, [1]);
   await b.drain(r.id, () => assert.fail("wrong account"));
-  a.write("draft", null);
-  assert.equal(a.read("draft"), null);
+  a.write("plan-draft", null);
+  assert.equal(a.read("plan-draft"), null);
   db.close();
 });
 test("persistent queue: partial success, login expiry, lost response, retry keys and conflict", async () => {
@@ -197,5 +197,23 @@ test("offline unmark is acknowledged before removal after prior sync", async () 
     return { id: r.id, revision: base + 1 };
   });
   assert.deepEqual(observed, [true, false, undefined]);
+  db.close();
+});
+
+test("SQLite retains the last valid packet when UTF-8 data exceeds the API limit", () => {
+  const store = training(open(), "bytes", randomUUID);
+  const r = run();
+  store.record(r);
+  const before = store.get(r.id);
+  const items = Array.from({ length: 6 }, () => ({
+    ...make(),
+    sets: Array.from({ length: 100 }, () => ({
+      id: randomUUID(),
+      done: false,
+      data: { kind: "work", notes: "á".repeat(1000) },
+    })),
+  }));
+  assert.throws(() => store.record({ ...r, items }), /1 MB/);
+  assert.deepEqual(store.get(r.id), before);
   db.close();
 });

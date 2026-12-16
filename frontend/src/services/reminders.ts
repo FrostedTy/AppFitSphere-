@@ -9,10 +9,10 @@ const APP_TAG = "hipertrofia-local-reminder";
 const ANDROID_CHANNEL_ID = "fitness-reminders";
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
+  handleNotification: async ({ request }) => ({
     shouldShowBanner: true,
     shouldShowList: true,
-    shouldPlaySound: true,
+    shouldPlaySound: request.identifier !== "fit-sphere-rest" || request.content.data?.restSound === true,
     shouldSetBadge: false
   })
 });

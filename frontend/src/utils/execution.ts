@@ -1,4 +1,4 @@
-import type { Metric, Target, Move, Plan } from "./plans";
+import type { Metric, Target, Move, Plan, Block, numbers } from "./plans";
 export type Data = Partial<Record<Metric, number>> & {
   kind: Target["kind"];
   notes?: string;
@@ -83,6 +83,20 @@ export function begin(
     items,
     initial: items.map(({ id, exerciseId, notes, targets }) => ({ id, exerciseId, notes, targets })),
   };
+}
+export function startPlan(plan: Plan, w: Block, uuid: () => string, normalize: typeof numbers) {
+  return begin(
+    uuid(),
+    w.name,
+    w.exercises.map((i) => ({
+      ...exercise(i.exercise, uuid()),
+      notes: i.notes ?? "",
+      targets: i.sets.map((t) => normalize(t, i.exercise.tracking)),
+    })),
+    Date.now(),
+    { planId: plan.id!, templateId: w.id!, version: plan.version!, name: plan.name },
+    w.notes ?? "",
+  );
 }
 export function swap(run: Run, index: number, replacement: Exercise) {
   const before = run.items[index];

@@ -47,6 +47,10 @@ export function training(db: KV, owner: string, uuid: () => string) {
     return x;
   };
   function record(run: Run) {
+    // Match Express' 1 MiB JSON limit before queuing a packet which would permanently block retries.
+    const json = JSON.stringify({ owner, base: Number.MAX_SAFE_INTEGER, run });
+    if (json.length > 349525 && new TextEncoder().encode(json).length > 1048576)
+      throw Error("Sessão acima de 1 MB. Reduza as observações ou divida o treino.");
     const old = get(run.id);
     if (old?.run.ended) throw Error("Sessão já encerrada.");
     if (!old && list().some((x) => !x.run.ended)) throw Error("Retome ou finalize o treino aberto.");

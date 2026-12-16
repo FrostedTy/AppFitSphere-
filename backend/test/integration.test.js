@@ -797,3 +797,95 @@ test("sync: a large session projects 50 exercises and 500 sets atomically", asyn
   const saved = await get(a, "/workouts/" + run.id);
   assert.equal(saved.exercises.flatMap((x) => x.sets).length, 500);
 });
+
+test("offline plan through SQLite, lost HTTP acknowledgement, restart and PostgreSQL projection", async (t) => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { unlinkSync } = await import("node:fs");
+  const { training, sqlite } = await import("../../frontend/src/utils/local.ts");
+  const { startPlan } = await import("../../frontend/src/utils/execution.ts");
+  const { numbers } = await import("../../frontend/src/utils/plans.ts");
+  const path = join(tmpdir(), "fitsphere-" + randomUUID() + ".db");
+  let file;
+  const open = () => {
+    file = new DatabaseSync(path);
+    return training(
+      sqlite({
+        execSync: (q) => file.exec(q),
+        getFirstSync: (q, ...args) => file.prepare(q).get(...args),
+        getAllSync: (q, ...args) => file.prepare(q).all(...args),
+        runSync: (q, ...args) => file.prepare(q).run(...args),
+      }),
+      a.user.id,
+      randomUUID,
+    );
+  };
+  let store = open();
+  t.after(() => {
+    if (file.isOpen) file.close();
+    unlinkSync(path);
+  });
+  const move = catalog.find((x) => x.tracking === "Carga e repetições");
+  const plan = await create4([block4(move.id, [{ weightKg: 25, repetitions: 10, restSeconds: 60 }])]);
+  store.write("cache", { plans: [plan] });
+  file.close();
+  store = open();
+  const [cached] = store.read("cache").plans;
+  const run = startPlan(cached, cached.workouts[0], randomUUID, numbers);
+  assert.equal(run.items[0].sets.length, 0);
+  store.record(run);
+  assert.throws(() => store.record(startPlan(cached, cached.workouts[0], randomUUID, numbers)));
+  const send = (body, key) => put4(a, "/execution", body, 200, key);
+  const first = store.get(run.id).pending[0].key;
+  await assert.rejects(
+    store.drain(run.id, async (body, key) => {
+      await send(body, key);
+      throw Error("lost ACK");
+    }),
+    /lost ACK/,
+  );
+  file.close();
+  store = open();
+  assert.equal(store.get(run.id).pending[0].key, first);
+  const item = run.items[0];
+  store.record({
+    ...run,
+    ended: Date.now(),
+    items: [{ ...item, sets: [done({ repetitions: 8, weightKg: 22.5, rir: 1 })] }],
+  });
+  await store.drain(run.id, send);
+  assert.equal(store.get(run.id).revision, 2);
+  assert.equal(store.get(run.id).pending.length, 0);
+  const saved = await get(a, "/workouts/" + run.id);
+  assert.equal(saved.exercises[0].sets.length, 1);
+  assert.equal(saved.exercises[0].sets[0].weightKg, 22.5);
+  assert.deepEqual(await get(a, "/plans/" + plan.id), plan);
+  await put4(a, "/plans/" + plan.id, { ...planBase, version: plan.version });
+  assert.equal((await get(a, "/workouts/" + run.id)).prescription.initial[0].targets[0].weightKg, 25);
+});
+
+test("large downloaded plan: 500 targets stay independent from actual sets", async () => {
+  const { startPlan } = await import("../../frontend/src/utils/execution.ts");
+  const { numbers } = await import("../../frontend/src/utils/plans.ts");
+  const move = catalog.find((x) => x.tracking === "Carga e repetições");
+  const exercises = Array.from({ length: 50 }, () => ({
+    exerciseId: move.id,
+    sets: Array.from({ length: 10 }, () => ({ repetitions: 8, weightKg: 20, restSeconds: 90 })),
+  }));
+  const t = performance.now();
+  const created = await create4([{ name: "A", weekdays: [1], exercises }]);
+  const u = performance.now();
+  const plan = await get(a, "/plans/" + created.id);
+  const v = performance.now();
+  const run = startPlan(plan, plan.workouts[0], randomUUID, numbers);
+  console.log("Large plan create/read/start ms", u - t, v - u, performance.now() - v);
+  assert.equal(run.initial.flatMap((x) => x.targets).length, 500);
+  assert.equal(run.items.flatMap((x) => x.sets).length, 0);
+  await pushRun(run);
+  run.items[0].sets = [done({ repetitions: 6, weightKg: 18 })];
+  run.ended = Date.now();
+  await pushRun(run, 1);
+  const saved = await get(a, "/workouts/" + run.id);
+  assert.equal(saved.exercises.flatMap((x) => x.sets).length, 1);
+});

@@ -35,6 +35,7 @@ import {
 } from "../utils/plans";
 import {
   begin,
+  startPlan,
   exercise,
   elapsed,
   formatTime,
@@ -73,20 +74,7 @@ function form(d: Data): Target {
     ),
   };
 }
-export function fromPlan(plan: Plan, w: Block) {
-  return begin(
-    uuid(),
-    w.name,
-    w.exercises.map((i) => ({
-      ...exercise(i.exercise, uuid()),
-      notes: i.notes ?? "",
-      targets: i.sets.map((t) => numbers(t, i.exercise.tracking)),
-    })),
-    Date.now(),
-    { planId: plan.id!, templateId: w.id!, version: plan.version!, name: plan.name },
-    w.notes ?? "",
-  );
-}
+export const fromPlan = (plan: Plan, w: Block) => startPlan(plan, w, uuid, numbers);
 const readTime = clock(Date.now(), performance.now());
 const now = () => readTime(Date.now(), performance.now()).now;
 function Timer({ r, stop }: { r: Run; stop: () => void }) {
@@ -145,14 +133,15 @@ export function Execution({
   const [reason, why] = useState<keyof typeof reasons>(),
     [blocked, block] = useState<string[]>([]),
     [options, choices] = useState<Option[]>();
-  const [history, prior] = useState<Data[] | null>(null);
+  const [previousSets, prior] = useState<{ itemId: string; rows: Data[] } | null>(null);
   const [cache, setCache] = useState(() => db.read<Cache>("cache"));
   const locals = useMemo(() => db.list(), [db, version]);
   const session = locals.find((x) => x.run.id === id),
     r = session?.run,
     item = r?.items[index],
     open = locals.find((x) => !x.run.ended);
-  const stats = r ? totals(r) : null;
+  const history = previousSets && previousSets.itemId === item?.id ? previousSets.rows : null;
+  const stats = useMemo(() => (r ? totals(r) : null), [r]);
   const lock = useRef(false);
   const scroll = useRef<ScrollView>(null);
   const top = () => scroll.current?.scrollTo({ y: 0, animated: false });
@@ -371,14 +360,14 @@ export function Execution({
     const last = local?.run.items
       .filter((i) => i.exerciseId === item.exerciseId)
       .flatMap((i) => i.sets.filter((s) => s.done).map((s) => s.data));
-    prior(last ?? db.read<Data[]>(key) ?? []);
+    prior({ itemId: item.id, rows: last ?? db.read<Data[]>(key) ?? [] });
     void task(async () => {
       const result = await getExerciseProgression(token, item.exerciseId);
       const previous = result.sessions.at(-1);
       if (previous && (!local || Date.parse(previous.performedAt) >= (local.run.ended ?? 0))) {
         const rows = previous.sets as unknown as Data[];
         db.write(key, rows);
-        prior(rows);
+        prior({ itemId: item.id, rows });
       }
     });
   }
@@ -430,7 +419,8 @@ export function Execution({
                   : session?.pending.length
                     ? "Salvo aqui · envio pendente"
                     : "Sincronizado"}{" "}
-                · {stats?.count} séries concluídas · {stats?.missing} restantes
+                · {stats?.count} {stats?.count === 1 ? "série concluída" : "séries concluídas"} ·{" "}
+                {stats?.missing} {stats?.missing === 1 ? "restante" : "restantes"}
               </Text>
             )}
             {!!error && (
@@ -605,14 +595,18 @@ export function Execution({
                     <View style={s.card}>
                       <Text style={s.tag}>RESUMO DA SESSÃO</Text>
                       <Text style={s.h}>
-                        {stats.exercises} exercícios realizados · {stats.count} séries
+                        {stats.exercises}{" "}
+                        {stats.exercises === 1 ? "exercício realizado" : "exercícios realizados"} ·{" "}
+                        {stats.count} {stats.count === 1 ? "série" : "séries"}
                       </Text>
                       <Text style={s.text}>
                         Não realizadas · {stats.missing} / Repetições · {stats.reps}
                       </Text>
                       <Text style={s.text}>
                         Volume de carga convencional ·{" "}
-                        {stats.volume === null ? "não calculável" : stats.volume.toFixed(2) + " kg"}
+                        {stats.volume === null
+                          ? "não calculável"
+                          : stats.volume.toFixed(2).replace(".", ",") + " kg"}
                       </Text>
                       <Text style={s.muted}>Trocas temporárias · {stats.swaps}</Text>
                       <Text style={s.muted}>{r.notes || "Sem observações"}</Text>
@@ -626,9 +620,10 @@ export function Execution({
                             message:
                               "Encerrar com " +
                               stats.count +
-                              " séries concluídas e " +
+                              (stats.count === 1 ? " série concluída e " : " séries concluídas e ") +
                               stats.missing +
-                              " não realizadas? O registro ficará bloqueado.",
+                              (stats.missing === 1 ? " não realizada?" : " não realizadas?") +
+                              " O registro ficará bloqueado.",
                             go: finish,
                           })
                         }
@@ -759,6 +754,7 @@ export function Execution({
                             <Btn
                               key={x}
                               t={reasons[x]}
+                              off={busy}
                               on={reason === x}
                               go={() => {
                                 why(x);
@@ -781,6 +777,7 @@ export function Execution({
                                   <Btn
                                     key={x}
                                     t={x}
+                                    off={busy}
                                     on={blocked.includes(x)}
                                     go={() => {
                                       block(
