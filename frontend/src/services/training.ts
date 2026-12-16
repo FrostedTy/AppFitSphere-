@@ -3,6 +3,8 @@ import { AppState, Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import { apiRequest } from "./api";
 import { storage } from "./local";
+import { pages } from "./history";
+import { bodyStore } from "../utils/body";
 import { training } from "../utils/local";
 import type { Run, Cache } from "../utils/execution";
 import type { Plan } from "../utils/plans";
@@ -10,6 +12,7 @@ import { loadCatalog } from "./catalog";
 
 export function connect(owner: string, token: string) {
   const store = training(storage, owner, randomUUID);
+  const body = bodyStore(store, owner, randomUUID);
   const listeners = new Set<() => void>();
   const publish = () => listeners.forEach((l) => l());
   let running: Promise<void> | undefined,
@@ -34,6 +37,29 @@ export function connect(owner: string, token: string) {
           if (!store.get(session.run.id)?.conflict) break;
         }
       }
+      if (!closed && body.read().queue.length)
+        try {
+          await body.drain(async (data, idempotencyKey) => {
+            if (closed) throw Error("Conta encerrada.");
+            try {
+              return await apiRequest<{ id: string; action: string }>("/api/v1/progress/body", {
+                token,
+                body: data,
+                method: "PUT",
+                idempotencyKey,
+              });
+            } catch (e) {
+              if (data.action === "remove" && (e as { status?: number }).status === 404) {
+                const remaining = await pages<{ id: string }>("body", token);
+                if (!remaining.some((x) => x.id === data.id)) return { id: data.id, action: data.action };
+              }
+              throw e;
+            }
+          });
+        } catch {
+          failed = true;
+          message = "Medidas locais aguardam confirmação.";
+        }
       if (failed) {
         attempts++;
         again = Date.now() + Math.min(120000, 2000 * 2 ** Math.min(6, attempts));
@@ -81,6 +107,12 @@ export function connect(owner: string, token: string) {
   }
   return {
     ...store,
+    body,
+    owner,
+    resolve: (...args: Parameters<typeof store.resolve>) => {
+      store.resolve(...args);
+      publish();
+    },
     record,
     download,
     flush,

@@ -1,0 +1,202 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { randomUUID, webcrypto } from "node:crypto";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { readFileSync, writeFileSync, unlinkSync, existsSync } from "node:fs";
+import { sqlite, training } from "../src/utils/local.ts";
+import { measurement, bodyStore, keys, reading, instant } from "../src/utils/body.ts";
+import { vault } from "../src/utils/vault.ts";
+const owner = randomUUID(),
+  stamp = "2025-05-19 08:20";
+function fixture(t) {
+  const path = join(tmpdir(), randomUUID() + ".db");
+  let db;
+  function open(account = owner) {
+    if (db?.isOpen) db.close();
+    db = new DatabaseSync(path);
+    return training(
+      sqlite({
+        execSync: (q) => db.exec(q),
+        getFirstSync: (q, ...args) => db.prepare(q).get(...args),
+        getAllSync: (q, ...args) => db.prepare(q).all(...args),
+        runSync: (q, ...args) => db.prepare(q).run(...args),
+      }),
+      account,
+      randomUUID,
+    );
+  }
+  t.after(() => {
+    db.close();
+    unlinkSync(path);
+  });
+  return { open, fail: () => db.exec("PRAGMA query_only=ON") };
+}
+test("15 optional measurements, units, decimal comma, invalid dates and absent weight", () => {
+  assert.equal(keys.length, 15);
+  const row = measurement(randomUUID(), stamp, { waist: "78,51" }, "");
+  assert.equal(row.weightKg, null);
+  assert.equal(reading(row, "waist"), 78.51);
+  for (const bad of [
+    {},
+    { weightKg: "19" },
+    { waist: "0" },
+    { armR: "1.123" },
+    { weightKg: "100 kg" },
+    { hips: "401" },
+  ])
+    assert.throws(() => measurement("x", stamp, bad, ""));
+  assert.throws(() => instant("2025-02-29 10:22"));
+  assert.throws(() => instant("2080-12-31 23:00"));
+});
+test("SQLite offline measurement survives restart, stale pull, missing ACK and deletion", async (t) => {
+  const { open } = fixture(t);
+  let db = bodyStore(open(), owner, randomUUID);
+  const op = {
+    ...measurement(randomUUID(), stamp, { weightKg: "75.23", armL: "30" }, "nota"),
+    action: "add",
+  };
+  await db.pull(async () => {
+    db.record(op);
+    return [];
+  });
+  assert.throws(() => db.record({ ...op, id: randomUUID() }));
+  const key = db.read().queue[0].key;
+  await assert.rejects(db.drain(async () => ({ id: "other", action: "add" })));
+  assert.equal(bodyStore(open(randomUUID()), "b", randomUUID).read().rows.length, 0);
+  db = bodyStore(open(), owner, randomUUID);
+  assert.equal(db.read().rows[0].weightKg, 75.23);
+  await db.drain(async (x, k) => {
+    assert.equal(k, key);
+    assert.equal(x.owner, owner);
+    return x;
+  });
+  db.record({ id: op.id, action: "remove" });
+  await db.drain(async (x) => x);
+  assert.deepEqual(db.read().rows, []);
+  assert.deepEqual(db.read().queue, []);
+});
+test("conflict resolution requires unchanged version and retains unsent data across restart", async (t) => {
+  const { open, fail } = fixture(t);
+  let a = open();
+  const r = { id: randomUUID(), items: [], started: 1, notes: "local", ended: null };
+  a.record(r);
+  await assert.rejects(
+    a.drain(r.id, async () => {
+      throw { status: 409 };
+    }),
+  );
+  const before = a.get(r.id),
+    remote = { ...r, ended: 5, notes: "server" };
+  a.record({ ...r, notes: "new" });
+  assert.throws(() => a.resolve(remote, 2, before));
+  fail();
+  assert.throws(() => a.resolve(remote, 2, a.get(r.id)));
+  a = open();
+  assert.ok(a.get(r.id).conflict);
+  a.resolve(remote, 2, a.get(r.id));
+  a = open();
+  assert.deepEqual(a.get(r.id).run, remote);
+  assert.equal(a.archives()[0].run.notes, "new");
+  assert.equal(a.archives()[0].pending.length, 2);
+  assert.throws(() => a.record(r));
+  assert.equal(open(randomUUID()).archives().length, 0);
+});
+test("photo vault: AES-GCM file, account boundary, tamper rejection, deletion and failed index write", async (t) => {
+  const { open, fail } = fixture(t);
+  const keys = new Map(),
+    path = (k) => join(tmpdir(), k + ".bin");
+  const io = {
+    async put(k, v) {
+      const key = await webcrypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, [
+        "encrypt",
+        "decrypt",
+      ]);
+      keys.set(k, key);
+      const iv = webcrypto.getRandomValues(new Uint8Array(12));
+      const data = await webcrypto.subtle.encrypt({ name: "AES-GCM", iv }, key, v);
+      writeFileSync(path(k), Buffer.concat([iv, Buffer.from(data)]));
+    },
+    async get(k) {
+      const data = readFileSync(path(k));
+      return new Uint8Array(
+        await webcrypto.subtle.decrypt(
+          { name: "AES-GCM", iv: data.subarray(0, 12) },
+          keys.get(k),
+          data.subarray(12),
+        ),
+      );
+    },
+    async erase(k) {
+      keys.delete(k);
+      if (existsSync(path(k))) unlinkSync(path(k));
+    },
+  };
+  const photo = {
+    id: randomUUID(),
+    position: "Frontal",
+    date: stamp,
+    image: "synthetic-payload",
+    note: "private",
+  };
+  const k = "body-" + owner + "-" + photo.id;
+  let v = vault(open(), owner, io);
+  await v.save(photo);
+  assert.ok(!readFileSync(path(k)).includes("synthetic-payload"));
+  const other = randomUUID();
+  await assert.rejects(vault(open(other), other, io).read(photo.id));
+  v = vault(open(), owner, io);
+  assert.deepEqual(await v.read(photo.id), photo);
+  const bytes = readFileSync(path(k));
+  bytes[20] ^= 1;
+  writeFileSync(path(k), bytes);
+  await assert.rejects(v.read(photo.id));
+  await v.remove(photo.id);
+  assert.equal(keys.size, 0);
+  assert.ok(!existsSync(path(k)));
+  assert.deepEqual(v.ids(), []);
+  fail();
+  await assert.rejects(v.save(photo));
+  assert.equal(keys.size, 0);
+  assert.ok(!existsSync(path(k)));
+});
+
+test("SQLite history recovery reads 1500 stored snapshots after restart", (t) => {
+  const { open } = fixture(t);
+  const store = open();
+  const ids = Array.from({ length: 1500 }, () => randomUUID());
+  for (const id of ids)
+    store.write("closed:" + id, {
+      run: {
+        id,
+        items: [
+          {
+            sets: Array.from({ length: 16 }, (_, n) => ({
+              id: String(n),
+              done: true,
+              data: { weightKg: 50, repetitions: 8, kind: "work" },
+            })),
+          },
+        ],
+      },
+    });
+  store.write("history6", { ids });
+  const start = performance.now();
+  const next = open();
+  const rows = next.read("history6").ids.map((id) => next.read("closed:" + id));
+  console.log("SQLite recovery 1500 snapshots ms", performance.now() - start);
+  assert.equal(
+    rows.reduce((a, x) => a + x.run.items[0].sets.length, 0),
+    24000,
+  );
+});
+
+test("deleting an unsent measurement does not publish it later", (t) => {
+  const store = bodyStore(fixture(t).open(), owner, randomUUID);
+  const op = { ...measurement(randomUUID(), stamp, { neck: "38" }, ""), action: "add" };
+  store.record(op);
+  store.record({ id: op.id, action: "remove" });
+  assert.equal(store.read().queue.length, 0);
+  assert.equal(store.read().rows.length, 0);
+});

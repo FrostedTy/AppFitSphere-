@@ -97,6 +97,25 @@ export function training(db: KV, owner: string, uuid: () => string) {
       save({ ...latest, revision: ack.revision, pending: latest.pending.slice(1) });
     }
   }
-  return { read, write, get, list, record, receive, drain };
+
+  function resolve(remote: Run, revision: number, expected: Local) {
+    const old = get(remote.id);
+    if (
+      !old?.conflict ||
+      !Number.isInteger(revision) ||
+      revision < 1 ||
+      revision < old.revision ||
+      JSON.stringify(old) !== JSON.stringify(expected) ||
+      (old.run.ended && !remote.ended && revision === old.revision)
+    )
+      throw Error("O conflito mudou. Compare novamente.");
+    // Save the queue before replacing its active slot. A failed archive leaves the conflict intact.
+    write("archive:" + remote.id + ":" + uuid(), old);
+    return save({ run: remote, revision, pending: [] });
+  }
+  function archives() {
+    return db.keys(prefix + "archive:").map((k) => read<Local>(k.slice(prefix.length))!);
+  }
+  return { read, write, get, list, record, receive, drain, resolve, archives };
 }
 export type Training = ReturnType<typeof training>;

@@ -133,6 +133,11 @@ export function Execution({
   const [reason, why] = useState<keyof typeof reasons>(),
     [blocked, block] = useState<string[]>([]),
     [options, choices] = useState<Option[]>();
+  const [comparison, compare] = useState<{
+    remote: Run;
+    revision: number;
+    local: import("../utils/execution").Local;
+  }>();
   const [previousSets, prior] = useState<{ itemId: string; rows: Data[] } | null>(null);
   const [cache, setCache] = useState(() => db.read<Cache>("cache"));
   const locals = useMemo(() => db.list(), [db, version]);
@@ -182,6 +187,7 @@ export function Execution({
     }
   }
   function show(key?: string) {
+    compare(undefined);
     select(key);
     setIndex(0);
     review(false);
@@ -463,6 +469,8 @@ export function Execution({
                   go={() =>
                     void task(async () => {
                       const remote = await apiRequest<Workout>("/api/v1/workouts/" + id, { token });
+                      if (remote.execution && remote.revision && remote.execution.id === id)
+                        compare({ remote: remote.execution, revision: remote.revision, local: session });
                       fail(
                         "Servidor · versão " +
                           remote.revision +
@@ -473,10 +481,56 @@ export function Execution({
                     })
                   }
                 />
+                {comparison && comparison.remote.id === r?.id && (
+                  <>
+                    {[comparison.local.run, comparison.remote].map((v, n) => (
+                      <View key={n}>
+                        <Text style={s.tag}>
+                          {n ? "Servidor" : "Aparelho"} · {v.ended ? "Encerrado" : "Aberto"}
+                        </Text>
+                        <Text style={s.text}>{v.notes}</Text>
+                        {v.items.map((i) => (
+                          <Text key={i.id} style={s.muted}>
+                            {i.name} · {i.notes} ·{" "}
+                            {i.sets.map((a) => (a.done ? "✓ " : "Pendente ") + label(a.data)).join(" / ")}
+                          </Text>
+                        ))}
+                      </View>
+                    ))}
+                    <Btn
+                      t="Usar versão do servidor"
+                      go={() =>
+                        ask({
+                          message:
+                            "Arquivar a versão local com suas operações, sem enviá-las, e adotar a versão consultada? A cópia poderá ser lida em Treinar agora.",
+                          go: () => {
+                            db.resolve(comparison.remote, comparison.revision, comparison.local);
+                            show();
+                          },
+                        })
+                      }
+                    />
+                  </>
+                )}
               </View>
             )}
             {!r && (
               <>
+                {db.archives().map((v, n) => (
+                  <View key={n} style={s.card}>
+                    <Text style={s.tag}>Cópia local de conflito · sem envio</Text>
+                    <Text style={s.h}>
+                      {v.run.name} · {new Date(v.run.started).toLocaleString("pt-BR")}
+                    </Text>
+                    <Text style={s.muted}>{v.run.notes}</Text>
+                    {v.run.items.map((i) => (
+                      <Text key={i.id} style={s.text}>
+                        {i.name} · {i.notes} ·{" "}
+                        {i.sets.map((a) => (a.done ? "✓ " : "Pendente ") + label(a.data)).join(" / ")}
+                      </Text>
+                    ))}
+                  </View>
+                ))}
                 {open && (
                   <View style={s.card}>
                     <Text style={s.tag}>CONTINUAR TREINO</Text>
