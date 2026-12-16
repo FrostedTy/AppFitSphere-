@@ -191,15 +191,16 @@ function readPlan(plan: Plan): Plan {
   };
 }
 const root = "/api/v1/plans";
-export function PlanEditor({training,
+export function PlanEditor({
+  training,
   token,
   close,
   start,
 }: {
-  training:import("../services/training").TrainingService;
+  training: import("../services/training").TrainingService;
   token: string;
   close: () => void;
-  start: (p:Plan,w:Block) => void;
+  start: (p: Plan, w: Block) => void;
 }) {
   const [screen, setScreen] = useState<Screen>("library"),
     [list, setList] = useState<Plan[]>([]),
@@ -226,12 +227,19 @@ export function PlanEditor({training,
   const [day, setDay] = useState(1),
     [more, setMore] = useState(false),
     [archived, setArchived] = useState(false);
-  const [draft,setDraft]=useState(()=>training.read<Plan>("plan-draft"));
-  function clearDraft(){training.write("plan-draft",null);setDraft(null)}
-  useEffect(()=>{
-    if(!dirty||screen==="prefs"||screen==="library")return;
-    try{training.write("plan-draft",plan)}catch{setError("Falha ao gravar o rascunho neste dispositivo.")}
-  },[dirty,plan,screen,training]);
+  const [draft, setDraft] = useState(() => training.read<Plan>("plan-draft"));
+  function clearDraft() {
+    training.write("plan-draft", null);
+    setDraft(null);
+  }
+  useEffect(() => {
+    if (!dirty || screen === "prefs" || screen === "library") return;
+    try {
+      training.write("plan-draft", plan);
+    } catch {
+      setError("Falha ao gravar o rascunho neste dispositivo.");
+    }
+  }, [dirty, plan, screen, training]);
   const guard = useRef(false),
     scroll = useRef<ScrollView>(null);
   const send = useMemo(() => retryKeys(randomUUID), [token]);
@@ -316,7 +324,7 @@ export function PlanEditor({training,
     }
     if (screen === "editor" || screen === "prefs") {
       const discard = () => {
-        if(screen==="editor")clearDraft();
+        if (screen === "editor") clearDraft();
         setDirty(false);
         go("library");
         void task(() => refresh());
@@ -346,7 +354,8 @@ export function PlanEditor({training,
         return;
       }
       const saved = await write<Plan>(plan.id ? "/" + plan.id : "", payload(plan), plan.id ? "PUT" : "POST");
-      clearDraft();open(saved);
+      clearDraft();
+      open(saved);
       setNotice("Ficha salva. Escolha um treino para iniciar.");
     });
   }
@@ -514,7 +523,27 @@ export function PlanEditor({training,
             contentContainerStyle={s.body}
             keyboardShouldPersistTaps="handled"
           >
-            {lib && draft && <View style={s.card}><Text style={s.h}>Rascunho local · {draft.name||"Sem nome"}</Text><Text style={s.muted}>Alterações ainda não enviadas.</Text><Btn t="Recuperar" on go={()=>ask("Retomar o rascunho local?",()=>{open(draft);setDirty(true)})}/><Btn t="Descartar rascunho" danger go={()=>ask("Excluir somente o rascunho deste aparelho?",clearDraft)}/></View>}
+            {lib && draft && (
+              <View style={s.card}>
+                <Text style={s.h}>Rascunho local · {draft.name || "Sem nome"}</Text>
+                <Text style={s.muted}>Alterações ainda não enviadas.</Text>
+                <Btn
+                  t="Recuperar"
+                  on
+                  go={() =>
+                    ask("Retomar o rascunho local?", () => {
+                      open(draft);
+                      setDirty(true);
+                    })
+                  }
+                />
+                <Btn
+                  t="Descartar rascunho"
+                  danger
+                  go={() => ask("Excluir somente o rascunho deste aparelho?", clearDraft)}
+                />
+              </View>
+            )}
             {lib && !draft && (
               <>
                 <View style={s.row}>
@@ -624,10 +653,7 @@ export function PlanEditor({training,
                           go={() =>
                             ask(
                               "Iniciar sessão independente de " + v.name + "?",
-                              () =>
-                                void task(async () =>
-                                  start(plan,v),
-                                ),
+                              () => void task(async () => start(plan, v)),
                             )
                           }
                         />
@@ -1122,4 +1148,4 @@ export function PlanEditor({training,
   );
 }
 
-export {Btn,Field,s,reasons,tiers};
+export { Btn, Field, s, reasons, tiers };

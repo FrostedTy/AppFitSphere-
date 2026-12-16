@@ -34,7 +34,14 @@
         {
           "photosPermission": "Permita que o Fit Sphere selecione uma foto da sua refeição para estimar os macronutrientes.",
           "cameraPermission": "Permita que o Fit Sphere fotografe sua refeição para estimar os macronutrientes.",
-          "microphonePermission": false
+          "microphonePermission": "Permita usar o microfone apenas para comandos de treino."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Permita ditar uma série de treino.",
+          "speechRecognitionPermission": "Permita reconhecer comandos de treino no aparelho."
         }
       ]
     ],
