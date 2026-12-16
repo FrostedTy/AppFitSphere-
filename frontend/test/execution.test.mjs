@@ -1,0 +1,184 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { sqlite, training } from "../src/utils/local.ts";
+import {
+  begin,
+  exercise,
+  swap,
+  pause,
+  elapsed,
+  clock,
+  adjust,
+  hold,
+  left,
+  stopRest,
+  totals,
+  complete,
+} from "../src/utils/execution.ts";
+const path = join(tmpdir(), "training-" + randomUUID() + ".db");
+let db;
+function open() {
+  db = new DatabaseSync(path);
+  return sqlite({
+    execSync: (q) => db.exec(q),
+    getFirstSync: (q, ...a) => db.prepare(q).get(...a),
+    getAllSync: (q, ...a) => db.prepare(q).all(...a),
+    runSync: (q, ...a) => db.prepare(q).run(...a),
+  });
+}
+const make = () =>
+  exercise(
+    {
+      id: randomUUID(),
+      name: "Supino",
+      tracking: "Carga e repetições",
+      secondary: [],
+      equipment: [],
+      muscleGroup: "Peito",
+    },
+    randomUUID(),
+  );
+const run = () => begin(randomUUID(), "A", [make()], 1000);
+test("timers: restart, pauses, drift, rest adjustments and elapsed rest", () => {
+  let r = pause(run(), 4000);
+  assert.equal(elapsed(r, 9000).active, 3000);
+  r = pause(JSON.parse(JSON.stringify(r)), 10000);
+  assert.deepEqual(elapsed(r, 12000), { total: 11000, active: 5000 });
+  assert.deepEqual(clock(1000, 0)(500000, 1000), { now: 2000, drift: true });
+  let rest = { start: 1000, end: 61000, held: 0, left: null, paused: null, item: r.items[0].id, set: "S" };
+  rest = hold(rest, 11000);
+  assert.equal(left(rest, 20000), 50000);
+  rest = adjust(rest, 15000, 21000);
+  rest = hold(rest, 31000);
+  assert.equal(left(rest, 32000), 64000);
+  r.items[0].sets = [{ id: "S", done: true, data: {} }];
+  assert.equal(stopRest({ ...r, rest }, 41000).items[0].sets[0].data.restSeconds, 20);
+});
+test("swap preserves prior sets and separates volume and incomplete targets", () => {
+  const r = run();
+  r.items[0].targets = [{}, {}];
+  r.items[0].sets = [{ done: true, data: { weightKg: 25, repetitions: 6 } }];
+  const out = swap(r, 0, { ...make(), mode: "Tempo" });
+  assert.equal(out.items[1].sets.length, 0);
+  assert.equal(out.items[1].replaces, r.items[0].id);
+  out.items[1].sets.push({ done: true, data: { seconds: 30, weightKg: 20 } });
+  assert.equal(totals(out).volume, 150);
+  assert.equal(totals(out).missing, 1);
+  assert.ok(!complete({ repetitions: 8 }, "Carga e repetições"));
+  assert.ok(complete({ seconds: 40 }, "Tempo"));
+});
+test("real SQLite: offline start, draft, restart, rotation and isolation", async () => {
+  const first = training(open(), "a", randomUUID),
+    r = run();
+  first.write("draft", { name: "A" });
+  first.write("cache", { plans: [1] });
+  first.record(r);
+  assert.throws(() => first.record(run()));
+  db.close();
+  const kv = open(),
+    a = training(kv, "a", randomUUID),
+    b = training(kv, "b", randomUUID);
+  assert.deepEqual(a.read("draft"), { name: "A" });
+  assert.equal(b.read("draft"), null);
+  assert.equal(b.list().length, 0);
+  assert.equal(a.get(r.id).run.id, r.id);
+  assert.deepEqual(a.read("cache").plans, [1]);
+  await b.drain(r.id, () => assert.fail("wrong account"));
+  a.write("draft", null);
+  assert.equal(a.read("draft"), null);
+  db.close();
+});
+test("persistent queue: partial success, login expiry, lost response, retry keys and conflict", async () => {
+  const a = training(open(), "c", randomUUID),
+    r = run();
+  a.record(r);
+  for (let n = 0; n < 30; n++) a.record({ ...r, notes: String(n) });
+  const pending = a.get(r.id).pending;
+  assert.equal(pending.length, 2);
+  await assert.rejects(
+    a.drain(r.id, async ({ base }) => {
+      if (base) throw { status: 401 };
+      return { id: r.id, revision: 1 };
+    }),
+  );
+  assert.equal(a.get(r.id).revision, 1);
+  await assert.rejects(
+    a.drain(r.id, async () => {
+      throw Error("offline");
+    }),
+  );
+  await a.drain(r.id, async ({ run, base }, key) => {
+    assert.equal(key, pending[1].key);
+    assert.equal(run.notes, "29");
+    return { id: r.id, revision: base + 1 };
+  });
+  a.record({ ...r, ended: 5000 });
+  await assert.rejects(
+    a.drain(r.id, async () => {
+      throw { status: 409 };
+    }),
+  );
+  assert.ok(a.get(r.id).conflict);
+  assert.throws(() => a.record(r));
+  db.close();
+});
+test("SQLite write failure preserves previous durable state", () => {
+  const kv = open(),
+    a = training(kv, "d", randomUUID),
+    r = run();
+  a.record(r);
+  db.exec("PRAGMA query_only=ON");
+  assert.throws(() => a.record({ ...r, notes: "unsaved" }));
+  assert.equal(a.get(r.id).run.notes, "");
+  db.close();
+});
+test("SQLite performance: 50 items, 500 rows and 100 saves, 50 recoveries", () => {
+  const a = training(open(), "perf", randomUUID),
+    r = run();
+  r.items = Array.from({ length: 50 }, () => ({
+    ...make(),
+    sets: Array.from({ length: 10 }, () => ({
+      id: randomUUID(),
+      done: true,
+      data: { kind: "work", weightKg: 20, repetitions: 8 },
+    })),
+  }));
+  const before = process.memoryUsage().heapUsed,
+    t = performance.now();
+  for (let i = 0; i < 100; i++) a.record({ ...r, notes: String(i) });
+  const u = performance.now();
+  for (let i = 0; i < 50; i++) assert.equal(a.get(r.id).run.notes, "99");
+  console.log(
+    "SQLite mean ms save/read and heap delta bytes",
+    (u - t) / 100,
+    (performance.now() - u) / 50,
+    process.memoryUsage().heapUsed - before,
+  );
+  db.close();
+});
+
+test("SQLite backlog: 60 independent sessions, ACKs after reconnect, partial writes survive restart", async () => {
+  const s = training(open(), "backlog", randomUUID);
+  for (let n = 0; n < 60; n++) {
+    const r = run();
+    s.record(r);
+    s.record({ ...r, ended: 5000, items: r.items.map((i) => ({ ...i, skipped: true })) });
+  }
+  db.close();
+  const a = training(open(), "backlog", randomUUID);
+  const start = performance.now();
+  let count = 0;
+  for (const row of a.list())
+    await a.drain(row.run.id, async ({ run, base }) => {
+      count++;
+      return { id: run.id, revision: base + 1 };
+    });
+  console.log("SQLite 120 local acknowledgements ms", performance.now() - start);
+  assert.equal(count, 120);
+  assert.ok(a.list().every((x) => x.revision === 2 && !x.pending.length));
+  db.close();
+});

@@ -1,0 +1,90 @@
+import type { Local, Run } from "./execution";
+export type KV = {
+  read: (k: string) => string | null;
+  write: (k: string, v: string) => void;
+  keys: (prefix: string) => string[];
+};
+export type Sql = {
+  execSync: (sql: string) => unknown;
+  getFirstSync: (sql: string, ...args: string[]) => unknown;
+  getAllSync: (sql: string, ...args: string[]) => unknown[];
+  runSync: (sql: string, ...args: string[]) => unknown;
+};
+export function sqlite(db: Sql): KV {
+  db.execSync(
+    "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS training(k TEXT PRIMARY KEY,v TEXT NOT NULL)",
+  );
+  return {
+    read: (k) => (db.getFirstSync("SELECT v FROM training WHERE k=?", k) as { v: string } | null)?.v ?? null,
+    write: (k, v) => {
+      db.runSync("INSERT INTO training(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", k, v);
+    },
+    keys: (prefix) =>
+      (
+        db.getAllSync("SELECT k FROM training WHERE substr(k,1,length(?))=?", prefix, prefix) as {
+          k: string;
+        }[]
+      ).map((row) => row.k),
+  };
+}
+type Ack = { id: string; revision: number };
+export function training(db: KV, owner: string, uuid: () => string) {
+  if (!owner || owner.includes(":")) throw Error("Conta inválida");
+  const prefix = "fit5:" + owner + ":";
+  function read<T>(k: string): T | null {
+    const raw = db.read(prefix + k);
+    return raw === null ? null : JSON.parse(raw);
+  }
+  const write = (k: string, v: unknown) => db.write(prefix + k, JSON.stringify(v));
+  const get = (id: string) => read<Local>("run:" + id);
+  const list = () =>
+    db
+      .keys(prefix + "run:")
+      .map((k) => get(k.slice((prefix + "run:").length))!)
+      .sort((a, b) => b.run.started - a.run.started);
+  const save = (x: Local) => {
+    write("run:" + x.run.id, x);
+    return x;
+  };
+  function record(run: Run) {
+    const old = get(run.id);
+    if (old?.run.ended) throw Error("Sessão já encerrada.");
+    if (!old && list().some((x) => !x.run.ended)) throw Error("Retome ou finalize o treino aberto.");
+    // The head may already have been accepted remotely. Only coalesce unsent successors.
+    const pending = [...(old?.pending.slice(0, 1) ?? []), { run, key: uuid() }];
+    return save({ ...old, run, pending, revision: old?.revision ?? 0 });
+  }
+  function receive(run: Run, revision: number) {
+    const old = get(run.id);
+    if (old?.pending.length || (old && old.revision >= revision)) return old;
+    return save({ run, revision, pending: [] });
+  }
+  async function drain(
+    id: string,
+    send: (body: { owner: string; base: number; run: Run }, key: string) => Promise<Ack>,
+  ) {
+    for (let n = 0; n < 8; n++) {
+      const x = get(id);
+      if (!x?.pending.length || x.conflict) return;
+      const job = x.pending[0];
+      let ack: Ack;
+      try {
+        ack = await send({ owner, base: x.revision, run: job.run }, job.key);
+      } catch (error) {
+        const latest = get(id)!;
+        if (
+          latest.pending[0]?.key === job.key &&
+          [400, 403, 404, 409, 413].includes((error as { status: number }).status)
+        )
+          save({ ...latest, conflict: (error as Error).message || "Conflito" });
+        throw error;
+      }
+      if (ack.id !== id || ack.revision !== x.revision + 1) throw Error("Confirmação inválida.");
+      const latest = get(id)!;
+      if (latest.pending[0]?.key !== job.key) return;
+      save({ ...latest, revision: ack.revision, pending: latest.pending.slice(1) });
+    }
+  }
+  return { read, write, get, list, record, receive, drain };
+}
+export type Training = ReturnType<typeof training>;
