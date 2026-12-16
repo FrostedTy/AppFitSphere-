@@ -188,3 +188,10 @@ Exemplo de criação sem exercícios com o mesmo treino em dois dias e quarta li
 Um dia fora de available indica descanso. Cada dia admite um treino. A ordem dos arrays determina a ordem persistida. A ficha aceita description, goal, split e notes. Cada exercício exige exerciseId e sets. Treino, exercício e série aceitam notes. A série admite kind entre warmup, work, drop ou other e campos opcionais repetitions, maxReps, weightKg, addedKg, assistanceKg, bodyweight, seconds, meters, restSeconds, rir e rpe. Cargas são mutuamente exclusivas. A API valida a modalidade conforme o catálogo. Limites operacionais de 14 treinos, 100 exercícios por treino, 100 séries por exercício, 350 exercícios e 1500 séries por ficha, respeitado o limite HTTP de 1 MB.
 
 O catálogo mantém as estrelas em /exercises/:exerciseId/favorite. Equipamento null não restringe sugestões, lista vazia permite só movimentos sem equipamento externo. Bloqueios têm precedência sobre favoritos. As rotas /templates continuam disponíveis para os modelos avulsos anteriores. Os integrantes de uma ficha semanal são alterados exclusivamente via ficha.
+
+
+## Execução sincronizável
+
+PUT /api/v1/execution recebe owner, base e run. Exige JWT e Idempotency-Key UUID. O titular é confrontado com o JWT. Base zero cria uma sessão com ID local estável. As atualizações exigem a revisão corrente. O servidor retorna id e revision, inclusive na repetição idêntica de operação confirmada. Reutilização com conteúdo diferente e revisão obsoleta produzem 409. GET /workouts/:id e a listagem de sessões retornam execution e revision.
+
+Run inclui tempos em milissegundos, origem opcional, prescrição inicial, exercícios ordenados, notas, descanso e séries identificadas. Cada substituição referencia o item anterior pulado. Conservar o registro original. Sessões abertas usam o documento versionado. Ao finalizar, a mesma transação materializa exercícios e séries para progressão. A API antiga de mutações recusa essas sessões. Veja o schema em backend/src/controllers/execution.js. Os testes usam PostgreSQL temporário e a suíte passou com 40 casos no bloco A.

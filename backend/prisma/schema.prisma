@@ -74,6 +74,8 @@ model BodyWeightEntry {
 }
 
 model Workout {
+  execution       Json?
+  revision        Int              @default(0)
   prescription    Json?
   templateId      String?          @map("template_id") @db.Uuid
   templateVersion Int?             @map("template_version")
@@ -166,6 +168,13 @@ model WorkoutExercise {
 
 // Cada linha representa uma série registrada e habilita o progressive overload.
 model WorkoutSet {
+  kind              String   @default("work")
+  seconds           Int?
+  meters            Float?
+  bodyweight        Boolean?
+  addedKg           Float?   @map("added_kg")
+  assistanceKg      Float?   @map("assistance_kg")
+  notes             String?
   rir               Int?
   rpe               Float?
   id                String   @id @default(uuid()) @db.Uuid
@@ -290,6 +299,7 @@ model RefreshToken {
 }
 
 model MutationReceipt {
+  ack       Json?
   userId    String   @map("user_id") @db.Uuid
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   key       String   @db.Uuid

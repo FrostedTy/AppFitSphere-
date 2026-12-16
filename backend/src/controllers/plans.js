@@ -33,7 +33,7 @@ const invalid = (msg) => {
   throw new HttpError(400, msg);
 };
 const kg = z.number().min(0).max(2000).multipleOf(0.01).nullish();
-const target = setFields
+export const target = setFields
   .extend({
     kind: z.enum(["work", "warmup", "drop", "other"]).default("work"),
     notes,
@@ -117,7 +117,7 @@ const copyBlocks = (p) =>
       sets: sets.map(cleanSet),
     })),
   }));
-function validateMode(s, mode) {
+export function validateMode(s, mode) {
   const timed = mode === "Tempo",
     distance = mode === "Distância";
   if (

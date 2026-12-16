@@ -138,7 +138,7 @@ const snapshot = (exercise) => ({
 
 // Lock only the authenticated user's row. Every write below runs under this same lock.
 // Never persist request bodies in receipts. A replay returns a conflict and requires a reload.
-export function mutation(status, handler) {
+export function mutation(status, handler, replay = false) {
   return asyncHandler(async (req, res) => {
     const userId = req.auth.userId;
     const key = req.get("Idempotency-Key");
@@ -152,13 +152,17 @@ export function mutation(status, handler) {
             .update(JSON.stringify([req.method, req.path, req.body]))
             .digest("hex");
           const prior = await tx.mutationReceipt.findUnique({ where: { userId_key: { userId, key } } });
+          if (replay && prior?.digest === digest && prior.ack) return prior.ack;
           if (prior)
             conflict(
               prior.digest === digest ? "Operação já aplicada. Atualize os dados." : "Chave já utilizada.",
             );
           await tx.mutationReceipt.create({ data: { userId, key, digest } });
         }
-        return handler(tx, userId, req);
+        const result = await handler(tx, userId, req);
+        if (replay && key)
+          await tx.mutationReceipt.update({ where: { userId_key: { userId, key } }, data: { ack: result } });
+        return result;
       },
       { timeout: 15000 },
     );
@@ -391,6 +395,7 @@ export const createWorkout = mutation(201, async (tx, userId, req) =>
 function sessionWrite(status, handler) {
   return mutation(status, async (tx, userId, req) => {
     const workout = found(await tx.workout.findFirst({ where: { id: idOf(req.params.workoutId), userId } }));
+    if (workout.execution) conflict("Use a sincronização da sessão.");
     if (workout.finishedAt) conflict("Esta sessão já foi encerrada.");
     return handler(tx, workout, req);
   });
@@ -583,6 +588,15 @@ export const getExerciseProgression = asyncHandler(async (req, res) => {
           repetitions: set.repetitions,
           weightKg: set.weightKg === null ? null : Number(set.weightKg),
           restSeconds: set.restSeconds,
+          rir: set.rir,
+          rpe: set.rpe,
+          seconds: set.seconds,
+          meters: set.meters,
+          kind: set.kind,
+          addedKg: set.addedKg,
+          assistanceKg: set.assistanceKg,
+          bodyweight: set.bodyweight,
+          notes: set.notes,
         }));
       const weightedSets = sets.filter((set) => set.weightKg !== null);
       const maxWeightKg = weightedSets.length ? Math.max(...weightedSets.map((set) => set.weightKg)) : null;

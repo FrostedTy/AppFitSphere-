@@ -687,3 +687,113 @@ test("plans: authenticated local read benchmark", async () => {
   samples.sort((a, b) => a - b);
   console.log("Plan HTTP ms", samples[14], samples[28], samples[29]);
 });
+
+function executionFixture(move = catalog[0]) {
+  const item = {
+    id: randomUUID(),
+    exerciseId: move.id,
+    name: move.name,
+    mode: move.tracking,
+    group: move.muscleGroup,
+    equipment: move.equipment,
+    secondary: move.secondary,
+    instructions: move.instructions,
+    notes: "",
+    skipped: false,
+    targets: [],
+    sets: [],
+  };
+  return {
+    id: randomUUID(),
+    name: "Execução",
+    started: Date.now() - 60000,
+    paused: null,
+    pausedMs: 0,
+    ended: null,
+    notes: "",
+    rest: null,
+    items: [item],
+    initial: [{ id: item.id, exerciseId: item.exerciseId, notes: "", targets: [] }],
+  };
+}
+const pushRun = (run, base = 0, status = 200, key = randomUUID(), user = a, owner = user.user.id) =>
+  put4(user, "/execution", { run, base, owner }, status, key);
+const done = (data) => ({ id: randomUUID(), done: true, data });
+test("sync: start, duplicate receipt after lost response, revision conflict and isolation", async () => {
+  const run = executionFixture(),
+    key = randomUUID();
+  const ack = await pushRun(run, 0, 200, key);
+  assert.deepEqual(await pushRun(run, 0, 200, key), ack);
+  await pushRun(run, 0, 409);
+  await pushRun(run, 1, 404, randomUUID(), b);
+  await pushRun(run, 1, 403, randomUUID(), b, a.user.id);
+  await patch(a, "/workouts/" + run.id, { name: "bypass" }, 409);
+  const bad = executionFixture();
+  bad.items[0].exerciseId = bad.initial[0].exerciseId = privateId;
+  await pushRun(bad, 0, 404, randomUUID(), b);
+  const row = done({ weightKg: 30, repetitions: 8, rir: 2, rpe: 8, restSeconds: 60 });
+  run.items[0].sets = [row];
+  await pushRun(run, 1);
+  row.data.weightKg = 35;
+  await pushRun(run, 2);
+  run.items[0].sets = [];
+  await pushRun(run, 3, 400);
+  row.done = false;
+  run.items[0].sets = [row];
+  await pushRun(run, 3);
+  run.items[0].sets = [];
+  await pushRun(run, 4);
+});
+test("sync: swap after set, finish partial, preserve targets and history", async () => {
+  const run = executionFixture(),
+    first = run.items[0],
+    next = executionFixture(catalog[1]).items[0];
+  first.sets.push(done({ weightKg: 21, repetitions: 8, rir: 3 }));
+  await pushRun(run);
+  next.replaces = first.id;
+  run.items.push(next);
+  await pushRun(run, 1, 400);
+  first.skipped = true;
+  run.ended = Date.now();
+  const key = randomUUID();
+  await pushRun(run, 1, 200, key);
+  await pushRun(run, 1, 200, key);
+  const result = await get(a, "/workouts/" + run.id);
+  assert.equal(result.exercises[0].sets[0].weightKg, 21);
+  assert.equal(result.exercises[1].sets.length, 0);
+  assert.equal(result.prescription.initial[0].exerciseId, first.exerciseId);
+  await pushRun(run, 2, 409);
+  await del(a, "/workouts/" + run.id, 409);
+});
+test("sync: incomplete metrics rejected, timed and distance sessions retained", async () => {
+  for (const [mode, data] of [
+    ["Tempo", { seconds: 25 }],
+    ["Distância", { meters: 40 }],
+    ["Assistência e repetições", { assistanceKg: 5, repetitions: 6 }],
+    ["Carga adicional e repetições", { addedKg: 5, repetitions: 4 }],
+    ["Carga e repetições", { weightKg: 0, repetitions: 5 }],
+  ]) {
+    const run = executionFixture(catalog.find((e) => e.tracking === mode));
+    run.items[0].sets = [done({})];
+    run.ended = Date.now();
+    await pushRun(run, 0, 400);
+    run.items[0].sets = [done(data)];
+    await pushRun(run);
+    const result = await get(a, "/workouts/" + run.id);
+    assert.equal(result.exercises[0].sets[0].completed, true);
+  }
+});
+test("sync: a large session projects 50 exercises and 500 sets atomically", async () => {
+  const run = executionFixture();
+  run.items = Array.from({ length: 50 }, () => ({
+    ...executionFixture().items[0],
+    sets: Array.from({ length: 10 }, () => done({ weightKg: 25, repetitions: 8 })),
+  }));
+  run.initial = [];
+  run.ended = Date.now();
+  const t = performance.now();
+  await pushRun(run);
+  console.log("Projection ms", performance.now() - t);
+  const saved = await get(a, "/workouts/" + run.id);
+  assert.equal(saved.exercises.flatMap((x) => x.sets).length, 500);
+});

@@ -32,7 +32,9 @@ import {
 } from "../controllers/workouts.controller.js";
 
 import { plansRouter } from "../controllers/plans.js";
+import { syncExecution } from "../controllers/execution.js";
 const router = Router();
+router.put("/execution", syncExecution);
 router.use("/plans", plansRouter);
 
 router.get("/templates", listTemplates);
