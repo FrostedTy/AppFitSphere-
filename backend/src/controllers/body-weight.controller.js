@@ -26,7 +26,7 @@ export const listBodyWeight = asyncHandler(async (req, res) => {
   const userId = parseOrThrow(uuidSchema, req.auth.userId, "userId inválido.");
   const query = parseOrThrow(listQuerySchema, req.query);
   const records = await prisma.bodyWeightEntry.findMany({
-    where: { userId },
+    where: { userId, weightKg: { not: null } },
     orderBy: [{ measuredAt: "desc" }, { createdAt: "desc" }],
     take: query.limit
   });

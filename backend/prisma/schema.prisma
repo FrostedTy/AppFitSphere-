@@ -60,16 +60,17 @@ model Meal {
 }
 
 model BodyWeightEntry {
-  id         String   @id @default(uuid()) @db.Uuid
-  userId     String   @map("user_id") @db.Uuid
-  weightKg   Decimal  @map("weight_kg") @db.Decimal(5, 2)
-  measuredAt DateTime @default(now()) @map("measured_at")
-  notes      String?  @db.Text
-  createdAt  DateTime @default(now()) @map("created_at")
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  measurements Json?
+  weightKg     Decimal? @map("weight_kg") @db.Decimal(5, 2)
+  measuredAt   DateTime @default(now()) @map("measured_at")
+  notes        String?  @db.Text
+  createdAt    DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId, measuredAt])
+  @@index([userId, measuredAt, id])
   @@map("body_weight_entries")
 }
 
@@ -95,7 +96,7 @@ model Workout {
   exercises WorkoutExercise[]
 
   @@index([templateId])
-  @@index([userId, finishedAt])
+  @@index([userId, finishedAt, id])
   @@index([userId, scheduledAt])
   @@map("workouts")
 }

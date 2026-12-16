@@ -889,3 +889,59 @@ test("large downloaded plan: 500 targets stay independent from actual sets", asy
   const saved = await get(a, "/workouts/" + run.id);
   assert.equal(saved.exercises.flatMap((x) => x.sets).length, 1);
 });
+
+test("progress: stable keyset pagination, ownership, closed sessions only", async () => {
+  const one = executionFixture(),
+    two = executionFixture();
+  for (const r of [one, two]) {
+    r.ended = one.ended ?? Date.now();
+    r.items[0].sets = [done({ weightKg: 20, repetitions: 5 })];
+    await pushRun(r);
+  }
+  const ids = [];
+  let url = "/progress/history?limit=1";
+  for (let i = 0; i < 2; i++) {
+    const q = await get(a, url);
+    assert.ok(q.items[0].run.ended);
+    ids.push(q.items[0].run.id);
+    url = "/progress/history?limit=1&" + new URLSearchParams(q.next);
+  }
+  assert.deepEqual(ids, [one.id, two.id].sort().reverse());
+  assert.ok(!(await get(b, "/progress/history")).items.some((x) => ids.includes(x.run.id)));
+  await get(a, "/progress/history?limit=26", 400);
+  await get(a, "/progress/history?id=" + one.id, 400);
+});
+test("body: measurements without weight, replay, legacy weight filter, deletion and isolation", async () => {
+  const url = "/progress/body",
+    id = randomUUID(),
+    key = randomUUID();
+  const op = {
+    action: "add",
+    id,
+    owner: a.user.id,
+    weightKg: null,
+    measurements: { waist: 78.25 },
+    measuredAt: new Date().toISOString(),
+    notes: null,
+  };
+  for (const bad of [{}, { waist: 0 }, { waist: 10.123 }, { extra: 1 }])
+    await put4(a, url, { ...op, measurements: bad }, 400, randomUUID());
+  await put4(b, url, op, 403, randomUUID());
+  await put4(a, url, op, 200, key);
+  await put4(a, url, op, 200, key);
+  assert.equal((await get(a, url)).items.filter((x) => x.id === id).length, 1);
+  assert.ok(!(await get(a, url + "-weight")).entries.some((x) => x.id === id));
+  assert.ok(!(await get(b, url)).items.some((x) => x.id === id));
+  const remove = { owner: a.user.id, id, action: "remove" };
+  await put4(b, url, { ...remove, owner: b.user.id }, 404, randomUUID());
+  const k = randomUUID();
+  await put4(a, url, remove, 200, k);
+  await put4(a, url, remove, 200, k);
+  await put4(a, url, op, 200, key);
+  assert.ok(!(await get(a, url)).items.some((x) => x.id === id));
+  const combined = { ...op, id: randomUUID(), weightKg: 78.45 };
+  await put4(a, url, combined, 200, randomUUID());
+  assert.ok(
+    (await get(a, url + "-weight")).entries.some((x) => x.id === combined.id && x.weightKg === 78.45),
+  );
+});

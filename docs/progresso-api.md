@@ -35,3 +35,11 @@ Todas as rotas exigem `Authorization: Bearer <accessToken>`. O backend usa o sub
 `weightKg` é obrigatório e aceita 20–500 kg. `measuredAt` e `notes` são opcionais; se a data for omitida, o servidor usa o horário corrente. Responde `201` com `{ "entry": { ... } }`.
 
 A migration `20260927125500_body_weight_entries` adiciona `body_weight_entries`, com chave estrangeira para usuários e índice composto por usuário/data. Para banco vazio, use `npx prisma migrate dev`; em banco já existente/fechado por baseline, faça o procedimento de baseline antes de aplicar esta migration.
+
+## Etapa 6 • histórico e medidas
+
+GET /api/v1/progress/history e GET /api/v1/progress/body usam ordem decrescente por data e UUID. Enviar limit entre 1 e 25 (padrão 15). Repassar before e id de next na página seguinte até next nulo. O histórico traz sessões fechadas e marca registros legados sem inferir a modalidade atual. A API antiga de pesagens continua retornando somente entradas com peso.
+
+PUT /api/v1/progress/body exige Idempotency-Key, id UUID, owner igual ao titular autenticado e action add ou remove. Para add, incluir measuredAt ISO UTC, weightKg (20–500 ou null), measurements (objeto em cm, 1–400, até duas casas) e notes (até 500 ou null). Pelo menos uma medida. Para remove, enviar apenas action, id e owner. O recibo não contém medidas. Exclusão individual com confirmação no cliente. Fotos não fazem parte deste contrato.
+
+Bloco A validado em PostgreSQL descartável com 44 testes, incluindo cursores, isolamento, reenvio e exclusão.
