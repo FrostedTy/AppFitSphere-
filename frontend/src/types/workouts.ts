@@ -28,6 +28,19 @@ export type WorkoutExercise = {
 };
 
 export type Workout = {
+  prescription?: {
+    planName?: string;
+    exercises?: {
+      name: string;
+      sets: Array<
+        Partial<Record<keyof typeof import("../utils/plans").fields, number>> & {
+          kind: keyof typeof import("../utils/plans").kinds;
+          notes?: string;
+          bodyweight?: boolean;
+        }
+      >;
+    }[];
+  };
   id: string;
   name: string;
   split: string | null;

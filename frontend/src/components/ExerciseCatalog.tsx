@@ -35,7 +35,12 @@ import {
   type Filters,
 } from "../utils/catalog";
 
-type Props = { token: string; onClose: () => void; onAdd: (ids: string[]) => Promise<void> };
+type Props = {
+  token: string;
+  onClose: () => void;
+  action?: string;
+  onAdd: (ids: string[], rows: Exercise[]) => Promise<void>;
+};
 type Panel = "list" | "filters" | "detail" | "edit";
 const labels: Record<string, string> = {
   muscleGroup: "Músculo principal",
@@ -154,7 +159,7 @@ export function ExerciseCatalog(props: Props) {
   return <Picker key={props.token} {...props} />;
 }
 
-function Picker({ token, onAdd, onClose }: Props) {
+function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props) {
   const [panel, setPanel] = useState<Panel>("list");
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<Filters>({});
@@ -168,6 +173,7 @@ function Picker({ token, onAdd, onClose }: Props) {
   const lock = useRef(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const chosen = useRef(new Map<string, Exercise>());
   const [selected, setSelected] = useState<string[]>([]);
   const [detail, setDetail] = useState<Exercise>();
   const [draft, setDraft] = useState<Draft>(draftFor());
@@ -283,6 +289,8 @@ function Picker({ token, onAdd, onClose }: Props) {
     }
     setError("");
     setNotice("");
+    const row = detail?.id === id ? detail : items.find((x) => x.id === id);
+    if (row) chosen.current.set(id, row);
     setSelected(toggle(selected, id));
   }
   const save = () =>
@@ -292,6 +300,7 @@ function Picker({ token, onAdd, onClose }: Props) {
         { ...draft, name: draft.name.trim(), instructions: draft.instructions.trim() },
         detail?.id,
       );
+      chosen.current.set(saved.id, saved);
       setDetail(saved);
       setPanel("detail");
       setNotice("Exercício salvo");
@@ -315,7 +324,13 @@ function Picker({ token, onAdd, onClose }: Props) {
     detail: "Detalhes",
     edit: detail ? "Editar exercício" : "Novo exercício",
   };
-  const add = (ids: string[]) => perform(() => onAdd(ids));
+  const add = (ids: string[]) =>
+    perform(() =>
+      onAdd(
+        ids,
+        ids.map((id) => (detail?.id === id ? detail : chosen.current.get(id)!)),
+      ),
+    );
   return (
     <Modal visible animationType="slide" onRequestClose={back}>
       <SafeAreaView style={s.safe}>
@@ -462,9 +477,7 @@ function Picker({ token, onAdd, onClose }: Props) {
                 />
                 <Action
                   primary
-                  text={
-                    selected.length ? "Adicionar ao treino · " + selected.length : "Selecione os exercícios"
-                  }
+                  text={selected.length ? action + " · " + selected.length : "Selecione os exercícios"}
                   disabled={busy || !selected.length}
                   onPress={() => add(selected)}
                 />
@@ -588,7 +601,7 @@ function Picker({ token, onAdd, onClose }: Props) {
                     text={
                       selected.some((id) => id !== detail.id)
                         ? "Adicionar com a seleção · " + new Set([...selected, detail.id]).size
-                        : "Adicionar este exercício ao treino"
+                        : action
                     }
                     disabled={busy || (selected.length >= 30 && !selected.includes(detail.id))}
                     onPress={() => add([...new Set([...selected, detail.id])])}

@@ -22,6 +22,8 @@ import {
   startWorkout,
   updateWorkoutSet
 } from "../services/workouts";
+import { fields,kinds,type Metric } from "../utils/plans";
+import { PlanEditor } from "../components/PlanEditor";
 import { ExerciseCatalog } from "../components/ExerciseCatalog";
 import { addCatalogItems } from "../services/catalog";
 import type { ExerciseProgression, Workout, WorkoutExercise, WorkoutSet } from "../types/workouts";
@@ -39,6 +41,7 @@ export function WorkoutsScreen({ token, onBack }: { token: string; onBack: () =>
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [workoutName, setWorkoutName] = useState("");
   const [workoutSplit, setWorkoutSplit] = useState("");
+  const [plans,setPlans]=useState(false);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, SetDraft>>({});
   const [progression, setProgression] = useState<Record<string, ExerciseProgression | null>>({});
@@ -220,8 +223,9 @@ export function WorkoutsScreen({ token, onBack }: { token: string; onBack: () =>
                 <Text style={styles.subtitle}>Organize sua divisão, registre cada série e acompanhe sua evolução de carga.</Text>
               </View>
 
+              <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={()=>setPlans(true)}><Text style={styles.primaryButtonText}>Minhas fichas e planejamento semanal</Text></Pressable>
               <View style={styles.listHeader}>
-                <View><Text style={styles.sectionTitle}>Suas fichas</Text><Text style={styles.sectionSubtitle}>{workouts.length} {workouts.length === 1 ? "treino" : "treinos"} cadastrados</Text></View>
+                <View><Text style={styles.sectionTitle}>Sessões</Text><Text style={styles.sectionSubtitle}>{workouts.length} {workouts.length === 1 ? "treino" : "treinos"} cadastrados</Text></View>
                 <Pressable onPress={() => { setShowCreateForm((visible) => !visible); setError(""); }} style={({ pressed }) => [styles.addWorkoutButton, pressed && styles.pressed]} accessibilityRole="button">
                   <Text style={styles.plus}>＋</Text><Text style={styles.addWorkoutText}>Novo treino</Text>
                 </Pressable>
@@ -229,18 +233,18 @@ export function WorkoutsScreen({ token, onBack }: { token: string; onBack: () =>
 
               {showCreateForm ? (
                 <View style={styles.createCard}>
-                  <Text style={styles.formTitle}>Monte uma nova ficha</Text>
+                  <Text style={styles.formTitle}>Novo treino avulso</Text>
                   <Field label="NOME DO TREINO" value={workoutName} onChangeText={setWorkoutName} placeholder="Ex.: Peito e tríceps" editable={!saving} />
                   <Field label="DIVISÃO (OPCIONAL)" value={workoutSplit} onChangeText={setWorkoutSplit} placeholder="Ex.: ABCDE / Treino A" editable={!saving} maxLength={20} />
                   <Pressable onPress={() => void handleCreateWorkout()} disabled={saving} style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed, saving && styles.disabled]}>
-                    {saving ? <ActivityIndicator color={C.background} /> : <Text style={styles.primaryButtonText}>Criar ficha e adicionar exercícios</Text>}
+                    {saving ? <ActivityIndicator color={C.background} /> : <Text style={styles.primaryButtonText}>Criar treino e adicionar exercícios</Text>}
                   </Pressable>
                 </View>
               ) : null}
 
               {error ? <ErrorBanner message={error} onDismiss={() => setError("")} /> : null}
               {loading ? <View style={styles.loading}><ActivityIndicator color={C.green} /><Text style={styles.muted}>Carregando treinos...</Text></View> : workouts.length === 0 ? (
-                <View style={styles.emptyCard}><Text style={styles.emptyMark}>＋</Text><Text style={styles.emptyTitle}>Seu próximo treino começa aqui</Text><Text style={styles.emptyCopy}>Crie uma ficha e escolha exercícios do catálogo para começar a acompanhar suas séries.</Text></View>
+                <View style={styles.emptyCard}><Text style={styles.emptyMark}>＋</Text><Text style={styles.emptyTitle}>Seu próximo treino começa aqui</Text><Text style={styles.emptyCopy}>Crie um treino e escolha exercícios do catálogo para começar a acompanhar suas séries.</Text></View>
               ) : (
                 <View style={styles.workoutList}>
                   {workouts.map((workout) => <WorkoutListCard key={workout.id} workout={workout} onPress={() => void openWorkout(workout)} />)}
@@ -252,6 +256,7 @@ export function WorkoutsScreen({ token, onBack }: { token: string; onBack: () =>
         </ScrollView>
       </KeyboardAvoidingView>
 
+      {plans && <PlanEditor key={token} token={token} close={()=>setPlans(false)} start={w=>{setPlans(false);setSelectedWorkout(w);void loadWorkouts()}}/>}
       {selectedWorkout && showExercisePicker ? (
         <ExerciseCatalog token={token} onClose={() => setShowExercisePicker(false)} onAdd={handleAddExercises} />
       ) : null}
@@ -278,7 +283,7 @@ function WorkoutListCard({ workout, onPress }: { workout: Workout; onPress: () =
         <View style={styles.metaDot} />
         <Text style={styles.workoutMeta}>{exerciseCount} {exerciseCount === 1 ? "exercício" : "exercícios"}</Text>
       </View>
-      <View style={styles.cardBottom}><Text style={styles.openWorkout}>Abrir ficha</Text><Text style={styles.arrow}>↗</Text></View>
+      <View style={styles.cardBottom}><Text style={styles.openWorkout}>Abrir sessão</Text><Text style={styles.arrow}>↗</Text></View>
     </Pressable>
   );
 }
@@ -317,13 +322,21 @@ function WorkoutDetail({
   return (
     <>
       <View style={styles.detailHeading}>
-        <Text style={styles.kicker}>{workout.split || "FICHA DE TREINO"}</Text>
+        <Text style={styles.kicker}>{workout.split || "SESSÃO DE TREINO"}</Text>
         <Text style={styles.detailTitle}>{workout.name}</Text>
         <Text style={styles.subtitle}>{workout.exercises.length} exercícios · {workout.exercises.reduce((sum, item) => sum + item.sets.length, 0)} séries registradas</Text>
       </View>
       <Pressable onPress={onStartOrFinish} disabled={saving || completed} style={({ pressed }) => [styles.sessionButton, completed && styles.sessionButtonDone, pressed && !saving && !completed && styles.pressed, saving && styles.disabled]}>
         {saving ? <ActivityIndicator color={completed ? C.green : C.background} /> : <><Text style={[styles.sessionButtonText, completed && styles.sessionButtonDoneText]}>{completed ? "Treino concluído" : started ? "Finalizar treino" : "Iniciar sessão de treino"}</Text><Text style={[styles.sessionButtonArrow, completed && styles.sessionButtonDoneText]}>{completed ? "✓" : started ? "■" : "▶"}</Text></>}
       </Pressable>
+      {workout.prescription?.exercises && <View style={styles.createCard}>
+       <Text style={styles.kicker}>PLANEJADO • {workout.prescription.planName}</Text>
+       {workout.prescription.exercises.map((v,j)=><View key={j}>
+       <Text style={styles.exerciseName}>{v.name}</Text>
+       {v.sets.map((set,k)=><Text style={styles.subtitle} key={k}>{k+1}. {kinds[set.kind]} · {set.bodyweight?"Peso corporal · ":""}{(Object.keys(fields) as Metric[]).filter(key=>set[key]!=null).map(key=>fields[key][0]+" "+set[key]).join(" · ")} {set.notes}</Text>)}
+       </View>)}
+       <Text style={styles.muted}>Registre abaixo somente as séries realizadas. Tempo e distância ainda não têm registro próprio.</Text>
+      </View>}
       {error ? <ErrorBanner message={error} onDismiss={onDismissError} /> : null}
 
       <View style={styles.exerciseSectionHeader}>
@@ -332,7 +345,7 @@ function WorkoutDetail({
       </View>
 
       {workout.exercises.length === 0 ? (
-        <View style={styles.emptyExercise}><Text style={styles.emptyTitle}>Adicione o primeiro exercício</Text><Text style={styles.emptyCopy}>Escolha um exercício do catálogo ou crie um novo para esta ficha.</Text><Pressable disabled={completed} onPress={onAddExercise} style={styles.inlineLink}><Text style={styles.inlineLinkText}>Abrir catálogo</Text></Pressable></View>
+        <View style={styles.emptyExercise}><Text style={styles.emptyTitle}>Adicione o primeiro exercício</Text><Text style={styles.emptyCopy}>Escolha um exercício do catálogo ou crie um novo para esta sessão.</Text><Pressable disabled={completed} onPress={onAddExercise} style={styles.inlineLink}><Text style={styles.inlineLinkText}>Abrir catálogo</Text></Pressable></View>
       ) : workout.exercises.map((item, index) => (
         <ExerciseCard
           key={item.id}
