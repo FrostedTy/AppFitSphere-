@@ -1,51 +1,79 @@
-# Fit Sphere • Cronograma oficial
+# Fit Sphere • Cronograma oficial de 30 etapas
 
-Atualização de 15/12/2026. Este documento substitui os cronogramas anteriores. Os relatórios das Etapas 1 e 2 são registros históricos. A autorização atual cobre exclusivamente a Etapa 3. Builds intermediários dependem de autorização específica e de ambientes isolados, sem dados nem credenciais de produção.
+Este plano substitui a sequência anterior de 24 etapas. A autorização atual cobre a Etapa 4. Builds intermediários exigem autorização específica e ambiente isolado. A expansão após o lançamento depende de validação técnica e comercial.
 
 ## Fase 1 — Treinamento profissional
 
 1. Auditoria técnica e integração Git.
 2. Arquitetura, banco de dados e segurança.
 3. Catálogo profissional e fundamentos da IA.
-4. Editor de fichas e substituição inteligente de exercícios.
-5. Execução de treinos, séries, cronômetro e substituições durante a sessão.
-6. Histórico, progressão, volume e recordes pessoais.
+4. Editor profissional de fichas e substituição inteligente.
+5. Execução de treinos, comandos por voz, modo offline, cronômetro e substituições durante sessões.
+6. Histórico, progressão, recordes pessoais e Fit Sphere Body, com medidas e fotografias privadas de evolução corporal.
 
 ## Fase 2 — Saúde, alimentação e recuperação
 
 7. Perfil individual de saúde, objetivos, preferências e limitações.
-8. Nutrição inteligente, registro por texto, fotografia e voz, calorias, macronutrientes e hidratação.
-9. Monitoramento de sono, fadiga, estresse, disposição e recuperação.
-10. Integração autorizada com Health Connect e dispositivos compatíveis.
-11. Painel integrado de saúde, alimentação, treinamento e recuperação.
+8. Nutrição por texto, fotografia, voz e código de barras, calorias, macronutrientes e hidratação.
+9. Sono, fadiga, estresse, disposição, recuperação e check-in manual.
+10. Integração autorizada com Huawei Health Kit, priorizando Huawei Watch Fit 5, Health Connect e outros dispositivos compatíveis.
+11. Painel integrado de saúde e Fit Sphere Readiness.
 
 ## Fase 3 — Inteligência artificial
 
-12. Geração personalizada de treinos considerando saúde, alimentação, sono, preferências, objetivos e equipamentos.
-13. Treinamento adaptativo considerando desempenho, histórico e recuperação.
-14. Nutrição adaptativa e sugestões alimentares personalizadas.
-15. Assistente pessoal Fit Sphere AI.
-16. Reconhecimento de alimentos disponíveis na geladeira e sugestões de receitas.
-17. Lista de compras inteligente.
+12. Fit Sphere Intelligence, motor central de personalização e geração inteligente de treinos.
+13. Treinamento adaptativo, progressão e planejamento inteligente da rotina.
+14. Nutrição adaptativa.
+15. Assistente pessoal Fit Sphere AI e Fit Sphere Academy.
+16. Geladeira inteligente e reconhecimento de ingredientes.
+17. Receitas, planejamento alimentar e lista de compras inteligente.
 
 ## Fase 4 — Comunidade
 
 18. Tribos e comunidades.
-19. Amigos, desafios e funcionalidades sociais.
+19. Amigos, desafios, conquistas e funcionalidades sociais.
 
-## Fase 5 — Finalização e lançamento
+## Fase 5 — Qualidade e lançamento comercial
 
-20. Refinamento visual e experiência do usuário.
-21. Testes integrados, segurança e desempenho.
-22. Deploy controlado.
-23. Geração do APK Android.
-24. Validação prática e preparação para lançamento.
+20. Identidade visual premium, acessibilidade e experiência do usuário.
+21. Testes integrados, segurança, desempenho e validação especializada.
+22. Deploy controlado, infraestrutura, assinaturas, painel administrativo e controle de custos.
+23. APK Android e validação em dispositivos reais.
+24. Validação comercial, correções finais e lançamento.
+
+## Fase 6 — Expansão profissional e internacional
+
+25. Fit Sphere Motion, análise de movimentos por vídeo.
+26. Fit Sphere Pro, plataforma para profissionais de educação física e nutrição.
+27. Plataforma para academias.
+28. Versão web completa.
+29. Versão iOS, Apple Health e Apple Watch.
+30. Internacionalização.
+
+## Requisitos para as próximas fases
+
+Todos os módulos devem continuar utilizáveis sem relógio, sem importações e sem autorizar o compartilhamento de saúde. Manter preenchimento manual. Registrar origem manual, dispositivo, estimativa ou IA, data, unidade, qualidade, finalidade e lacunas. Não preencher ausências com suposições. Validar compatibilidade, disponibilidade regional, permissões, custos e revogação em aparelhos reais antes de anunciar suporte. O relógio citado é uma prioridade para avaliação.
+
+Aplicar minimização e isolamento por titular, consentimento granular e revogável por fonte, dado, finalidade e destinatário, retenção definida, acesso, exclusão e análise das obrigações da [LGPD](https://planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm). Fotos e vídeos privados por padrão, sem compartilhamento com a comunidade ou terceiros por inferência. Revisar segurança e base legal antes da coleta.
+
+Fit Sphere Intelligence deverá combinar regras fundamentadas e versionadas, histórico, preferências, catálogo biomecânico e adaptadores para diferentes modelos, sem dependência exclusiva do Gemini. Usar apenas dados necessários e autorizados. Validar IDs, acesso, restrições, carga, volume, descanso, frequência e contexto antes de apresentar uma proposta explicável e editável. Exigir confirmação humana antes de aplicar. Preservar o fluxo manual se o modelo falhar. Readiness e sugestões não constituem diagnósticos, tratamento ou garantia de segurança. Exigir revisão especializada das regras e das recomendações antes do lançamento.
+
+## Hipóteses comerciais
+
+| Plano | Preço proposto | Escopo preliminar |
+|---|---:|---|
+| Free | Gratuito | Funções essenciais e IA limitada |
+| Premium | R$ 29,90 por mês | Personalização e análises avançadas |
+| Anual | R$ 249,90 por ano | Mesmos recursos do Premium |
+| Pro | R$ 79,90 por mês | Futuro uso profissional |
+
+Validar demanda, custo por usuário, inferência, armazenamento, comissões e margem antes de comercializar. Não há pagamentos ou assinaturas implementados nesta etapa.
 
 ## Como medir
 
-Manter a [série original de 45 capacidades](FIT_SPHERE_TECHNICAL_AUDIT.md#23-progresso-estimado), inclusive seus pesos e resultados anteriores. Acompanhar substituição e IA personalizada em linhas separadas. A [Etapa 3](FIT_SPHERE_STAGE_3_REPORT.md) detalha a arquitetura e as evidências atuais.
+Manter a [série original de 45 capacidades](FIT_SPHERE_TECHNICAL_AUDIT.md#23-progresso-estimado), inclusive seus pesos e resultados anteriores. Acompanhar substituição e IA personalizada em linhas separadas. A [Etapa 4](FIT_SPHERE_STAGE_4_REPORT.md) detalha a arquitetura e as evidências atuais.
 
-**Proposta adicional, ainda sem pontuação.** Para cada uma das 24 etapas, aprovar antes da execução um conjunto de critérios de aceite observáveis em cinco dimensões. Cada dimensão precisa de uma evidência reproduzível.
+**Proposta adicional, ainda sem pontuação.** Para cada uma das 30 etapas, aprovar antes da execução um conjunto de critérios de aceite observáveis em cinco dimensões. Cada dimensão precisa de uma evidência reproduzível.
 
 | Dimensão | Evidência esperada |
 |---|---|
@@ -55,4 +83,4 @@ Manter a [série original de 45 capacidades](FIT_SPHERE_TECHNICAL_AUDIT.md#23-pr
 | Qualidade técnica | Regressão, desempenho e recuperação de erro medidos |
 | Aceite | Revisão do responsável e validação no ambiente alvo, inclusive aparelho quando aplicável |
 
-São até 120 células. Cada célula aplicável vale 1 com todos os critérios demonstrados, ½ com parte demonstrada e 0 sem evidência ou apenas planejada. Justificar e aprovar exclusões antes de medir. Calcular a média das dimensões aplicáveis por etapa e a média simples das 24 etapas para o total. Publicar numerador, denominador, versão da matriz, evidências, data e pendências. Registrar em separado a disponibilidade em produção. Uma falha crítica impede aceite mesmo com média alta. Iniciar nova série após aprovação da matriz, sem recalcular notas históricas.
+São até 150 células. Cada célula aplicável vale 1 com todos os critérios demonstrados, ½ com parte demonstrada e 0 sem evidência ou apenas planejada. Justificar e aprovar exclusões antes de medir. Calcular a média das dimensões aplicáveis por etapa e a média simples das 30 etapas para o total. Publicar numerador, denominador, versão da matriz, evidências, data e pendências. Registrar em separado a disponibilidade em produção. Uma falha crítica impede aceite mesmo com média alta. Iniciar nova série após aprovação da matriz, sem recalcular notas históricas.

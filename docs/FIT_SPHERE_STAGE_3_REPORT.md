@@ -1,5 +1,7 @@
 # Fit Sphere • Etapa 3
 
+> Registro histórico. A [Etapa 4](FIT_SPHERE_STAGE_4_REPORT.md) adotou o [cronograma de 30 etapas](ROADMAP.md). As referências a 24 etapas abaixo refletem a data desta entrega.
+
 15/12/2026 · develop · catálogo v1 · [cronograma oficial](ROADMAP.md)
 
 ## Resultado e limites

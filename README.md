@@ -41,13 +41,17 @@ hipertrofia-app/
     └── progresso-api.md
 ```
 
+## Etapa 4 • fichas reutilizáveis
+
+Na gestão de treinos, abra **Minhas fichas e planejamento semanal**. A [Etapa 4](docs/FIT_SPHERE_STAGE_4_REPORT.md) documenta o editor, a migração local e os limites de validação. A execução continua disponível para sessões avulsas.
+
 ## Etapa 3 • catálogo
 
-O [cronograma oficial](docs/ROADMAP.md) reúne as 24 etapas. A [entrega local da Etapa 3](docs/FIT_SPHERE_STAGE_3_REPORT.md) inclui busca bilíngue, filtros combinados, favoritos e seleção múltipla. O catálogo versionado é importado somente em PostgreSQL isolado durante os testes. O perfil individual pertence à Etapa 7 e a geração personalizada à Etapa 12.
+O [cronograma oficial](docs/ROADMAP.md) reúne as 30 etapas. A [entrega local da Etapa 3](docs/FIT_SPHERE_STAGE_3_REPORT.md) inclui busca bilíngue, filtros combinados, favoritos e seleção múltipla. O catálogo versionado é importado somente em PostgreSQL isolado durante os testes. O perfil individual pertence à Etapa 7 e a geração personalizada à Etapa 12.
 
 ## Base técnica da Etapa 2
 
-Consulte o [relatório técnico](docs/FIT_SPHERE_STAGE_2_REPORT.md) para contratos, testes, segurança e publicação. O editor visual de fichas reutilizáveis fica para a Etapa 4. Execute npm test em cada pacote depois de npm ci. No backend inicie sem DATABASE_URL nem DIRECT_URL exportadas no shell. O teste cria PostgreSQL efêmero próprio.
+Consulte o [relatório técnico](docs/FIT_SPHERE_STAGE_2_REPORT.md) para contratos, testes, segurança e publicação. Execute npm test em cada pacote depois de npm ci. No backend inicie sem DATABASE_URL nem DIRECT_URL exportadas no shell. O teste cria PostgreSQL efêmero próprio.
 
 ## Pré-requisitos e instalação
 

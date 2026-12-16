@@ -1,6 +1,6 @@
 # Fit Sphere — Etapa 2
 
-> Registro histórico. Consulte o [cronograma vigente de 24 etapas](ROADMAP.md) e a [Etapa 3](FIT_SPHERE_STAGE_3_REPORT.md) para a sequência atual.
+> Registro histórico. Consulte o [cronograma vigente de 30 etapas](ROADMAP.md) e a [Etapa 4](FIT_SPHERE_STAGE_4_REPORT.md) para a sequência atual.
 
 14/12/2026, São Paulo · develop local · base 0799581 · [auditoria original](FIT_SPHERE_TECHNICAL_AUDIT.md)
 
