@@ -32,7 +32,7 @@ import { colors as C } from "../theme";
 
 type SetDraft = { weight: string; repetitions: string; rest: string };
 
-export function WorkoutsScreen({ token, onBack }: { token: string; onBack: () => void }) {
+export function WorkoutsScreen({ token, onBack,training }: { training:import("../services/training").TrainingService;token: string; onBack: () => void }) {
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [selectedWorkout, setSelectedWorkout] = useState<Workout | null>(null);
   const [loading, setLoading] = useState(true);
@@ -256,7 +256,7 @@ export function WorkoutsScreen({ token, onBack }: { token: string; onBack: () =>
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {plans && <PlanEditor key={token} token={token} close={()=>setPlans(false)} start={w=>{setPlans(false);setSelectedWorkout(w);void loadWorkouts()}}/>}
+      {plans && <PlanEditor training={training} key={token} token={token} close={()=>setPlans(false)} start={w=>{setPlans(false);setSelectedWorkout(w);void loadWorkouts()}}/>}
       {selectedWorkout && showExercisePicker ? (
         <ExerciseCatalog token={token} onClose={() => setShowExercisePicker(false)} onAdd={handleAddExercises} />
       ) : null}

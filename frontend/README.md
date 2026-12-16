@@ -38,3 +38,10 @@ No cabeçalho do Dashboard, **Lembretes** permite habilitar horários diários p
 Para executar em um banco vazio, crie o banco PostgreSQL e aplique a migração inicial versionada com `cd backend && npx prisma migrate dev`. Se já havia tabelas criadas manualmente ou banco usado anteriormente, faça baseline da migration em vez de tentar recriar a estrutura.
 
 Arquivos principais: `App.tsx`, `src/screens/DashboardScreen.tsx`, `src/screens/RemindersScreen.tsx`, `src/screens/NutritionScreen.tsx`, `src/screens/WorkoutsScreen.tsx`, `src/services/reminders.ts`, `src/services/progress.ts`, `src/services/nutrition.ts`, `src/services/workouts.ts`, `src/services/api.ts`, `src/services/auth.ts` e `src/services/token-storage.ts`.
+
+
+## Persistência e retomada na Etapa 5
+
+Os blocos B e C usam SQLite no aplicativo e localStorage na prévia web. O acesso offline nativo depende de login previamente salvo no SecureStore. Sessões, filas e rascunhos usam o ID da conta. Não limpar os dados do aplicativo antes de confirmar a sincronização. O armazenamento de treino depende do isolamento e da proteção do sistema operacional. A web exige novo login após recarregar.
+
+TypeScript aprovado. Sete testes de execução com SQLite no Node validaram retomada, perda de conexão, fila, proteção contra gravação parcial, substituição, métricas e cronômetros. O adaptador Expo ainda precisa de validação em aparelho.

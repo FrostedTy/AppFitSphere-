@@ -1,4 +1,5 @@
-export type Tokens = { accessToken: string; refreshToken: string; requestId: string };
+import type { AuthUser } from "../types/auth";
+export type Tokens = { user?: AuthUser; accessToken: string; refreshToken: string; requestId: string };
 
 export class ApiError extends Error {
   status: number;
@@ -42,6 +43,7 @@ export function createSessionStore(deps: Dependencies) {
       const response = await deps.renew(previous);
       if (current !== previous) throw invalid();
       const next = {
+        user: previous.user,
         accessToken: response.accessToken,
         refreshToken: response.refreshToken,
         requestId: deps.uuid(),
@@ -65,8 +67,11 @@ export function createSessionStore(deps: Dependencies) {
       }
       return handle;
     },
-    async login(accessToken: string, refreshToken: string) {
-      const next = { accessToken, refreshToken, requestId: deps.uuid() };
+    cachedUser() {
+      return current?.user;
+    },
+    async login(accessToken: string, refreshToken: string, user?: AuthUser) {
+      const next = { ...(user ? { user } : {}), accessToken, refreshToken, requestId: deps.uuid() };
       await persist(next);
       current = next;
       handle = accessToken;

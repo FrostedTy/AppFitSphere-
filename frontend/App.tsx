@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import { getCurrentUser, login, register } from "./src/services/auth";
 import { syncReminders } from "./src/services/reminders";
+import {connect,notify} from "./src/services/training";
 import { sessions } from "./src/services/api";
 import { ApiError } from "./src/services/session";
 import { NutritionScreen } from "./src/screens/NutritionScreen";
@@ -68,10 +69,12 @@ export default function App() {
   const [activeScreen, setActiveScreen] = useState<"dashboard" | "nutrition" | "workouts" | "reminders">("dashboard");
   const [checkingSession, setCheckingSession] = useState(true);
 
+  const training=useMemo(()=>session?connect(session.user.id,session.token):null,[session]);
+  useEffect(()=>training?.watch(),[training]);
   const [retry, setRetry] = useState(0);
   const [restoreError,setRestoreError] = useState("");
   useEffect(() => {
-    sessions.onExpired(()=>{setSession(null);setActiveScreen("dashboard");});
+    sessions.onExpired(()=>{void notify().catch(()=>{});setSession(null);setActiveScreen("dashboard");});
     return () => sessions.onExpired(()=>{});
   },[]);
   useEffect(() => {
@@ -80,6 +83,8 @@ export default function App() {
       try {
         const token = await sessions.restore();
         if (!token) return;
+        const cached=sessions.cachedUser();
+        if(cached && active){setSession({token,user:cached});return}
         const { user } = await getCurrentUser(token);
         if (active) setSession({ token, user });
       } catch (error) {
@@ -94,12 +99,18 @@ export default function App() {
   }, [retry]);
 
   const handleAuthenticated = async (response: AuthResponse) => {
-    await sessions.login(response.accessToken,response.refreshToken);
+    await sessions.login(response.accessToken,response.refreshToken,response.user);
     setSession({ token: response.accessToken, user: response.user });
     setActiveScreen("dashboard");
   };
 
   const handleLogout = async () => {
+    if(training?.list().some(x=>x.pending.length||!x.run.ended)){
+      const warning="Há treinos em andamento ou sem confirmação. Eles ficarão neste aparelho e só poderão sincronizar quando você voltar à mesma conta.";
+      const leave=Platform.OS==="web"?window.confirm(warning+" Sair mesmo assim?"):await new Promise<boolean>(resolve=>Alert.alert("Sair com treinos locais?",warning,[{text:"Continuar na conta",onPress:()=>resolve(false)},{text:"Sair e preservar",onPress:()=>resolve(true)}]));
+      if(!leave)return;
+    }
+    await notify().catch(()=>{});
     await sessions.logout().catch(() => Alert.alert("Saída","Não foi possível confirmar a saída completa. Verifique a conexão."));
     setSession(null);
     setActiveScreen("dashboard");
@@ -125,7 +136,7 @@ export default function App() {
     return <NutritionScreen token={session.token} onBack={() => setActiveScreen("dashboard")} />;
   }
   if (session && activeScreen === "workouts") {
-    return <WorkoutsScreen token={session.token} onBack={() => setActiveScreen("dashboard")} />;
+    return <WorkoutsScreen key={session.user.id} training={training!} token={session.token} onBack={() => setActiveScreen("dashboard")} />;
   }
   if (session && activeScreen === "reminders") {
     return <RemindersScreen userId={session.user.id} onBack={() => setActiveScreen("dashboard")} />;

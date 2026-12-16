@@ -1,0 +1,149 @@
+import { randomUUID } from "expo-crypto";
+import { AppState, Platform } from "react-native";
+import * as Notifications from "expo-notifications";
+import { apiRequest } from "./api";
+import { storage } from "./local";
+import { training } from "../utils/local";
+import type { Run, Cache } from "../utils/execution";
+import type { Plan } from "../utils/plans";
+import { loadCatalog } from "./catalog";
+
+export function connect(owner: string, token: string) {
+  const store = training(storage, owner, randomUUID);
+  const listeners = new Set<() => void>();
+  const publish = () => listeners.forEach((l) => l());
+  let running: Promise<void> | undefined,
+    attempts = 0,
+    again = 0,
+    message = "",
+    closed = false;
+  const flush = async (force = false) => {
+    if (closed || running || (!force && Date.now() < again)) return running;
+    running = (async () => {
+      let failed = false;
+      for (const session of store.list().reverse()) {
+        if (closed) break;
+        if (!session.pending.length || session.conflict) continue;
+        try {
+          await store.drain(session.run.id, (body, idempotencyKey) =>
+            apiRequest("/api/v1/execution", { token, body, method: "PUT", idempotencyKey }),
+          );
+        } catch (e) {
+          failed = true;
+          message = (e as Error).message;
+          if (!store.get(session.run.id)?.conflict) break;
+        }
+      }
+      if (failed) {
+        attempts++;
+        again = Date.now() + Math.min(120000, 2000 * 2 ** Math.min(6, attempts));
+      } else {
+        attempts = 0;
+        again = 0;
+        message = "";
+      }
+    })()
+      .catch((e) => {
+        message = e.message;
+      })
+      .finally(() => {
+        running = undefined;
+        publish();
+      });
+    return running;
+  };
+  let timer: ReturnType<typeof setTimeout>;
+  const record = (run: Run) => {
+    const result = store.record(run);
+    publish();
+    clearTimeout(timer);
+    timer = setTimeout(() => void flush(), 900);
+    return result;
+  };
+  async function download() {
+    const plans: Plan[] = [];
+    for (let offset = 0; ; offset += 50) {
+      const rows = await apiRequest<Plan[]>("/api/v1/plans?limit=50&offset=" + offset, { token });
+      for (const p of rows)
+        if (!p.archivedAt) plans.push(await apiRequest<Plan>("/api/v1/plans/" + p.id, { token }));
+      if (rows.length < 50) break;
+    }
+    const moves: Cache["moves"] = [];
+    for (let offset = 0; ; offset += 100) {
+      const page = await loadCatalog(token, "limit=100&offset=" + offset);
+      moves.push(...page.items);
+      if (offset + 100 >= page.page.total) break;
+    }
+    const cache = { plans, moves, at: Date.now() };
+    store.write("cache", cache);
+    publish();
+    return cache;
+  }
+  return {
+    ...store,
+    record,
+    download,
+    flush,
+    status: () => message,
+    listen(fn: () => void) {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    },
+    watch() {
+      closed = false;
+      void flush();
+      const tick = setInterval(() => void flush(), 20000);
+      const sub = AppState.addEventListener("change", (s) => {
+        if (s === "active") void flush(true);
+      });
+      return () => {
+        closed = true;
+        clearInterval(tick);
+        clearTimeout(timer);
+        sub.remove();
+      };
+    },
+  };
+}
+export type TrainingService = ReturnType<typeof connect>;
+export const defaultSettings = { auto: true, seconds: 90, alerts: false, sound: false };
+const identifier = "fit-sphere-rest";
+let alarm = Promise.resolve();
+export function notify(end?: number, sound = false) {
+  if (Platform.OS === "web") return Promise.resolve();
+  alarm = alarm
+    .catch(() => {})
+    .then(async () => {
+      await Notifications.cancelScheduledNotificationAsync(identifier);
+      if (!end || end <= Date.now()) return;
+      const channelId = sound ? "training-sound" : "training-quiet";
+      if (Platform.OS === "android")
+        await Notifications.setNotificationChannelAsync(channelId, {
+          name: sound ? "Descanso com som" : "Descanso silencioso",
+          importance: sound ? Notifications.AndroidImportance.HIGH : Notifications.AndroidImportance.LOW,
+          enableVibrate: sound,
+          sound: sound ? "default" : null,
+        });
+      if (!(await Notifications.getPermissionsAsync()).granted)
+        throw Error("Ative a permissão de notificações para alertas.");
+      await Notifications.scheduleNotificationAsync({
+        identifier,
+        content: { title: "Fit Sphere", body: "Descanso encerrado", sound: sound ? "default" : false },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(end), channelId },
+      });
+    });
+  return alarm;
+}
+export async function permitAlerts() {
+  if (Platform.OS === "web") return false;
+  if (Platform.OS === "android")
+    await Notifications.setNotificationChannelAsync("training-quiet", {
+      name: "Descanso silencioso",
+      importance: Notifications.AndroidImportance.LOW,
+      enableVibrate: false,
+      sound: null,
+    });
+  return (await Notifications.requestPermissionsAsync()).granted;
+}
