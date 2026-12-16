@@ -43,3 +43,7 @@ GET /api/v1/progress/history e GET /api/v1/progress/body usam ordem decrescente 
 PUT /api/v1/progress/body exige Idempotency-Key, id UUID, owner igual ao titular autenticado e action add ou remove. Para add, incluir measuredAt ISO UTC, weightKg (20–500 ou null), measurements (objeto em cm, 1–400, até duas casas) e notes (até 500 ou null). Pelo menos uma medida. Para remove, enviar apenas action, id e owner. O recibo não contém medidas. Exclusão individual com confirmação no cliente. Fotos não fazem parte deste contrato.
 
 Bloco A validado em PostgreSQL descartável com 44 testes, incluindo cursores, isolamento, reenvio e exclusão.
+
+## Análise local
+
+O bloco B usa o dia local do início ou do término quando só este existe. Segunda inicia a semana. A comparação retrocede o mesmo número de dias civis. Sessões em aberto e conflitos sem versão válida ficam fora dos totais. O volume soma carga externa em kg multiplicada por repetições registradas, sem dobrar lados ou halteres. Aquecimento entra na contagem geral e fica fora do volume e da distribuição. Recordes são por exercício e modalidade, somente séries de trabalho. O primeiro registro vence empates. A estimativa de Brzycki usa carga × 36 / (37 − repetições), restrita a 2–10 repetições com RIR 0 e RPE 10 se informado. Não é prescrição. TypeScript e 37 testes de cliente passaram, incluindo 8 novos de análise.
