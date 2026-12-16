@@ -29,12 +29,14 @@ export function DashboardScreen({
   user,
   onOpenNutrition,
   onOpenWorkouts,
+  onProgress,
   onOpenReminders,
   onLogout
 }: {
   token: string;
   user: AuthUser;
   onOpenNutrition: () => void;
+  onProgress: () => void;
   onOpenWorkouts: () => void;
   onOpenReminders: () => void;
   onLogout: () => void;
@@ -216,6 +218,7 @@ export function DashboardScreen({
           <View style={styles.sectionHeading}>
             <View><Text style={styles.sectionTitle}>Continue no ritmo</Text><Text style={styles.sectionSub}>Acesse seus registros e sessões</Text></View>
           </View>
+          <Pressable accessibilityRole="button" onPress={onProgress} style={[styles.weightCard,{marginBottom:12}]}><Text style={styles.kicker}>MINHA EVOLUÇÃO   ↗</Text><Text style={styles.actionTitle}>Histórico, recordes e Fit Sphere Body</Text></Pressable>
           <View style={styles.actionsRow}>
             <Pressable onPress={onOpenNutrition} style={({ pressed }) => [styles.actionCard, pressed && styles.pressed]}>
               <View style={styles.actionIconNutrition}><Text style={styles.actionIconText}>＋</Text></View>

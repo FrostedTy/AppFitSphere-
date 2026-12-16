@@ -49,3 +49,11 @@ TypeScript aprovado. Sete testes de execução com SQLite no Node validaram reto
 O bloco D integra Treinar agora, Minhas fichas, biblioteca local e o histórico da própria conta. Toque em Preparar para uso offline enquanto houver conexão. Use Atualizar dados offline após editar uma ficha. As alternativas classificadas e a consulta remota do histórico usam a rede. A ficha de origem fica intacta. TypeScript e oito testes de execução passaram, incluindo desmarcação antes da remoção offline.
 
 No bloco E, abra Registrar série e Comando por voz. A captura exige um development build com expo-speech-recognition 57, permissão concedida no uso e reconhecimento local pt-BR disponível. Expo Go e a prévia web não comprovam essa integração. O registro manual e a conferência por texto independem do microfone. Três testes cobrem transcrições, confirmação e negação de permissão. A introspecção Expo encontrou RECORD_AUDIO e preservou o pacote Android.
+
+## Etapa 6 • Minha evolução
+
+Na tela inicial abra Histórico, recordes e Fit Sphere Body. Deslize as abas e períodos. O histórico guarda uma cópia de cada sessão finalizada em chave separada por conta. Atualizar requer rede. Uma falha conserva o índice anterior. O calendário usa a agenda ativa baixada. Toque em uma barra de exercício e depois em Ver registro para abrir a sessão.
+
+No Body, registre somente os valores medidos. O app pede autorização antes de salvar e sincronizar. A fila confirma o identificador e o tipo de operação. A exclusão antes de qualquer envio cancela a inclusão. Fotos nativas são privadas, sem cópia remota. Desinstalar pode causar perda definitiva. Para uma divergência de treino, em Treinar agora consulte as duas versões e confirme se deseja arquivar os dados locais e usar os do servidor. Não existe mesclagem automática.
+
+Blocos C–F passaram em TypeScript, 43 testes do cliente, Expo e exportações Android e web. Na web foram verificados painel, calendário, recordes, abertura de série pelo gráfico e medida sem peso. O cofre foi exercitado com criptografia no Node. A integração Expo precisa de aparelho.

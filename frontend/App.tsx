@@ -20,6 +20,8 @@ import {connect,notify} from "./src/services/training";
 import { sessions } from "./src/services/api";
 import { ApiError } from "./src/services/session";
 import { NutritionScreen } from "./src/screens/NutritionScreen";
+import { BodyScreen } from "./src/screens/BodyScreen";
+import { ProgressScreen } from "./src/screens/ProgressScreen";
 import { WorkoutsScreen } from "./src/screens/WorkoutsScreen";
 import { DashboardScreen } from "./src/screens/DashboardScreen";
 import { RemindersScreen } from "./src/screens/RemindersScreen";
@@ -66,7 +68,7 @@ type FieldProps = TextInputProps & {
 export default function App() {
   const [mode, setMode] = useState<AuthMode>("login");
   const [session, setSession] = useState<{ token: string; user: AuthUser } | null>(null);
-  const [activeScreen, setActiveScreen] = useState<"dashboard" | "nutrition" | "workouts" | "reminders">("dashboard");
+  const [activeScreen, setActiveScreen] = useState<"dashboard" | "nutrition" | "workouts" | "body" | "progress" | "reminders">("dashboard");
   const [checkingSession, setCheckingSession] = useState(true);
 
   const training=useMemo(()=>session?connect(session.user.id,session.token):null,[session]);
@@ -105,8 +107,8 @@ export default function App() {
   };
 
   const handleLogout = async () => {
-    if(training?.list().some(x=>x.pending.length||!x.run.ended)){
-      const warning="Há treinos em andamento ou sem confirmação. Eles ficarão neste aparelho e só poderão sincronizar quando você voltar à mesma conta.";
+    if(training && (training.list().some(x=>x.pending.length||!x.run.ended)||training.body.read().queue.length)){
+      const warning="Há treinos ou medidas locais em andamento ou sem confirmação. Os dados ficarão neste aparelho e só poderão sincronizar quando você voltar à mesma conta.";
       const leave=Platform.OS==="web"?window.confirm(warning+" Sair mesmo assim?"):await new Promise<boolean>(resolve=>Alert.alert("Sair com treinos locais?",warning,[{text:"Continuar na conta",onPress:()=>resolve(false)},{text:"Sair e preservar",onPress:()=>resolve(true)}]));
       if(!leave)return;
     }
@@ -135,6 +137,8 @@ export default function App() {
   if (session && activeScreen === "nutrition") {
     return <NutritionScreen token={session.token} onBack={() => setActiveScreen("dashboard")} />;
   }
+  if(session && activeScreen==="body") return <BodyScreen key={session.user.id} token={session.token} db={training!} back={()=>setActiveScreen("progress")} />;
+  if(session && activeScreen==="progress") return <ProgressScreen token={session.token} db={training!} back={()=>setActiveScreen("dashboard")} body={()=>setActiveScreen("body")} />;
   if (session && activeScreen === "workouts") {
     return <WorkoutsScreen key={session.user.id} training={training!} token={session.token} onBack={() => setActiveScreen("dashboard")} />;
   }
@@ -146,6 +150,7 @@ export default function App() {
       token={session.token}
       user={session.user}
       onOpenNutrition={() => setActiveScreen("nutrition")}
+      onProgress={()=>setActiveScreen("progress")}
       onOpenWorkouts={() => setActiveScreen("workouts")}
       onOpenReminders={() => setActiveScreen("reminders")}
       onLogout={handleLogout}
