@@ -28,6 +28,7 @@ export type WorkoutExercise = {
 };
 
 export type Workout = {
+  execution?:import("../utils/execution").Run;revision?:number;
   prescription?: {
     planName?: string;
     exercises?: {

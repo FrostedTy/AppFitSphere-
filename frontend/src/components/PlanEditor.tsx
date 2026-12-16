@@ -199,7 +199,7 @@ export function PlanEditor({training,
   training:import("../services/training").TrainingService;
   token: string;
   close: () => void;
-  start: (w: Workout) => void;
+  start: (p:Plan,w:Block) => void;
 }) {
   const [screen, setScreen] = useState<Screen>("library"),
     [list, setList] = useState<Plan[]>([]),
@@ -626,12 +626,7 @@ export function PlanEditor({training,
                               "Iniciar sessão independente de " + v.name + "?",
                               () =>
                                 void task(async () =>
-                                  start(
-                                    await write<Workout>("/" + plan.id + "/sessions", {
-                                      version: plan.version,
-                                      workoutId: v.id,
-                                    }),
-                                  ),
+                                  start(plan,v),
                                 ),
                             )
                           }
@@ -1126,3 +1121,5 @@ export function PlanEditor({training,
     </Modal>
   );
 }
+
+export {Btn,Field,s,reasons,tiers};

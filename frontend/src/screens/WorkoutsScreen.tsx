@@ -23,6 +23,7 @@ import {
   updateWorkoutSet
 } from "../services/workouts";
 import { fields,kinds,type Metric } from "../utils/plans";
+import { Execution,fromPlan } from "../components/Execution";
 import { PlanEditor } from "../components/PlanEditor";
 import { ExerciseCatalog } from "../components/ExerciseCatalog";
 import { addCatalogItems } from "../services/catalog";
@@ -41,6 +42,7 @@ export function WorkoutsScreen({ token, onBack,training }: { training:import("..
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [workoutName, setWorkoutName] = useState("");
   const [workoutSplit, setWorkoutSplit] = useState("");
+  const [execution,showExecution]=useState<string|null>(null);
   const [plans,setPlans]=useState(false);
   const [showExercisePicker, setShowExercisePicker] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, SetDraft>>({});
@@ -52,6 +54,7 @@ export function WorkoutsScreen({ token, onBack,training }: { training:import("..
     setError("");
     try {
       const result = await getWorkouts(token);
+      for(const w of result.items)if(w.execution&&w.revision)training.receive(w.execution,w.revision);
       setWorkouts(result.items);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Não foi possível carregar seus treinos.");
@@ -63,6 +66,7 @@ export function WorkoutsScreen({ token, onBack,training }: { training:import("..
   useEffect(() => { void loadWorkouts(); }, [loadWorkouts]);
 
   const openWorkout = async (workout: Workout) => {
+    if(workout.execution){showExecution(workout.id);return}
     setLoading(true);
     setError("");
     try {
@@ -223,6 +227,7 @@ export function WorkoutsScreen({ token, onBack,training }: { training:import("..
                 <Text style={styles.subtitle}>Organize sua divisão, registre cada série e acompanhe sua evolução de carga.</Text>
               </View>
 
+              <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={()=>showExecution("")}><Text style={styles.primaryButtonText}>{training.list().some(x=>!x.run.ended)?"Retomar treino • execução":"Treinar agora • offline e histórico"}</Text></Pressable>
               <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={()=>setPlans(true)}><Text style={styles.primaryButtonText}>Minhas fichas e planejamento semanal</Text></Pressable>
               <View style={styles.listHeader}>
                 <View><Text style={styles.sectionTitle}>Sessões</Text><Text style={styles.sectionSubtitle}>{workouts.length} {workouts.length === 1 ? "treino" : "treinos"} cadastrados</Text></View>
@@ -256,7 +261,8 @@ export function WorkoutsScreen({ token, onBack,training }: { training:import("..
         </ScrollView>
       </KeyboardAvoidingView>
 
-      {plans && <PlanEditor training={training} key={token} token={token} close={()=>setPlans(false)} start={w=>{setPlans(false);setSelectedWorkout(w);void loadWorkouts()}}/>}
+      {execution!==null&&<Execution training={training} token={token} initial={execution||undefined} online={workouts} close={()=>{showExecution(null);void loadWorkouts()}}/>}
+      {plans && <PlanEditor training={training} key={token} token={token} close={()=>setPlans(false)} start={(plan,w)=>{const current=training.list().find(x=>!x.run.ended);const active=current??training.record(fromPlan(plan,w));setPlans(false);showExecution(active.run.id)}}/>}
       {selectedWorkout && showExercisePicker ? (
         <ExerciseCatalog token={token} onClose={() => setShowExercisePicker(false)} onAdd={handleAddExercises} />
       ) : null}
@@ -267,7 +273,7 @@ export function WorkoutsScreen({ token, onBack,training }: { training:import("..
 function WorkoutListCard({ workout, onPress }: { workout: Workout; onPress: () => void }) {
   const done = Boolean(workout.finishedAt);
   const active = Boolean(workout.startedAt) && !done;
-  const exerciseCount = workout.exercises.length;
+  const exerciseCount = workout.execution?.items.length??workout.exercises.length;
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.workoutCard, pressed && styles.cardPressed]} accessibilityRole="button">
       <View style={styles.workoutCardTop}>

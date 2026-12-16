@@ -51,7 +51,14 @@ export function training(db: KV, owner: string, uuid: () => string) {
     if (old?.run.ended) throw Error("Sessão já encerrada.");
     if (!old && list().some((x) => !x.run.ended)) throw Error("Retome ou finalize o treino aberto.");
     // The head may already have been accepted remotely. Only coalesce unsent successors.
-    const pending = [...(old?.pending.slice(0, 1) ?? []), { run, key: uuid() }];
+    const retained=old?.pending.slice(0,-1)??[];
+    const tail=old?.pending.at(-1);
+    if(tail){
+      // A previously synchronized completed row must be unmarked before deletion.
+      const ids=new Set(run.items.flatMap(item=>item.sets.map(row=>row.id)));
+      if(!retained.length||tail.run.items.some(item=>item.sets.some(row=>!ids.has(row.id))))retained.push(tail);
+    }
+    const pending=[...retained,{run,key:uuid()}];
     return save({ ...old, run, pending, revision: old?.revision ?? 0 });
   }
   function receive(run: Run, revision: number) {

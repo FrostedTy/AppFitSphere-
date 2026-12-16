@@ -182,3 +182,12 @@ test("SQLite backlog: 60 independent sessions, ACKs after reconnect, partial wri
   assert.ok(a.list().every((x) => x.revision === 2 && !x.pending.length));
   db.close();
 });
+
+test("offline unmark is acknowledged before removal after prior sync",async()=>{
+ const a=training(open(),"unmark",randomUUID),r=run();
+ const next=sets=>({...r,items:[{...r.items[0],sets}]});
+ const row={id:"one",done:true,data:{kind:"work",weightKg:10,repetitions:5}};
+ a.record(next([row]));a.record(next([{...row,done:false}]));a.record(next([]));
+ const observed=[];await a.drain(r.id,async({run,base})=>{observed.push(run.items[0].sets[0]?.done);return {id:r.id,revision:base+1}});
+ assert.deepEqual(observed,[true,false,undefined]);db.close();
+});

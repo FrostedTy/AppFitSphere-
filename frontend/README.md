@@ -45,3 +45,5 @@ Arquivos principais: `App.tsx`, `src/screens/DashboardScreen.tsx`, `src/screens/
 Os blocos B e C usam SQLite no aplicativo e localStorage na prévia web. O acesso offline nativo depende de login previamente salvo no SecureStore. Sessões, filas e rascunhos usam o ID da conta. Não limpar os dados do aplicativo antes de confirmar a sincronização. O armazenamento de treino depende do isolamento e da proteção do sistema operacional. A web exige novo login após recarregar.
 
 TypeScript aprovado. Sete testes de execução com SQLite no Node validaram retomada, perda de conexão, fila, proteção contra gravação parcial, substituição, métricas e cronômetros. O adaptador Expo ainda precisa de validação em aparelho.
+
+O bloco D integra Treinar agora, Minhas fichas, biblioteca local e o histórico da própria conta. Toque em Preparar para uso offline enquanto houver conexão. Use Atualizar dados offline após editar uma ficha. As alternativas classificadas e a consulta remota do histórico usam a rede. A ficha de origem fica intacta. TypeScript e oito testes de execução passaram, incluindo desmarcação antes da remoção offline.
