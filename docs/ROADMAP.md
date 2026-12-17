@@ -1,6 +1,6 @@
 # Fit Sphere • Cronograma oficial de 30 etapas
 
-Este plano substitui a sequência anterior de 24 etapas. A autorização atual cobre a Etapa 6. A Etapa 7 e a geração de APK aguardam autorização. Builds intermediários exigem autorização específica e ambiente isolado. A expansão após o lançamento depende de validação técnica e comercial.
+Este plano substitui a sequência anterior de 24 etapas. A Etapa 6 foi aprovada localmente com ressalvas. A [Etapa 6.1](FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md) cobre a preparação local da homologação física e mantém a numeração oficial. A Etapa 7 e a geração de APK aguardam autorização. Builds intermediários exigem autorização específica e ambiente isolado. A expansão após o lançamento depende de validação técnica e comercial.
 
 ## Fase 1 — Treinamento profissional
 

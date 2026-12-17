@@ -1,72 +1,72 @@
-# Fase 1 • Plano de homologação física
+# Fase 1 • Homologação física da Etapa 6.1
 
-**Estado em 16/12/2026 — pendente de autorização para build.** Nenhum APK gerado ou instalado nesta etapa. Usar apenas contas, treinos, medidas e imagens de teste sem identificação pessoal. Não usar fotos reais dos participantes antes da aprovação de privacidade. O roteiro abrange as etapas 1 a 6.
-
-## Pré-requisitos e decisão de build
-
-- Conferidos localmente frontend/app.json, eas.json, package.json, scripts/check-preview.cjs, serviços de API e configuração Expo por introspecção. Projeto gabriel_leal/hipertrofia-app, ID d468d26b-9a15-40d4-8f1f-53556a665cc3, pacote com.gabriel.fitsphereapp, versão declarada 1.0.0, fonte de versão remota. O identificador antigo com.gabriel.hipertrofiaapp precisa ser tratado como aplicativo separado.
-- EAS CLI mínimo 16. O guia do projeto fixa 28.3.1. O perfil development inclui cliente de desenvolvimento. Para validar instalação independente do Metro, usar **preview**, distribuição interna, APK, ambiente preview e credentialsSource remote. O perfil production aponta ao serviço público e produz AAB, fora do roteiro. Referências de [APK](https://docs.expo.dev/build-reference/apk/) e [configuração EAS](https://docs.expo.dev/build/eas-json/).
-- Após autorização, conferir conta, projeto, impressão digital SHA-256 do certificado prévio e versionCode remoto. Preservar a keystore original. Interromper se houver pedido de substituição, divergência de assinatura ou ausência da chave esperada. Nenhuma chave deve entrar no Git, logs ou relatório. Os painéis não foram consultados ou alterados.
-- Reservar aparelho ou perfil de teste sem dados reais. O pacote coincide com o de produção. Instalar por cima poderia expor estado persistente à API errada. Não usar perfil de uso pessoal. Guardar artefato anterior autorizado, hash e assinatura para reversão. O APK expirado não é uma cópia recuperável garantida.
-- Exigir backend de homologação isolado acessível em HTTPS, com banco PostgreSQL de teste próprio, credenciais e segredo JWT exclusivos, migrações revisadas, 356 exercícios importados e log sem conteúdo pessoal. Verificar /health, leitura autenticada e isolamento de contas antes da instalação. Não apontar ao Render ou Neon de produção. O PostgreSQL efêmero dos testes encerra com a suíte e não constitui serviço para o telefone.
-- No ambiente preview, EXPO_PUBLIC_STAGE=preview e EXPO_PUBLIC_API_URL devem identificar exatamente a API autorizada. São valores públicos. DATABASE_URL, DIRECT_URL e JWT_SECRET ficam apenas no backend isolado. Para este ensaio, não ativar envios ao Gemini. Verificar DNS e destino real além da guarda do cliente. O script bloqueia a URL conhecida de produção e URLs sem HTTPS. Nunca configurar serviço ou túnel externo sem autorização.
-- Custo desta etapa em serviços contratados igual a R$ 0. Para futuro build, mirar R$ 0 somente se houver franquia livre no EAS e infraestrutura isolada já disponível. Conferir cotas, tráfego e retenção antes de aceitar a fila. Caso haja cobrança ou falte ambiente de testes, não iniciar o build.
-- Módulos nativos Expo SDK 57 incluem SQLite, SecureStore, Crypto AES, FileSystem, ImagePicker, ImageManipulator, Notifications, expo-speech-recognition e dev-client no perfil de desenvolvimento. A prévia instalada precisa carregar os módulos compilados. Expo Go não substitui o ensaio.
-- Introspecção mostrou CAMERA, RECORD_AUDIO, POST_NOTIFICATIONS, VIBRATE e INTERNET. Revisar também READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE e SYSTEM_ALERT_WINDOW no manifesto final, em especial necessidade e limites por versão Android. Conferir allowBackup=false e exclusões do SecureStore. Verificar seletor do sistema, negação e revogação de câmera, microfone e alertas. Instalar reconhecimento pt-BR local quando disponível, testar também serviço ausente. Validar SQLite WAL em armazenamento privado e reabertura offline.
-
-## Procedimento futuro, somente após autorização
-
-1. Conferir árvore limpa, hash aceito, versão do Node e lockfiles. Repetir npm ci nos dois pacotes, Prisma Validate/Generate com URL de teste, testes, TypeScript, auditoria e exportações. Revisar o conteúdo a enviar ao EAS, excluindo segredos e dados pessoais. O build remoto envia código ao EAS e precisa de autorização própria.
-2. A partir de frontend, conferir identidade e ambiente. Executar os comandos abaixo apenas depois das verificações e da autorização. Ver [variáveis do EAS](https://docs.expo.dev/eas/environment-variables/).
-
-~~~powershell
-npx.cmd eas-cli@28.3.1 whoami
-npx.cmd eas-cli@28.3.1 project:info
-npx.cmd eas-cli@28.3.1 env:exec preview 'node scripts/check-preview.cjs' --non-interactive
-npx.cmd eas-cli@28.3.1 build --platform android --profile preview
-~~~
-
-3. Baixar apenas o artefato desse build autorizado. Registrar build ID, versão, commit, SHA-256 e certificado. Conferir pacote e permissões com ferramentas Android. Em perfil vazio, instalar pelo instalador autorizado ou por USB no aparelho de teste correto.
-
-~~~powershell
-Get-FileHash -Algorithm SHA256 .\fitsphere-preview.apk
-apksigner verify --print-certs .\fitsphere-preview.apk
-adb devices
-adb -s SERIAL_DE_TESTE install .\fitsphere-preview.apk
-~~~
-
-4. Validar primeiro o destino de rede com dados descartáveis. Interromper se tocar produção. Testar atualização com adb install -r somente em perfil de teste com assinatura compatível, versionCode permitido e dados sintéticos recuperáveis.
-5. **Reversão** — interromper o ensaio, preservar pendências e evidências desidentificadas, isolar a API, revogar sessões de teste e bloquear distribuição do artefato. Preferir correção assinada com versionCode superior e compatibilidade de schema. Um downgrade pode ser recusado pelo Android. Para ensaio limpo, desinstalar apenas com autorização e após aceitar a perda de fotos, rascunhos e fila local. Reinstalar uma versão conferida. Restaurar somente um snapshot do banco de testes se necessário. Não reverter produção nem rotacionar chaves.
+**Nenhum ensaio físico executado.** Este roteiro substitui o procedimento antigo com preview. Usar somente o perfil homologation e o pacote com.gabriel.fitsphereapp.beta após as autorizações do [plano operacional](FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md#plano-operacional). Preparar um Android intermediário e um segundo aparelho para conflitos. Usar contas descartáveis, dados sintéticos e imagens de objetos. Não usar fotos de participantes.
 
 ## Checklist executável
 
-Todos os itens abaixo estão **pendentes**. Registrar por tentativa aparelho, Android, build, hash, responsável, data, pré-condições, resultado observado, duração, evidência sem conteúdo sensível e defeito. Testar em pelo menos um aparelho intermediário e usar um segundo para o caso de concorrência.
+Preencher uma cópia por tentativa com data, responsável, aparelho, Android, versão, hash do APK, condições de rede, permissões, duração e ID de defeito. As duas colunas com travessão aguardam resultado observado e referência de evidência desidentificada. A gravidade é prevista e deve ser revista conforme o efeito. Acordar tolerâncias de tempo, memória, bateria e resposta antes dos ensaios. Não salvar tokens, rostos, imagens privadas ou dados pessoais nas evidências.
 
-| Nº | Ação | Resultado esperado para marcar aprovação |
-|---|---|---|
-| 01 | Cadastrar A e B, autenticar e sair | Sessões próprias e saída limpa, sem conteúdo cruzado |
-| 02 | Expirar acesso, reabrir e simular revogação | Renovação válida recupera conta, revogação exige login e preserva pendências |
-| 03 | Conferir catálogo, acentos, filtros de grupo e equipamento, favoritos e privados | Base oficial disponível, busca coerente, preferências isoladas |
-| 04 | Criar ficha, montar semana, duplicar e retomar rascunho | Dias repetem referências, edição da cópia não altera original |
-| 05 | Substituir na ficha e depois de registrar série na sessão | Restrições prevalecem, troca explícita, sem transferir carga ou série |
-| 06 | Iniciar por ficha e tentar toque duplo | Uma sessão local, metas sem execução automática |
-| 07 | Registrar e corrigir séries de trabalho e aquecimento, RIR, RPE, assistência, tempo e distância | Campos compatíveis, pendentes excluídas, correções apenas enquanto aberto |
-| 08 | Pausar sessão por 30 s, ajustar descanso e bloquear tela | Tempo total inclui pausa, ativo a exclui, diferença avaliada com relógio externo |
-| 09 | Alternar permissão, canais silencioso e sonoro e encerrar antes do alarme | Uma notificação quando autorizada, sem duplicata após cancelamento, timer funciona sem permissão |
-| 10 | Preparar offline, ligar modo avião e abrir novamente | Ficha e catálogo baixados acessíveis, notas e séries gravadas |
-| 11 | Forçar fechamento, reiniciar aparelho e alterar hora em perfil de teste | Retomar dados e fila, sinalizar desvio quando detectável, medir erro dos relógios |
-| 12 | Finalizar offline, reconectar e interromper resposta | Uma única sessão remota, confirmação remove pendência e mantém histórico |
-| 13 | Dois aparelhos editam mesma sessão, um encerra primeiro | Segundo recebe conflito, compara e arquiva antes de aceitar servidor, sem alterar encerramento |
-| 14 | Ditar comandos pt-BR com números, decimal, ruído e ambiguidade, online e offline | Mostrar prévia e confirmar, rejeitar ambiguidade, sem gravação permanente |
-| 15 | Negar microfone, cancelar e colocar em segundo plano | Digitação continua disponível, captura encerrada e sem envio externo |
-| 16 | Navegar calendário, pesquisar, filtrar datas e abrir registro | Data local e segunda-feira corretas, descanso neutro e nenhuma duplicação |
-| 17 | Usar 3 séries de trabalho de 10 × 60 kg e um aquecimento de 10 × 20 kg | Volume elegível 1.800 kg, melhor série 600 kg, recorde 60 kg, aquecimento separado |
-| 18 | Tocar barras, consultar histórico completo e período anterior sem base | Origem correta e valores textuais, sem percentual sobre zero nem pontos inventados |
-| 19 | Registrar peso e cintura separadamente, offline, comparar e excluir | Unidades e deltas corretos, nenhum peso ausente convertido em zero, reconexão sem duplicar |
-| 20 | Usar imagens de teste de objetos, câmera, galeria e posição personalizada | Consentimento, comparação offline de duas datas, arquivos cifrados e nenhum upload |
-| 21 | Negar câmera, simular pouco espaço, inspecionar EXIF, cache, backup e apagar foto | Falha segura, original preservado na galeria, cópia e chave removidas, sem miniaturas acessíveis a B |
-| 22 | Sair com fila pendente, entrar em B e voltar a A | Aviso, isolamento de medidas, fotos e arquivos de conflito, fila apenas de A |
-| 23 | Usar TalkBack, texto ampliado, teclado e navegação por retorno | Foco e rótulos compreensíveis, controles alcançáveis, valores sem depender de cor |
-| 24 | Carregar histórico sintético de 1.500 sessões e treino de 500 séries | Medir abertura, toque, memória, quadros e bateria, sem travar, encerrar ou perder dados |
+## P0 — Segurança e integridade antes do uso
 
-Qualquer vazamento, contato com produção, corrupção, duplicação persistente ou perda não confirmada bloqueia aprovação. Registrar atrasos e erros de temporização com números e condições. Definir orçamento de desempenho com o responsável antes do ensaio. Itens sem evidência ficam pendentes. Repetir falhas após correção. O aceite da fase exige os resultados aplicáveis, revisão profissional dos critérios de treino e aprovação do responsável.
+| ID | Procedimento | Esperado | Observado | Evidência | Situação | Gravidade |
+|---|---|---|---|---|---|---|
+| P0-1 | Validar SHA-256, certificado, pacote Beta, permissões e instalar em perfil vazio | Assinatura aprovada, pacote principal intacto e instalação sem Metro | — | — | Pendente | Crítica |
+| P0-2 | Abrir três vezes a frio e após reiniciar | Sem encerramento, nome Beta, ícone e splash legíveis | — | — | Pendente | Crítica |
+| P0-3 | Conferir DNS, TLS, redirecionamentos, marcador de saúde e destinos antes de autenticar | Só API autorizada, nenhuma conexão à produção ou tráfego de credenciais fora dela | — | — | Pendente | Crítica |
+| P0-4 | Em bancada controlada retirar o marcador de homologação | Solicitação bloqueada antes do envio de credenciais | — | — | Pendente | Crítica |
+| P0-5 | Conferir migrações, banco e contagem após reaplicação do catálogo | Somente base isolada, sete migrações, 356 oficiais sem duplicatas | — | — | Pendente | Crítica |
+| P0-6 | Cadastrar A e B com endereços descartáveis distintos | Contas separadas e nenhum dado de outro ambiente | — | — | Pendente | Crítica |
+| P0-7 | Autenticar com senha incorreta e depois correta | Recusa segura seguida de acesso à conta correta | — | — | Pendente | Crítica |
+| P0-8 | Expirar acesso, reabrir, depois revogar renovação e reconectar | Renova quando permitido, exige login ao confirmar revogação, fila preservada | — | — | Pendente | Crítica |
+| P0-9 | Sair com pendências de A, abrir B, encerrar app e voltar a A | Aviso antes da saída, sem rascunho, arquivo, alerta, imagem ou envio cruzado | — | — | Pendente | Crítica |
+| P0-10 | Baixar ficha e catálogo, ligar modo avião e reabrir | Base salva acessível, ausência de dados explícita quando sem cache | — | — | Pendente | Crítica |
+| P0-11 | Iniciar treino por ficha com toque duplo | Uma sessão local e metas separadas dos resultados | — | — | Pendente | Crítica |
+| P0-12 | Registrar offline trabalho, aquecimento, RIR, RPE, tempo, assistência e distância nas modalidades correspondentes | Campos compatíveis, correções apenas na sessão aberta | — | — | Pendente | Crítica |
+| P0-13 | Forçar parada após salvar séries e rascunho, reabrir offline | Recuperação fiel de séries, rascunho e fila | — | — | Pendente | Crítica |
+| P0-14 | Reiniciar celular sem rede com treino em andamento | Mesmo treino recuperável e pendências visíveis | — | — | Pendente | Crítica |
+| P0-15 | Concluir offline, reconectar e interromper a resposta após envio | Repetição idempotente, uma sessão remota e baixa só após confirmação | — | — | Pendente | Crítica |
+| P0-16 | Em dois aparelhos editar a mesma sessão e encerrar em um deles | Conflito visível no outro, comparação e arquivo local antes do aceite, histórico remoto intacto | — | — | Pendente | Crítica |
+| P0-17 | Editar ficha e substituir exercício após treino concluído | Sessão anterior permanece idêntica | — | — | Pendente | Crítica |
+| P0-18 | Fotografar objeto sintético com permissão e salvar após consentimento | Foto acessível offline somente ao dono, nenhum upload | — | — | Pendente | Crítica |
+| P0-19 | Verificar armazenamento privado, cache, cópias do sistema, recentes e logs com instrumentação autorizada | Sem exposição de imagem, chave ou token, arquivo persistente cifrado | — | — | Pendente | Crítica |
+| P0-20 | Interromper gravação e exclusão de foto de objeto em bancada, simular pouco espaço, reabrir cofre | Falha visível, índice e arquivos reconciliados, foto confirmada preservada exceto exclusão solicitada | — | — | Pendente | Crítica |
+| P0-21 | Excluir foto, testar logout e reinstalação só em perfil descartável autorizado | Chave e cópia removidas na exclusão, galeria preservada, reinstalação sem acesso a chaves antigas | — | — | Pendente | Crítica |
+
+## P1 — Fluxos da primeira fase
+
+| ID | Procedimento | Esperado | Observado | Evidência | Situação | Gravidade |
+|---|---|---|---|---|---|---|
+| P1-22 | Conferir catálogo e pesquisar com acentos, grupo e equipamento | 356 oficiais e filtros coerentes | — | — | Pendente | Alta |
+| P1-23 | Favoritar, rejeitar e atualizar equipamentos em A | Preferências persistem sem afetar B | — | — | Pendente | Alta |
+| P1-24 | Criar exercício personalizado e tentar localizá-lo em B | Somente A visualiza e adiciona | — | — | Pendente | Alta |
+| P1-25 | Criar ficha, reordenar exercícios e recuperar rascunho | Ordem, metas e notas persistem | — | — | Pendente | Alta |
+| P1-26 | Repetir treino em dois dias, definir descanso e mudar semana | Mesma referência, dias corretos e descanso neutro | — | — | Pendente | Alta |
+| P1-27 | Duplicar ficha e editar a cópia | Original intacta | — | — | Pendente | Alta |
+| P1-28 | Substituir na ficha e na sessão após primeira série | Confirmação, restrições respeitadas e nenhuma carga transferida automaticamente | — | — | Pendente | Alta |
+| P1-29 | Pausar 30 s, retomar e ajustar descanso com relógio externo | Total inclui pausa, tempo ativo a exclui, registrar desvio em segundos | — | — | Pendente | Alta |
+| P1-30 | Bloquear tela, colocar em segundo plano, ativar economia e repetir após reinício | Tempo reconstituído ao voltar, medir atrasos ou supressão de avisos | — | — | Pendente | Alta |
+| P1-31 | Alternar canal sonoro e silencioso, alterar prazo e cancelar antes do fim | Um alerta autorizado para o prazo atual, nenhum após cancelar | — | — | Pendente | Alta |
+| P1-32 | Negar e revogar notificações | Aviso de indisponibilidade sem bloquear cronômetro | — | — | Pendente | Alta |
+| P1-33 | Ditar em pt-BR números e decimal em silêncio, com ruído e em modo avião | Transcrição revisável, nenhuma gravação de série sem confirmação | — | — | Pendente | Alta |
+| P1-34 | Cancelar fala, trocar de app e aguardar limite de 15 s | Captura interrompida, nenhuma alteração automática | — | — | Pendente | Alta |
+| P1-35 | Negar microfone e repetir sem modelo local pt-BR | Erro compreensível e digitação manual disponível | — | — | Pendente | Alta |
+| P1-36 | Filtrar histórico por data e exercício, calendário em virada de mês e fuso | Semana na segunda, datas locais, descanso neutro e sem duplicatas | — | — | Pendente | Alta |
+| P1-37 | Concluir três séries de 10 × 60 kg e aquecimento de 10 × 20 kg em exercício novo | Volume elegível 1.800 kg, melhor série 600 kg, recorde 60 kg | — | — | Pendente | Alta |
+| P1-38 | Tocar barras, mudar período e comparar sem base anterior | Data e valor em texto, sem pontos inventados ou percentual sobre zero | — | — | Pendente | Alta |
+| P1-39 | Registrar peso e cintura em datas distintas offline, comparar, sincronizar e excluir | Unidades corretas, ausência preservada, sem duplicação | — | — | Pendente | Alta |
+| P1-40 | Negar câmera, selecionar duas imagens de objetos da galeria e comparar posições offline | Negação segura, comparação local e originais intactos | — | — | Pendente | Alta |
+| P1-41 | Navegar com TalkBack, texto ampliado, teclado e botão voltar | Foco previsível, opções e gráficos anunciados, controles alcançáveis sem depender da cor | — | — | Pendente | Alta |
+
+## P2 — Desempenho e acabamento
+
+| ID | Procedimento | Esperado | Observado | Evidência | Situação | Gravidade |
+|---|---|---|---|---|---|---|
+| P2-42 | Carregar base sintética com 1.500 sessões e treino de 500 séries | Medir abertura, toque, memória e quadros dentro do orçamento acordado, sem travamento | — | — | Pendente | Média |
+| P2-43 | Executar treino prolongado com várias alternâncias de rede e tela | Medir bateria e latência, nenhuma falha recorrente ou perda | — | — | Pendente | Média |
+| P2-44 | Examinar máscaras de ícone distintas, splash, contraste e rotação permitida | Sem recorte relevante, texto legível e identidade Beta reconhecível | — | — | Pendente | Média |
+
+## Decisão e reversão
+
+Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
+
+Exigir P0 aprovado antes de uso durante treinos. Para homologar a fase, exigir evidência por cenário aplicável, repetir falhas corrigidas, justificar indisponibilidades por modelo e obter revisão profissional e aceite do responsável. Manter pendente qualquer item sem evidência.

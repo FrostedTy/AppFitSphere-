@@ -4,6 +4,8 @@ Starter kit do aplicativo mobile de saúde, academia e alimentação, com fronte
 
 Consulte o [cronograma oficial](docs/ROADMAP.md), a [execução de treinos](docs/FIT_SPHERE_STAGE_5_REPORT.md), o [histórico e Fit Sphere Body](docs/FIT_SPHERE_STAGE_6_REPORT.md) e a [matriz de aceite](docs/FIT_SPHERE_ACCEPTANCE.md).
 
+Para homologação Android da Fase 1, siga o [plano da Etapa 6.1](docs/FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md) e o [checklist físico](docs/FIT_SPHERE_PHASE_1_DEVICE.md). O perfil dedicado é homologation. O uso do preview legado fica fora desse procedimento.
+
 ## Arquitetura de pastas
 
 ```text
