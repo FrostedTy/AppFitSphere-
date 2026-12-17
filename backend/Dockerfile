@@ -1,5 +1,8 @@
 # Build determinístico do cliente Prisma e poda de dependências de desenvolvimento.
-FROM node:22-bookworm-slim AS build
+FROM node:22-bookworm-slim AS base
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates
+
+FROM base AS build
 
 WORKDIR /app
 ENV PRISMA_CLI_QUERY_ENGINE_TYPE=binary
@@ -14,7 +17,7 @@ COPY src ./src
 RUN npm prune --omit=dev && npm cache clean --force
 
 # Migrações executadas separadamente sob autorização.
-FROM node:22-bookworm-slim AS runtime
+FROM base AS runtime
 ENV NODE_ENV=production \
     PORT=10000 \
     PRISMA_CLI_QUERY_ENGINE_TYPE=binary

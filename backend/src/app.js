@@ -54,6 +54,7 @@ app.get("/health", (_req, res) => {
   res.status(200).json({
     status: "ok",
     service: "hypertrophy-app-backend",
+    ...(env.FIT_SPHERE_ENV === "homologation" ? { environment: "homologation" } : {}),
     timestamp: new Date().toISOString(),
   });
 });

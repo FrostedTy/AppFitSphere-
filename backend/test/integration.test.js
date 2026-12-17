@@ -1025,3 +1025,40 @@ test("completed workout dates stay constrained alongside status", async () => {
   const result = await get(a, "/workouts?status=completed&from=2090-01-01T00:00:00Z&to=2090-01-02T00:00:00Z");
   assert.equal(result.page.total, 0);
 });
+
+import { checkHomologation } from "../src/config/homologation.js";
+test("homologation requires dedicated direct and pooled connections and no external AI", () => {
+  const host = "ep-synthetic-test.region.aws.neon.tech";
+  const url = new URL("postgresql://" + host + "/fitsphere_homologation?sslmode=require");
+  url.username = "fitsphere_beta";
+  url.password = randomUUID();
+  const env = {
+    NODE_ENV: "production",
+    FIT_SPHERE_ENV: "homologation",
+    HOMOLOGATION_DB_HOST: host,
+    DIRECT_URL: url.href,
+    DATABASE_URL: url.href.replace(host, host.replace(".", "-pooler.")),
+  };
+  checkHomologation(env);
+  for (const change of [
+    { DATABASE_URL: env.DIRECT_URL },
+    { DIRECT_URL: env.DATABASE_URL },
+    { DIRECT_URL: "invalid" },
+    { NODE_ENV: "test" },
+    { FIT_SPHERE_ENV: "production" },
+    { CORS_ORIGIN: "*" },
+    { GEMINI_API_KEY: randomUUID() },
+    { NUTRITION_AI_MODE: "mock" },
+    ...["require", "fitsphere_homologation", "fitsphere_beta", host].map((x) => ({
+      DIRECT_URL: url.href.replace(x, "other"),
+    })),
+    { DATABASE_URL: env.DATABASE_URL + "&sslmode=disable" },
+  ]) {
+    assert.throws(() => checkHomologation({ ...env, ...change }), /Homologação bloqueada/);
+  }
+});
+test("ordinary service does not claim homologation", async () => {
+  const response = await fetch(new URL("/health", base));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).environment, undefined);
+});
