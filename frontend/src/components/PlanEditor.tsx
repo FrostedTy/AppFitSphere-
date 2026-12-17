@@ -53,8 +53,8 @@ const s = StyleSheet.create({
     gap: 12,
   },
   button: {
-    minHeight: 46,
-    minWidth: 46,
+    minHeight: 48,
+    minWidth: 48,
     paddingHorizontal: 13,
     paddingVertical: 10,
     justifyContent: "center",

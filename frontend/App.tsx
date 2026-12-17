@@ -84,7 +84,10 @@ export default function App() {
     async function restoreSession() {
       try {
         const token = await sessions.restore();
-        if (!token) return;
+        if (!token) {
+          if (active) void notify().catch(() => {});
+          return;
+        }
         const cached=sessions.cachedUser();
         if(cached && active){setSession({token,user:cached});return}
         const { user } = await getCurrentUser(token);

@@ -201,3 +201,9 @@ export const formatTime = (ms: number) =>
   [Math.floor(ms / 3600000), Math.floor(ms / 60000) % 60, Math.floor(ms / 1000) % 60]
     .map((v) => String(v).padStart(2, "0"))
     .join(":");
+
+
+export function restDeadline(run: Run | undefined, alerts: boolean, now = Date.now()) {
+  if (!alerts || !run || run.ended !== null || run.rest?.paused !== null) return undefined;
+  return run.rest.end > now ? run.rest.end : undefined;
+}

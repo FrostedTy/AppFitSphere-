@@ -35,6 +35,19 @@
         "buildType": "app-bundle",
         "credentialsSource": "remote"
       }
+    },
+    "homologation": {
+      "distribution": "internal",
+      "environment": "preview",
+      "developmentClient": false,
+      "autoIncrement": false,
+      "env": {
+        "EXPO_PUBLIC_STAGE": "homologation"
+      },
+      "android": {
+        "buildType": "apk",
+        "credentialsSource": "remote"
+      }
     }
   }
 }

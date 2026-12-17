@@ -1,3 +1,5 @@
+import { isDedicatedOrigin, isTestService } from "./target.cjs";
+import { approvedOrigin } from "../../homologation.json";
 import { Platform } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { createSessionStore, ApiError } from "./session";
@@ -5,8 +7,15 @@ import { readTokens, writeTokens } from "./token-storage";
 import type { AuthResponse } from "../types/auth";
 
 const local = Platform.OS === "android" ? "http://10.0.2.2:3333" : "http://localhost:3333";
+const homologation = process.env.EXPO_PUBLIC_STAGE === "homologation";
 const configured = process.env.EXPO_PUBLIC_API_URL?.trim();
-export const API_BASE_URL = (configured || (__DEV__ ? local : "")).replace(/\/+$/, "");
+export const API_BASE_URL = (
+  homologation
+    ? isDedicatedOrigin(configured, approvedOrigin)
+      ? configured!
+      : ""
+    : configured || (__DEV__ ? local : "")
+).replace(/\/+$/, "");
 
 type ApiOptions = {
   method?: "GET" | "PUT" | "POST" | "PATCH" | "DELETE";
@@ -24,15 +33,32 @@ async function send<T>(path: string, options: ApiOptions, access?: string): Prom
     new URL(API_BASE_URL).hostname.toLowerCase().replace(/\.$/, "") === "api-fitsphere.onrender.com"
   )
     throw new ApiError(0, "CONFIG", "Preview exige uma API isolada.");
+  if (homologation && options.body instanceof FormData)
+    throw new ApiError(0, "CONFIG", "Envio de arquivos desativado na homologação.");
   const headers: Record<string, string> = { Accept: "application/json" };
   if (access) headers.Authorization = "Bearer " + access;
   if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
   const body = options.body instanceof FormData ? options.body : JSON.stringify(options.body);
   if (typeof body === "string") headers["Content-Type"] = "application/json";
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 60000);
+  const timer = setTimeout(() => controller.abort(), homologation ? 120000 : 60000);
   try {
+    if (homologation) {
+      const health = await fetch(API_BASE_URL + "/health", {
+        signal: controller.signal,
+        redirect: "error",
+        cache: "no-store",
+      });
+      if (
+        !health.ok ||
+        health.redirected ||
+        (health.url && health.url !== API_BASE_URL + "/health") ||
+        !isTestService(await health.json())
+      )
+        throw new ApiError(0, "CONFIG", "Servidor de homologação não confirmado.");
+    }
     const response = await fetch(API_BASE_URL + path, {
+      ...(homologation ? { redirect: "error" as const } : {}),
       method: options.method ?? "GET",
       body,
       headers,

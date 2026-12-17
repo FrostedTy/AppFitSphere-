@@ -6,7 +6,7 @@ import { storage } from "./local";
 import { pages } from "./history";
 import { bodyStore } from "../utils/body";
 import { training } from "../utils/local";
-import type { Run, Cache } from "../utils/execution";
+import { restDeadline, type Run, type Cache } from "../utils/execution";
 import type { Plan } from "../utils/plans";
 import { loadCatalog } from "./catalog";
 
@@ -20,6 +20,15 @@ export function connect(owner: string, token: string) {
     again = 0,
     message = "",
     closed = false;
+  function restoreAlert() {
+    if (closed || Platform.OS === "web") return;
+    const settings = store.read<typeof defaultSettings>("settings") ?? defaultSettings;
+    const current = settings.alerts ? store.list().find((x) => !x.run.ended)?.run : undefined;
+    void notify(restDeadline(current, settings.alerts), settings.sound).catch(() => {
+      message = "Confira os alertas do dispositivo.";
+      publish();
+    });
+  }
   const flush = async (force = false) => {
     if (closed || running || (!force && Date.now() < again)) return running;
     running = (async () => {
@@ -111,6 +120,7 @@ export function connect(owner: string, token: string) {
     owner,
     resolve: (...args: Parameters<typeof store.resolve>) => {
       store.resolve(...args);
+      restoreAlert();
       publish();
     },
     record,
@@ -125,6 +135,7 @@ export function connect(owner: string, token: string) {
     },
     watch() {
       closed = false;
+      restoreAlert();
       void flush();
       const tick = setInterval(() => void flush(), 20000);
       const sub = AppState.addEventListener("change", (s) => {

@@ -86,7 +86,9 @@ export function Voice({ confirm }: { confirm: (command: Command) => void }) {
   if (!visible) return <Btn t="Comando por voz" go={() => open(true)} />;
   return (
     <View style={s.card}>
-      <Text style={s.tag}>COMANDO EM PORTUGUÊS</Text>
+      <Text accessibilityLiveRegion="polite" style={s.tag}>
+        {live ? "OUVINDO EM PORTUGUÊS" : "COMANDO EM PORTUGUÊS"}
+      </Text>
       <Text style={s.muted}>
         Somente reconhecimento no aparelho. Uma frase por vez, sem guardar áudio. Exemplo “Doze repetições com
         sessenta quilos”.

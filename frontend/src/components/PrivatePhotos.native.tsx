@@ -24,7 +24,11 @@ function privateStore(db: TrainingService) {
   return vault(db, db.owner, {
     async put(id, data) {
       const key = await AESEncryptionKey.generate(AESKeySize.AES256);
-      const encrypted = await aesEncryptAsync(data, key, aad(id));
+      const encrypted = await aesEncryptAsync(data, key, {
+        ...aad(id),
+        nonce: { length: 12 },
+        tagLength: 16,
+      });
       await Secure.setItemAsync(id, await key.encoded("base64"), options);
       const f = file(id);
       f.create();
@@ -88,6 +92,7 @@ export function PrivatePhotos({ db }: { db: TrainingService }) {
     [deleting, ask] = useState<string>();
   const active = useRef(true);
   useEffect(() => {
+    active.current = true;
     const sub = AppState.addEventListener("change", (v) => {
       active.current = v === "active";
       if (!active.current) {
@@ -113,6 +118,7 @@ export function PrivatePhotos({ db }: { db: TrainingService }) {
     }
   }
   async function list() {
+    await storage.recover();
     const all = [];
     for (const id of storage.ids()) {
       try {

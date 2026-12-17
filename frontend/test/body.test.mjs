@@ -200,3 +200,37 @@ test("deleting an unsent measurement does not publish it later", (t) => {
   assert.equal(store.read().queue.length, 0);
   assert.equal(store.read().rows.length, 0);
 });
+
+test("photo recovery preserves committed saves and retries interrupted deletion on SQLite restart", async (t) => {
+  const { open } = fixture(t),
+    committed = randomUUID(),
+    orphan = randomUUID(),
+    deleted = randomUUID();
+  const db = open();
+  db.write("photos6", [committed, deleted]);
+  db.write("photos6-pending", { [committed]: "save", [orphan]: "save", [deleted]: "remove" });
+  const erased = [];
+  const io = {
+    erase: async (name) => {
+      erased.push(name);
+    },
+  };
+  await vault(open(), owner, {
+    erase: async () => {
+      throw Error("storage");
+    },
+  })
+    .recover()
+    .then(
+      () => assert.fail(),
+      (e) => assert.match(e.message, /storage/),
+    );
+  const v = vault(open(), owner, io);
+  await v.recover();
+  assert.deepEqual(v.ids(), [committed]);
+  await vault(open(), owner, io).recover();
+  assert.deepEqual(
+    erased,
+    [orphan, deleted].map((id) => "body-" + owner + "-" + id),
+  );
+});

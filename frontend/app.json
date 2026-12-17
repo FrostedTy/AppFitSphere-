@@ -4,7 +4,7 @@
     "slug": "hipertrofia-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/fitsphere-icon.png",
     "userInterfaceStyle": "dark",
     "scheme": "fitsphere",
     "ios": {
@@ -18,9 +18,8 @@
         "android.permission.POST_NOTIFICATIONS"
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#0B100E",
-        "foregroundImage": "./assets/icon.png",
-        "backgroundImage": "./assets/icon.png"
+        "foregroundImage": "./assets/fitsphere-icon.png",
+        "backgroundColor": "#0B100E"
       },
       "allowBackup": false
     },
@@ -44,6 +43,15 @@
         {
           "microphonePermission": "Permita ditar uma série de treino.",
           "speechRecognitionPermission": "Permita reconhecer comandos de treino no aparelho."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B100E",
+          "image": "./assets/fitsphere-icon.png",
+          "imageWidth": 150,
+          "resizeMode": "contain"
         }
       ]
     ],

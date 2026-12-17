@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, Pressable } from "react-native";
+import { View, Text, Pressable, ScrollView } from "react-native";
 import { Btn, s } from "./PlanEditor";
 import { colors as c } from "../theme";
 export const fmt = (x: number) => x.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
@@ -24,7 +24,7 @@ export function Chart({
   return (
     <View style={s.card}>
       <Text style={s.tag}>{title}</Text>
-      <View style={{ flexDirection: "row", gap: 4 }}>
+      <ScrollView horizontal contentContainerStyle={{ flexGrow: 1, gap: 4 }}>
         {data.map((p, i) => (
           <Pressable
             key={i}
@@ -32,7 +32,14 @@ export function Chart({
             accessibilityLabel={p.date + " · " + fmt(p.value) + " " + title}
             accessibilityState={{ selected: k === i + start }}
             onPress={() => select(i + start)}
-            style={{ flex: 1, justifyContent: "flex-end", alignItems: "center", gap: 6, minHeight: 124 }}
+            style={{
+              flex: 1,
+              justifyContent: "flex-end",
+              alignItems: "center",
+              gap: 6,
+              minWidth: 48,
+              minHeight: 124,
+            }}
           >
             <View
               style={{
@@ -51,10 +58,13 @@ export function Chart({
                 }}
               />
             </View>
-            <Text style={[s.muted, { fontSize: 11 }]}>{p.date.slice(0, 5)}</Text>
+            <Text style={[s.muted, { fontSize: 11 }]}>
+              {k === i + start ? "✓ " : ""}
+              {p.date.slice(0, 5)}
+            </Text>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
       {points[k] && (
         <Text accessibilityLiveRegion="polite" style={s.text}>
           {points[k].date} · {fmt(points[k].value)} · {title}

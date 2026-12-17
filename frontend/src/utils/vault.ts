@@ -15,19 +15,47 @@ export function vault(store: Pick<Training, "read" | "write">, owner: string, io
     if (!ids().includes(id)) throw Error("Foto indisponível.");
     return key(id);
   };
+  type Pending = Record<string, "save" | "remove">;
+  const pending = () => store.read<Pending>("photos6-pending") ?? {};
+  const mark = (id: string, op?: Pending[string]) => {
+    const next = pending();
+    if (op) next[id] = op;
+    else delete next[id];
+    store.write("photos6-pending", next);
+  };
+  const settle = async (id: string, op: Pending[string]) => {
+    if (op === "remove" || !ids().includes(id)) await io.erase(key(id));
+    if (op === "remove")
+      store.write(
+        "photos6",
+        ids().filter((x) => x !== id),
+      );
+    mark(id);
+  };
   return {
     ids,
+    async recover() {
+      for (const [id, op] of Object.entries(pending())) await settle(id, op);
+    },
     async save(p: Photo) {
       const name = key(p.id);
-      if (ids().includes(p.id) || !p.position.trim() || !p.image || p.image.length > 6000000)
+      if (
+        pending()[p.id] ||
+        ids().includes(p.id) ||
+        !p.position.trim() ||
+        !p.image ||
+        p.image.length > 6000000
+      )
         throw Error("Revise a foto e a posição.");
+      mark(p.id, "save");
       try {
         await io.put(name, new TextEncoder().encode(JSON.stringify(p)));
         store.write("photos6", [p.id, ...ids()]);
       } catch (e) {
-        await io.erase(name);
+        await settle(p.id, "save");
         throw e;
       }
+      mark(p.id);
     },
     async read(id: string): Promise<Photo> {
       const p = JSON.parse(new TextDecoder().decode(await io.get(check(id))));
@@ -35,11 +63,9 @@ export function vault(store: Pick<Training, "read" | "write">, owner: string, io
       return p;
     },
     async remove(id: string) {
-      await io.erase(check(id));
-      store.write(
-        "photos6",
-        ids().filter((x) => x !== id),
-      );
+      check(id);
+      mark(id, "remove");
+      await settle(id, "remove");
     },
   };
 }

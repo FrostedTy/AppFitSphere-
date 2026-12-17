@@ -145,6 +145,7 @@ function Agenda({ rows, plan, open }: { rows: Session[]; plan?: Plan; open: (s: 
             return (
               <Pressable
                 accessibilityRole="button"
+                accessibilityState={{ selected: x.key === anchor }}
                 accessibilityLabel={[
                   short(x.key),
                   x.done + " realizados",
