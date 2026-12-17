@@ -1,6 +1,6 @@
 # Fit Sphere Beta • Etapa 6.2
 
-**Situação em 17/12/2026. GitHub e Neon validados. O provisionamento do Render aguarda a verificação da franquia compartilhada. Recomendação de bloqueio do build.**
+**Etapa 6.2 concluída em 17/12/2026. Infraestrutura remota aprovada para homologação. O primeiro APK depende de aprovação específica para configurar a assinatura Android da Beta e iniciar o build.**
 
 ## GitHub e regressão
 
@@ -35,25 +35,34 @@ O catálogo foi carregado a partir do repositório. A operação preservou o ban
 
 A CLI oficial 2.44.0 para Windows teve o SHA-256 conferido e autenticou o workspace. A consulta identificou api-fitsphere como serviço Free em Oregon, com branch main e auto-deploy commit. A CLI usada não forneceu o saldo mensal compartilhado. O Render publica franquia de 750 horas por workspace e suspensão dos serviços Free ao esgotá-la. Também contabiliza banda e minutos de build. [Render Free](https://render.com/docs/free).
 
-**Ponto de retomada.** Em Billing → Monthly Included Usage do workspace, obter uso e limite de Free Instance Hours, Outbound Bandwidth e Build Pipeline Minutes. Basta informar os números. Conferir margem para a produção até o fim do ciclo e para as horas e o build da Beta. Se insuficiente, aguardar a renovação ou usar a bancada local isolada. [Painel do Render](https://dashboard.render.com/).
+O responsável apresentou o consumo mensal do workspace antes da criação. Havia 0,75 de 750 horas de instância usadas, 0 MB de 5 GB de banda, zero de 500 minutos de pipeline e 1 de 25 serviços. A margem permitiu criar a segunda instância Free. Essa leitura precede os testes e o build Docker.
 
-Com a margem confirmada, criar api-fitsphere-beta no plano Free, região Ohio, repositório oficial, develop, raiz backend, Docker e health check /health. Selecionar Auto-Deploy Off desde a criação. Usar somente URLs do projeto Beta, JWT_SECRET próprio, NODE_ENV=production, FIT_SPHERE_ENV=homologation e host direto aprovado. Manter CORS restrito ao cliente nativo, rate limiting existente e logs sem corpos, tokens ou URLs de conexão. O treinamento funciona independentemente do Gemini. As migrações e o catálogo já foram aplicados.
+A API Beta está em https://api-fitsphere-beta.onrender.com. O Render confirmou plano Free em Ohio, branch develop e auto-deploy desligado. O primeiro deploy Docker atingiu o estado live. A configuração usa raiz backend, health check /health, JWT exclusivo e credenciais do Neon Beta entregues como arquivo secreto ao contêiner. As configurações de rate limiting e CORS avaliadas na Etapa 6.1 permaneceram ativas. O estágio de homologação proíbe chave Gemini. A origem HTTPS está fixada em frontend/homologation.json e registrada no ambiente preview do projeto EAS.
 
-**URL pública da API Beta e latência remota:** pendentes da criação. O valor de approvedOrigin permanece null para impedir build com destino presumido. Fixar a origem pública real em frontend/homologation.json após verificar o serviço e o marcador de ambiente. Configurar EXPO_PUBLIC_API_URL no ambiente preview do EAS e conferir o escopo antes de salvar.
+### Validação HTTP remota
 
-Em seguida, executar da raiz do repositório com Node compatível e a origem Beta aprovada no ambiente:
+O ensaio com duas contas sintéticas terminou com código zero. O script verificou as respostas, a propriedade dos registros, a repetição idempotente da abertura da sessão e volume de 240 kg no histórico. Os registros sintéticos permanecem exclusivamente na Beta. As latências abaixo são amostras de uma execução, medidas pelo cliente.
+
+| Operação | Resultado observado |
+|---|---|
+| Saúde, cadastro, login e renovação | Saúde 200 em 257 ms. Cadastros 201 em 4.276 e 3.405 ms. Login 200 em 2.995 ms. Renovação 200 em 293 ms |
+| Catálogo e pesquisa | 356 exercícios para a conta nova, consulta 200 em 208 ms e pesquisa 200 em 180 ms |
+| Ficha e semana | Criação 201 em 268 ms, ativação 200 em 197 ms, dias conferidos em 164 ms. Outra conta recebeu 404 |
+| Execução e histórico | Início 221 ms, repetição 164 ms, série 191 ms e conclusão 234 ms. Histórico retornou uma única sessão em 166 ms. O histórico da segunda conta ficou vazio |
+| Medidas e autenticação | Entrada inválida 400, registro e leitura 200, medidas isoladas por conta. Logout 204 e tentativa de renovação revogada 401 |
+| Retomada | Após 17 minutos sem tráfego do ensaio, /health respondeu em 16.464 ms. A leitura imediatamente seguinte levou 196 ms. Ambas confirmaram homologation. O experimento mede o atraso observado e não identifica sozinho o estado interno do provedor |
+
+Para repetir o ensaio com novas contas sintéticas, definir EXPO_PUBLIC_API_URL com a origem Beta e executar na raiz do repositório:
 
 ~~~powershell
 node --experimental-strip-types backend/scripts/beta-smoke.mjs --synthetic-beta
 ~~~
 
-O script exige a origem fixada e o marcador de saúde e registra status e latência por operação. Cria duas contas descartáveis. Verifica cadastro, login, renovação, catálogo, pesquisa, ficha, semana, isolamento, sessão, idempotência, série, conclusão, histórico, volume calculado de 240 kg, medidas, entrada inválida, logout e revogação. O teste da mesma rotina passou em loopback. A execução HTTP remota e as medições após suspensão natural e com serviço aquecido seguem pendentes. Usar uma única execução para as escritas e requisições de saúde separadas para medir o despertar após o período de inatividade.
-
 ## Expo, assinatura e decisão
 
-O EAS confirmou a conta proprietária gabriel_leal e o projeto hipertrofia-app. O último preview consultado terminou com distribuição interna, versão 1.0.0 e versionCode 1. A consulta do pacote principal também retornou 1. O versionCode da variante Beta ainda precisa ser consultado após configurar a origem. O perfil homologation usa distribuição interna e formato APK. O identificador Beta é com.gabriel.fitsphereapp.beta e o principal é com.gabriel.fitsphereapp. A introspecção registrada na Etapa 6.1 confirmou câmera, microfone, notificações e backup desativado. SQLite, SecureStore e reconhecimento local de voz integram o projeto.
+O EAS confirmou a conta proprietária gabriel_leal e o projeto hipertrofia-app. O último preview consultado terminou com distribuição interna, versão 1.0.0 e versionCode 1. A consulta do pacote principal também retornou 1. A consulta específica do perfil homologation informou que ainda não existe versão remota configurada para a Beta. Confirmar o primeiro versionCode durante o build autorizado. O perfil homologation usa distribuição interna e formato APK. O identificador Beta é com.gabriel.fitsphereapp.beta e o principal é com.gabriel.fitsphereapp. A introspecção registrada na Etapa 6.1 confirmou câmera, microfone, notificações e backup desativado. SQLite, SecureStore e reconhecimento local de voz integram o projeto.
 
-O EAS exibiu zero credenciais configuradas para o identificador principal na consulta do perfil preview. O registro histórico do build, sozinho, não identifica sua chave. A recomendação é manter o material anterior do principal e usar uma credencial dedicada à Beta, preservando o certificado nas atualizações futuras. Verificar primeiro o inventário do pacote Beta. Se necessário criar chave, requer autorização específica. Nenhuma chave foi criada ou substituída. [Assinatura com EAS](https://docs.expo.dev/app-signing/app-credentials/).
+O EAS exibiu zero credenciais configuradas para o identificador principal na consulta do perfil preview. O registro histórico do build, sozinho, não identifica sua chave. A recomendação é manter o material anterior do principal e usar uma credencial dedicada à Beta, preservando o certificado nas atualizações futuras. A consulta oficial do perfil homologation mostrou “No credentials set up yet” para com.gabriel.fitsphereapp.beta. Solicitar autorização específica para configurar a chave da Beta e manter o mesmo certificado nas atualizações. Nenhuma chave foi criada ou substituída. [Assinatura com EAS](https://docs.expo.dev/app-signing/app-credentials/).
 
 No ciclo consultado, EAS Free apresentou 0 de 15 builds Android consumidos. Conferir novamente antes da geração. O custo contratado nesta etapa foi R$ 0. O prazo de fila e as cotas futuras dependem dos provedores. [Planos Expo](https://expo.dev/pricing).
 
@@ -63,4 +72,6 @@ Comando reservado para autorização posterior, na pasta frontend:
 npx.cmd eas-cli@28.3.1 build --platform android --profile homologation --non-interactive
 ~~~
 
-**Aceite.** A liberação depende do serviço Beta Free, validação HTTP remota, URL fixada e assinatura confirmada. Os 44 cenários físicos permanecem pendentes. Nenhum APK foi gerado. Progresso histórico de 30/45 capacidades (66,7%) e 19/150 pontos preliminares (12,7%). O ponto de código homologado no GitHub é 2c56d89, 37 commits à frente da main. O commit documental deste relatório sucede esse ponto na develop. A produção foi preservada e a Etapa 7 permanece fora do escopo.
+**Aceite.** Infraestrutura e fluxos HTTP aprovados para o primeiro ensaio Android. A geração permanece condicionada à autorização de assinatura e build. EAS ainda precisa atribuir ou confirmar o primeiro versionCode da Beta. A aplicação passou novamente pelo TypeScript, pelos 48 testes de frontend e pelas exportações Android e web com a origem real. Os 44 cenários físicos aguardam um APK assinado. Progresso histórico de 30/45 capacidades e 19/150 pontos preliminares.
+
+**Git e preservação.** O backend validado corresponde ao código publicado em 2c56d89, seguido do relatório intermediário em ba8677c. O fechamento atualiza a origem Beta, exclui anexos locais do versionamento e registra os resultados nesta develop. A operação externa criou apenas o serviço e o banco de homologação. A main de produção foi preservada. Acompanhar o consumo compartilhado durante a homologação.
