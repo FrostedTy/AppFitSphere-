@@ -49,7 +49,7 @@ export function validateReminderSettings(value: unknown): value is ReminderSetti
 }
 
 export const mealNotificationContent: Record<MealReminderId, { title: string; body: string }> = {
-  breakfast: { title: "Hora de cuidar da alimentação", body: "Registre seu café da manhã no Hipertrofia." },
+  breakfast: { title: "Hora de cuidar da alimentação", body: "Registre seu café da manhã no Fit Sphere." },
   lunch: { title: "Lembrete de refeição", body: "Registre seu almoço e acompanhe seus macros." },
-  dinner: { title: "Feche o dia com equilíbrio", body: "Registre seu jantar no Hipertrofia." }
+  dinner: { title: "Feche o dia com equilíbrio", body: "Registre seu jantar no Fit Sphere." }
 };

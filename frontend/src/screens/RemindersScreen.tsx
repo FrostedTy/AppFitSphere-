@@ -5,7 +5,6 @@ import {
   Linking,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -22,11 +21,7 @@ import {
 import { defaultReminderSettings, validateReminderSettings } from "../utils/reminder-settings";
 import type { MealReminderId, ReminderPermissionState, ReminderSettings, TimeOfDay } from "../types/reminders";
 
-const C = {
-  background: "#0B100E", surface: "#131A16", raised: "#19221D", border: "#29352E",
-  text: "#F4F7F4", muted: "#9BA99F", green: "#B8F36A", greenDark: "#28351E",
-  blue: "#83C9FF", red: "#FF8C83"
-};
+import {colors as C} from "../theme";
 
 const mealMeta: Array<{ id: MealReminderId; title: string; subtitle: string }> = [
   { id: "breakfast", title: "Café da manhã", subtitle: "Lembrete diário para registrar a primeira refeição" },
@@ -132,7 +127,7 @@ export function RemindersScreen({ userId,onBack }: { userId:string; onBack: () =
   const unsupported = permission === "unsupported";
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor={C.background} />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -191,7 +186,7 @@ export function RemindersScreen({ userId,onBack }: { userId:string; onBack: () =
           <Text style={styles.footnote}>OS HORÁRIOS SEGUEM O FUSO LOCAL DO SEU CELULAR</Text>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 

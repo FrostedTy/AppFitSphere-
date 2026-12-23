@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {PlanEditor,Btn,s} from "./src/components/PlanEditor";
+import {Execution,fromPlan} from "./src/components/Execution";
+import {SafeAreaProvider,SafeAreaView} from "react-native-safe-area-context";
+import {Activity, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  ActivityIndicator, Alert,
+  ActivityIndicator, Alert, BackHandler,
   Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -27,17 +29,7 @@ import { DashboardScreen } from "./src/screens/DashboardScreen";
 import { RemindersScreen } from "./src/screens/RemindersScreen";
 import type { AuthResponse, AuthUser } from "./src/types/auth";
 
-const C = {
-  background: "#0B100E",
-  surface: "#131A16",
-  surfaceRaised: "#19221D",
-  border: "#29352E",
-  text: "#F4F7F4",
-  muted: "#9BA99F",
-  green: "#B8F36A",
-  greenDark: "#182311",
-  red: "#FF8C83"
-};
+import {colors as C} from "./src/theme";
 
 type AuthMode = "login" | "register";
 
@@ -65,10 +57,11 @@ type FieldProps = TextInputProps & {
   rightAction?: ReactNode;
 };
 
-export default function App() {
+export default function App() { return <SafeAreaProvider><SafeAreaView style={{flex:1,backgroundColor:C.background}}><Root/></SafeAreaView></SafeAreaProvider> }
+function Root() {
   const [mode, setMode] = useState<AuthMode>("login");
   const [session, setSession] = useState<{ token: string; user: AuthUser } | null>(null);
-  const [activeScreen, setActiveScreen] = useState<"dashboard" | "nutrition" | "workouts" | "body" | "progress" | "reminders">("dashboard");
+  const [activeScreen, setActiveScreen] = useState<"dashboard" | "nutrition" | "workouts" | "body" | "progress" | "reminders" | "profile">("dashboard");
   const [checkingSession, setCheckingSession] = useState(true);
 
   const training=useMemo(()=>session?connect(session.user.id,session.token):null,[session]);
@@ -127,8 +120,16 @@ export default function App() {
       void syncReminders(session?.user.id).catch(()=>Alert.alert("Lembretes","Confira os agendamentos do aparelho."));
   },[session?.user.id,checkingSession,restoreError]);
 
+  useEffect(() => {
+    if (!session || activeScreen === "dashboard") return;
+    const handler=BackHandler.addEventListener("hardwareBackPress",()=>{
+      setActiveScreen(activeScreen==="body"?"progress":activeScreen==="reminders"?"profile":"dashboard");
+      return true;
+    });
+    return ()=>handler.remove();
+  },[activeScreen,session]);
   if (checkingSession) return <LoadingScreen />;
-  if (restoreError) return <SafeAreaView style={styles.loadingScreen}>
+  if (restoreError) return <View style={styles.loadingScreen}>
     <Text style={{color:C.text}}>{restoreError}</Text>
     <Pressable onPress={()=>{setCheckingSession(true);setRestoreError("");setRetry(n=>n+1);}}>
       <Text style={{color:C.green,padding:16}}>Tentar novamente</Text>
@@ -136,40 +137,54 @@ export default function App() {
     <Pressable onPress={()=>{setRestoreError("");void handleLogout();}}>
       <Text style={{color:C.muted,padding:16}}>Sair da conta</Text>
     </Pressable>
-  </SafeAreaView>;
-  if (session && activeScreen === "nutrition") {
-    return <NutritionScreen token={session.token} onBack={() => setActiveScreen("dashboard")} />;
-  }
-  if(session && activeScreen==="body") return <BodyScreen key={session.user.id} token={session.token} db={training!} back={()=>setActiveScreen("progress")} />;
-  if(session && activeScreen==="progress") return <ProgressScreen token={session.token} db={training!} back={()=>setActiveScreen("dashboard")} body={()=>setActiveScreen("body")} />;
-  if (session && activeScreen === "workouts") {
-    return <WorkoutsScreen key={session.user.id} training={training!} token={session.token} onBack={() => setActiveScreen("dashboard")} />;
-  }
-  if (session && activeScreen === "reminders") {
-    return <RemindersScreen userId={session.user.id} onBack={() => setActiveScreen("dashboard")} />;
-  }
-  if (session) {
-    return <DashboardScreen
-      token={session.token}
-      user={session.user}
-      onOpenNutrition={() => setActiveScreen("nutrition")}
-      onProgress={()=>setActiveScreen("progress")}
-      onOpenWorkouts={() => setActiveScreen("workouts")}
-      onOpenReminders={() => setActiveScreen("reminders")}
-      onLogout={handleLogout}
-    />;
-  }
-
+  </View>;
+  if (session && training) return <Member key={session.user.id} token={session.token} user={session.user} training={training} screen={activeScreen} go={setActiveScreen} logout={handleLogout}/>;
   return <AuthScreen mode={mode} onModeChange={setMode} onAuthenticated={handleAuthenticated} />;
+}
+
+
+type Screen = "dashboard" | "workouts" | "nutrition" | "progress" | "profile" | "body" | "reminders";
+const tabs = [["dashboard","Início","⌂"],["workouts","Treinos","↔"],["nutrition","Nutrição","◒"],["progress","Evolução","↗"],["profile","Perfil","◎"]] as const;
+function Member({token,user,training,screen,go,logout}:{token:string;user:AuthUser;training:ReturnType<typeof connect>;screen:Screen;go:(s:Screen)=>void;logout:()=>void}) {
+ const [visited,visit]=useState<Screen[]>([screen]);
+ useEffect(()=>{visit(v=>v.includes(screen)?v:[...v,screen])},[screen]);
+ const home=()=>go("dashboard");
+ function render(name:Screen) {
+  switch(name){
+    case "dashboard":return <DashboardScreen token={token} user={user} training={training} onOpenNutrition={()=>go("nutrition")} onOpenWorkouts={()=>go("workouts")} onOpenReminders={()=>go("reminders")} onProgress={()=>go("progress")} onLogout={()=>go("profile")}/>;
+    case "workouts":return <WorkoutsScreen token={token} training={training} onBack={home}/>;
+    case "nutrition":return <NutritionScreen token={token} onBack={home}/>;
+    case "progress":return <ProgressScreen token={token} db={training} back={home} body={()=>go("body")}/>;
+    case "body":return <BodyScreen token={token} db={training} back={()=>go("progress")}/>;
+    case "reminders":return <RemindersScreen userId={user.id} onBack={()=>go("profile")}/>;
+    case "profile":return <Profile user={user} token={token} db={training} logout={logout} reminders={()=>go("reminders")} body={()=>go("body")}/>;
+  }
+ }
+ const active=screen==="body"?"progress":screen==="reminders"?"profile":screen;
+ return <View style={{flex:1,backgroundColor:C.background}}>
+ {Array.from(new Set([...visited,screen])).map(n=><Activity key={n} mode={screen===n?"visible":"hidden"}><View style={{flex:1}}>{render(n)}</View></Activity>)}
+ <View style={{flexDirection:"row",backgroundColor:C.surface,borderTopWidth:1,borderColor:C.border}}>
+ {tabs.map(([id,label,icon])=><Pressable key={id} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{selected:active===id}} style={{flex:1,minHeight:52,alignItems:"center",justifyContent:"center",paddingVertical:3}} onPress={()=>go(id)}><Text style={{color:active===id?C.green:C.muted,fontSize:19}}>{icon}</Text><Text style={{color:active===id?C.text:C.muted,fontSize:12,fontWeight:active===id?"800":"500"}}>{label}</Text></Pressable>)}
+ </View></View>
+}
+function Profile({user,token,db,logout,reminders,body}:{user:AuthUser;token:string;db:ReturnType<typeof connect>;logout:()=>void;reminders:()=>void;body:()=>void}){
+ const [prefs,show]=useState(false),[run,open]=useState<string>();
+ return <ScrollView contentContainerStyle={s.body}><Text style={s.tag}>FIT SPHERE</Text><Text style={s.title}>Perfil</Text><Text style={s.h}>{user.name}</Text><Text style={s.muted}>{user.email}</Text>
+ <Btn t="Preferências de treinamento" go={()=>show(true)}/><Btn t="Lembretes" go={reminders}/><Btn t="Fit Sphere Body" go={body}/>
+ <Text style={s.muted}>{db.status()||"Dados locais desta conta"}</Text>
+ <Btn t="Dados offline e sincronização" go={()=>open("")}/>
+ <Btn t="Sair da conta" go={logout}/>
+ {prefs&&<PlanEditor training={db} token={token} preferencesFirst close={()=>show(false)} start={(p,w)=>{const row=db.list().find(x=>!x.run.ended)??db.record(fromPlan(p,w));show(false);open(row.run.id)}}/>}
+ {run!==undefined&&<Execution training={db} token={token} initial={run||undefined} online={[]} close={()=>open(undefined)}/>}</ScrollView>
 }
 
 function LoadingScreen() {
   return (
-    <SafeAreaView style={styles.loadingScreen}>
+    <View style={styles.loadingScreen}>
       <StatusBar barStyle="light-content" backgroundColor={C.background} />
       <BrandMark size="large" />
       <ActivityIndicator color={C.green} style={{ marginTop: 20 }} />
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -222,7 +237,7 @@ function AuthScreen({
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor={C.background} />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
@@ -356,7 +371,7 @@ function AuthScreen({
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 

@@ -1,3 +1,6 @@
+import { countLabel, orderedBlocks } from "../utils/launch";
+import NetInfo from "@react-native-community/netinfo";
+import {SafeAreaProvider,SafeAreaView} from "react-native-safe-area-context";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -5,7 +8,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -192,18 +194,20 @@ function readPlan(plan: Plan): Plan {
 }
 const root = "/api/v1/plans";
 export function PlanEditor({
-  training,
+  training, preferencesFirst=false,
   token,
   close,
   start,
 }: {
+  preferencesFirst?:boolean;
   training: import("../services/training").TrainingService;
   token: string;
   close: () => void;
   start: (p: Plan, w: Block) => void;
 }) {
   const [screen, setScreen] = useState<Screen>("library"),
-    [list, setList] = useState<Plan[]>([]),
+    [list, setList] = useState<Plan[]>(() => training.read<Plan[]>("plan-library") ?? []),
+    [loaded, setLoaded] = useState(false),
     [plan, setPlan] = useState(blank);
   const [workoutIndex, setWorkoutIndex] = useState(0),
     [exerciseIndex, setExerciseIndex] = useState(0),
@@ -228,6 +232,7 @@ export function PlanEditor({
     [more, setMore] = useState(false),
     [archived, setArchived] = useState(false);
   const [draft, setDraft] = useState(() => training.read<Plan>("plan-draft"));
+  const [advanced, setAdvanced] = useState(false);
   function clearDraft() {
     training.write("plan-draft", null);
     setDraft(null);
@@ -297,12 +302,31 @@ export function PlanEditor({
     );
   async function refresh(offset = 0) {
     const rows = await get<Plan[]>("?limit=50&offset=" + offset);
-    setList((old) => (offset ? [...old, ...rows] : rows));
+    const next = offset ? [...list, ...rows] : rows;
+    training.write("plan-library", next);
+    setLoaded(true);
+    setList(next);
     setMore(rows.length === 50);
   }
   useEffect(() => {
-    void task(() => refresh());
+    void task(async()=>{
+      if(preferencesFirst){
+        const [a,b]=await Promise.all([get<Pref>("/preferences"),loadFilters(token)]);
+        setPreferences(a);setOptions(b);go("prefs");
+      }else await refresh();
+    });
   }, []);
+  useEffect(() => {
+    if (screen !== "library" || preferencesFirst) return;
+    let disconnected = false;
+    return NetInfo.addEventListener(state => {
+      if (state.isConnected === false) disconnected = true;
+      if (state.isConnected && disconnected) {
+        disconnected = false;
+        void task(() => refresh());
+      }
+    });
+  }, [training, screen, preferencesFirst]);
   useEffect(() => {
     if (!dirty || Platform.OS !== "web") return;
     function warn(e: BeforeUnloadEvent) {
@@ -354,6 +378,7 @@ export function PlanEditor({
         return;
       }
       const saved = await write<Plan>(plan.id ? "/" + plan.id : "", payload(plan), plan.id ? "PUT" : "POST");
+      if (saved.active) training.planChanged(saved);
       clearDraft();
       open(saved);
       setNotice("Ficha salva. Escolha um treino para iniciar.");
@@ -369,6 +394,7 @@ export function PlanEditor({
           return;
         }
         await write(path + "/state", { version: row.version, action: a });
+        if (a === "activate" || row.active) training.planChanged(null);
         await refresh();
         setNotice("Lista atualizada.");
       });
@@ -476,7 +502,7 @@ export function PlanEditor({
   const view = list.filter((x) => !!x.archivedAt === archived);
   return (
     <Modal visible onRequestClose={back} animationType="slide">
-      <SafeAreaView style={s.root}>
+      <SafeAreaProvider><SafeAreaView style={s.root}>
         <KeyboardAvoidingView style={s.root} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <View style={s.bar}>
             <View style={s.row}>
@@ -544,6 +570,7 @@ export function PlanEditor({
                 />
               </View>
             )}
+            {lib && list.length > 0 && (busy || error) ? <Text style={s.muted}>Exibindo a última lista salva nesta conta.</Text> : null}
             {lib && !draft && (
               <>
                 <View style={s.row}>
@@ -564,7 +591,7 @@ export function PlanEditor({
                   <Btn t="Fichas" on={!archived} go={() => setArchived(false)} />
                   <Btn t="Arquivadas" on={archived} go={() => setArchived(true)} />
                 </View>
-                {!busy && !view.length && (
+                {loaded && !error && !busy && !view.length && (
                   <View style={s.card}>
                     <Text style={s.h}>{archived ? "Sem fichas arquivadas" : "Organize sua semana"}</Text>
                     <Text style={s.muted}>
@@ -581,7 +608,7 @@ export function PlanEditor({
                     </Text>
                     <Text style={s.h}>{row.name}</Text>
                     <Text style={s.muted}>
-                      {row.workouts.length} treinos · {row.workouts.flatMap((v) => v.weekdays).length} dias
+                      {countLabel(row.workouts.length,"treino")} · {countLabel(new Set(row.workouts.flatMap(v=>v.weekdays)).size,"dia")}
                       por semana
                     </Text>
                     {row.workouts.map((b) => (
@@ -625,7 +652,7 @@ export function PlanEditor({
                     change={(name) => change({ name })}
                   />
                   <View style={s.row}>
-                    <Btn t={"Semana · " + stats.days + " dias"} go={() => go("week")} />
+                    <Btn t={"Semana · " + countLabel(stats.days,"dia")} go={() => go("week")} />
                     <Btn t="Resumo" go={() => go("summary")} />
                   </View>
                   <Text style={s.tag}>TREINOS / {plan.workouts.length}</Text>
@@ -637,7 +664,7 @@ export function PlanEditor({
                       <Text style={s.h}>{v.name}</Text>
                       <Text style={s.muted}>
                         {v.exercises.length} {v.exercises.length === 1 ? "exercício" : "exercícios"} ·{" "}
-                        {v.weekdays.map((d) => days[d - 1]).join(", ") || "Sem agenda"}
+                        {v.weekdays.slice().sort((a,b)=>a-b).map((d) => days[d - 1]).join(", ") || "Sem agenda"}
                       </Text>
                       <View style={s.row}>
                         <Btn
@@ -878,7 +905,7 @@ export function PlanEditor({
                       />
                     )}
                     <View style={s.row}>
-                      {metrics(i.exercise.tracking).map((k) => (
+                      {metrics(i.exercise.tracking).filter(k=>advanced || !["rir","rpe","maxReps"].includes(k)).map((k) => (
                         <Field
                           key={k}
                           num
@@ -890,7 +917,8 @@ export function PlanEditor({
                       ))}
                     </View>
                     {!!checkSet() && <Text style={{ color: c.red }}>{checkSet()}</Text>}
-                    <Field label="Nota da série" value={t.notes} change={(notes) => target({ notes })} />
+                    <Btn t={advanced ? "Ocultar detalhes" : "Opções da prescrição"} go={()=>setAdvanced(!advanced)}/>
+                    {advanced && <Field label="Nota da série" value={t.notes} change={(notes) => target({ notes })} />}
                     <View style={s.row}>
                       <Btn t="Copiar série" off={i.sets.length >= 100} go={() => nextSet(true)} />
                       <Btn
@@ -1027,7 +1055,7 @@ export function PlanEditor({
                       : "Para estimar a duração, informe execução e descanso em todas as séries agendadas."}
                   </Text>
                 </View>
-                {plan.workouts.map((v, j) => (
+                {orderedBlocks(plan.workouts).map((v, j) => (
                   <Text key={j} style={s.text}>
                     {v.name} · {v.weekdays.map((d) => days[d - 1]).join(", ") || "Sem dias"}
                   </Text>
@@ -1129,7 +1157,7 @@ export function PlanEditor({
             )}
           </ScrollView>
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      </SafeAreaView></SafeAreaProvider>
       {picker && (
         <ExerciseCatalog
           token={token}

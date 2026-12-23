@@ -1,3 +1,4 @@
+import {SafeAreaProvider,SafeAreaView} from "react-native-safe-area-context";
 import { useEffect, useMemo, useState, useRef } from "react";
 import {
   ActivityIndicator,
@@ -6,7 +7,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -39,7 +39,7 @@ type Props = {
   token: string;
   onClose: () => void;
   action?: string;
-  onAdd: (ids: string[], rows: Exercise[]) => Promise<void>;
+  onAdd?: (ids: string[], rows: Exercise[]) => Promise<void>;
 };
 type Panel = "list" | "filters" | "detail" | "edit";
 const labels: Record<string, string> = {
@@ -325,7 +325,7 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
     edit: detail ? "Editar exercício" : "Novo exercício",
   };
   const add = (ids: string[]) =>
-    perform(() =>
+    onAdd && perform(() =>
       onAdd(
         ids,
         ids.map((id) => (detail?.id === id ? detail : chosen.current.get(id)!)),
@@ -333,7 +333,7 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
     );
   return (
     <Modal visible animationType="slide" onRequestClose={back}>
-      <SafeAreaView style={s.safe}>
+      <SafeAreaProvider><SafeAreaView style={s.safe}>
         <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <View style={s.shell}>
             <View style={s.header}>
@@ -464,23 +464,23 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
                           active={item.favorite}
                           onPress={() => favorite(item)}
                         />
-                        <Action
+                        {onAdd && <Action
                           disabled={busy}
                           text={order < 0 ? "+" : String(order + 1)}
                           label={"Selecionar " + item.name}
                           active={order >= 0}
                           onPress={() => choose(item.id)}
-                        />
+                        />}
                       </View>
                     );
                   }}
                 />
-                <Action
+                {onAdd && <Action
                   primary
                   text={selected.length ? action + " · " + selected.length : "Selecione os exercícios"}
                   disabled={busy || !selected.length}
                   onPress={() => add(selected)}
-                />
+                />}
               </>
             ) : (
               <>
@@ -509,7 +509,7 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
                         disabled={busy}
                         onPress={() => favorite(detail)}
                       />
-                      <Action
+                      {onAdd && <Action
                         text={selected.includes(detail.id) ? "Retirar da seleção" : "Selecionar e continuar"}
                         disabled={busy}
                         onPress={() => {
@@ -517,7 +517,7 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
                           setOffset(0);
                           setPanel("list");
                         }}
-                      />
+                      />}
                       {!detail.official && (
                         <>
                           <Action
@@ -595,7 +595,7 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
                     onPress={save}
                   />
                 )}
-                {panel === "detail" && detail && (
+                {onAdd && panel === "detail" && detail && (
                   <Action
                     primary
                     text={
@@ -611,7 +611,7 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
             )}
           </View>
         </KeyboardAvoidingView>
-      </SafeAreaView>
+      </SafeAreaView></SafeAreaProvider>
     </Modal>
   );
 }

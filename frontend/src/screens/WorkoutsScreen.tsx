@@ -4,7 +4,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -23,6 +22,7 @@ import {
   updateWorkoutSet
 } from "../services/workouts";
 import { fields,kinds,type Metric } from "../utils/plans";
+import {TrainToday} from "../components/TrainToday";
 import { Execution,fromPlan } from "../components/Execution";
 import { PlanEditor } from "../components/PlanEditor";
 import { ExerciseCatalog } from "../components/ExerciseCatalog";
@@ -188,7 +188,7 @@ export function WorkoutsScreen({ token, onBack,training }: { training:import("..
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor={C.background} />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -196,7 +196,7 @@ export function WorkoutsScreen({ token, onBack,training }: { training:import("..
             <Pressable onPress={() => selectedWorkout ? setSelectedWorkout(null) : onBack()} style={({ pressed }) => [styles.backButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={selectedWorkout ? "Voltar para lista de treinos" : "Voltar ao menu"}>
               <Text style={styles.backArrow}>‹</Text>
             </Pressable>
-            <Text style={styles.navTitle}>GESTÃO DE TREINOS</Text>
+            <Text style={styles.navTitle}>Treinos</Text>
             <View style={styles.navBadge}><Text style={styles.navBadgeText}>FORÇA</Text></View>
           </View>
 
@@ -221,19 +221,12 @@ export function WorkoutsScreen({ token, onBack,training }: { training:import("..
             />
           ) : (
             <>
-              <View style={styles.headingBlock}>
-                <Text style={styles.kicker}>PROGRESSÃO DE CARGA</Text>
-                <Text style={styles.title}>Treino com{ "\n" }intenção.</Text>
-                <Text style={styles.subtitle}>Organize sua divisão, registre cada série e acompanhe sua evolução de carga.</Text>
-              </View>
-
-              <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={()=>showExecution("")}><Text style={styles.primaryButtonText}>{training.list().some(x=>!x.run.ended)?"Retomar treino • execução":"Treinar agora • offline e histórico"}</Text></Pressable>
+              <TrainToday db={training} token={token}/>
+              <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={()=>setShowExercisePicker(true)}><Text style={styles.primaryButtonText}>Catálogo de exercícios</Text></Pressable>
               <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={()=>setPlans(true)}><Text style={styles.primaryButtonText}>Minhas fichas e planejamento semanal</Text></Pressable>
               <View style={styles.listHeader}>
                 <View><Text style={styles.sectionTitle}>Sessões</Text><Text style={styles.sectionSubtitle}>{workouts.length} {workouts.length === 1 ? "treino" : "treinos"} cadastrados</Text></View>
-                <Pressable onPress={() => { setShowCreateForm((visible) => !visible); setError(""); }} style={({ pressed }) => [styles.addWorkoutButton, pressed && styles.pressed]} accessibilityRole="button">
-                  <Text style={styles.plus}>＋</Text><Text style={styles.addWorkoutText}>Novo treino</Text>
-                </Pressable>
+
               </View>
 
               {showCreateForm ? (
@@ -248,7 +241,7 @@ export function WorkoutsScreen({ token, onBack,training }: { training:import("..
               ) : null}
 
               {error ? <ErrorBanner message={error} onDismiss={() => setError("")} /> : null}
-              {loading ? <View style={styles.loading}><ActivityIndicator color={C.green} /><Text style={styles.muted}>Carregando treinos...</Text></View> : workouts.length === 0 ? (
+              {loading ? <View style={styles.loading}><ActivityIndicator color={C.green} /><Text style={styles.muted}>Carregando treinos...</Text></View> : workouts.length === 0 && !error ? (
                 <View style={styles.emptyCard}><Text style={styles.emptyMark}>＋</Text><Text style={styles.emptyTitle}>Seu próximo treino começa aqui</Text><Text style={styles.emptyCopy}>Crie um treino e escolha exercícios do catálogo para começar a acompanhar suas séries.</Text></View>
               ) : (
                 <View style={styles.workoutList}>
@@ -263,10 +256,10 @@ export function WorkoutsScreen({ token, onBack,training }: { training:import("..
 
       {execution!==null&&<Execution training={training} token={token} initial={execution||undefined} online={workouts} close={()=>{showExecution(null);void loadWorkouts()}}/>}
       {plans && <PlanEditor training={training} key={token} token={token} close={()=>setPlans(false)} start={(plan,w)=>{const current=training.list().find(x=>!x.run.ended);const active=current??training.record(fromPlan(plan,w));setPlans(false);showExecution(active.run.id)}}/>}
-      {selectedWorkout && showExercisePicker ? (
-        <ExerciseCatalog token={token} onClose={() => setShowExercisePicker(false)} onAdd={handleAddExercises} />
+      {showExercisePicker ? (
+        <ExerciseCatalog token={token} onClose={() => setShowExercisePicker(false)} onAdd={selectedWorkout ? handleAddExercises : undefined} />
       ) : null}
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -285,7 +278,7 @@ function WorkoutListCard({ workout, onPress }: { workout: Workout; onPress: () =
       </View>
       <Text style={styles.workoutName}>{workout.name}</Text>
       <View style={styles.workoutMetaRow}>
-        <Text style={styles.workoutMeta}>{workout.split || "DIVISÃO LIVRE"}</Text>
+        <Text style={styles.workoutMeta}>{workout.execution?.source?.name || workout.split || "Treino avulso"}</Text>
         <View style={styles.metaDot} />
         <Text style={styles.workoutMeta}>{exerciseCount} {exerciseCount === 1 ? "exercício" : "exercícios"}</Text>
       </View>

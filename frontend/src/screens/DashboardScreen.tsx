@@ -1,10 +1,11 @@
+import { TrainToday } from "../components/TrainToday";
+import { Image } from "react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -18,14 +19,10 @@ import type { AuthUser } from "../types/auth";
 import type { DailyMealHistory, NutritionResult } from "../types/nutrition";
 import type { BodyWeightEntry } from "../types/progress";
 
-const C = {
-  background: "#0B100E", surface: "#131A16", raised: "#19221D", border: "#29352E",
-  text: "#F4F7F4", muted: "#9BA99F", green: "#B8F36A", greenDark: "#28351E",
-  blue: "#83C9FF", orange: "#FFC46B", red: "#FF8C83"
-};
+import {colors as C} from "../theme";
 
 export function DashboardScreen({
-  token,
+  token, training,
   user,
   onOpenNutrition,
   onOpenWorkouts,
@@ -33,6 +30,7 @@ export function DashboardScreen({
   onOpenReminders,
   onLogout
 }: {
+  training: import("../services/training").TrainingService;
   token: string;
   user: AuthUser;
   onOpenNutrition: () => void;
@@ -110,21 +108,21 @@ export function DashboardScreen({
   const firstName = user.name.trim().split(/\s+/)[0] || "Olá";
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor={C.background} />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <View style={styles.topBar}>
             <View style={styles.brand}>
-              <View style={styles.brandMark}><Text style={styles.brandMarkText}>H</Text></View>
-              <View><Text style={styles.brandName}>HIPERTROFIA</Text><Text style={styles.brandSub}>FITNESS & NUTRIÇÃO</Text></View>
+              <Image accessibilityLabel="Fit Sphere" source={require("../../assets/fitsphere-icon.png")} style={{width:36,height:36,borderRadius:10}}/>
+              <View><Text style={styles.brandName}>FIT SPHERE</Text></View>
             </View>
             <View style={styles.headerActions}>
               <Pressable onPress={onOpenReminders} style={({ pressed }) => [styles.remindersButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Configurar lembretes de refeições e treinos">
                 <Text style={styles.remindersGlyph}>◷</Text><Text style={styles.remindersLabel}>LEMBRETES</Text>
               </Pressable>
               <Pressable onPress={onLogout} style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]} accessibilityRole="button">
-                <Text style={styles.logoutText}>SAIR</Text>
+                <Text style={styles.logoutText}>PERFIL</Text>
               </Pressable>
             </View>
           </View>
@@ -132,12 +130,13 @@ export function DashboardScreen({
           <View style={styles.greetingRow}>
             <View style={styles.greetingCopy}>
               <Text style={styles.kicker}>{formatLongDate(today)}</Text>
-              <Text style={styles.greeting}>Vamos evoluir, {firstName}.</Text>
-              <Text style={styles.subGreeting}>Consistência hoje. Resultado no longo prazo.</Text>
+              <Text style={styles.greeting}>Olá, {firstName}.</Text>
+
             </View>
             <View style={styles.liveBadge}><View style={styles.liveDot} /><Text style={styles.liveText}>HOJE</Text></View>
           </View>
 
+          <TrainToday db={training} token={token}/>
           <View style={styles.sectionHeading}>
             <View><Text style={styles.sectionTitle}>Nutrição de hoje</Text><Text style={styles.sectionSub}>Ingestão registrada no diário alimentar</Text></View>
             <Pressable onPress={onOpenNutrition} style={styles.textLink}><Text style={styles.textLinkLabel}>Ver diário  ↗</Text></Pressable>
@@ -147,9 +146,9 @@ export function DashboardScreen({
           <View style={styles.calorieCard}>
             <View style={styles.calorieHeader}>
               <View><Text style={styles.cardEyebrow}>CALORIAS CONSUMIDAS</Text><Text style={styles.calorieValue}>{dailyLoading || dailyError || !daily ? "—" : formatInteger(consumed?.calories ?? 0)}<Text style={styles.calorieUnit}> kcal</Text></Text></View>
-              <View style={styles.calorieIcon}><Text style={styles.calorieIconText}>KCAL</Text></View>
+
             </View>
-            <View style={styles.calorieProgressTrack}><View style={[styles.calorieProgressFill, { width: !dailyLoading && !dailyError && caloriesGoal && consumed ? `${Math.min(100, (consumed.calories / caloriesGoal) * 100)}%` : "0%" }]} /></View>
+            {!!caloriesGoal && <View style={styles.calorieProgressTrack}><View style={[styles.calorieProgressFill, { width: !dailyLoading && !dailyError && caloriesGoal && consumed ? `${Math.min(100, (consumed.calories / caloriesGoal) * 100)}%` : "0%" }]} /></View>}
             <View style={styles.calorieFoot}>
               <Text style={styles.calorieFootText}>{dailyLoading || dailyError || !daily ? "Resumo indisponível" : caloriesGoal ? `${formatInteger(Math.max(0, caloriesGoal - (consumed?.calories ?? 0)))} kcal restantes` : "Meta calórica não configurada"}</Text>
               <Text style={styles.calorieTarget}>{caloriesGoal ? `META ${formatInteger(caloriesGoal)} KCAL` : ""}</Text>
@@ -234,7 +233,7 @@ export function DashboardScreen({
           <Text style={styles.footer}>DADOS BASEADOS NOS REGISTROS DA SUA CONTA</Text>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -245,7 +244,7 @@ function MacroCard({ label, value, goal, accent }: { label: string; value: numbe
       <View style={[styles.macroDot, { backgroundColor: accent }]} />
       <Text style={styles.macroLabel}>{label}</Text>
       <Text style={styles.macroValue}>{value === null ? "—" : formatWeight(value)}<Text style={styles.macroUnit}> g</Text></Text>
-      <View style={styles.macroTrack}><View style={[styles.macroFill, { backgroundColor: accent, width: `${progress}%` }]} /></View>
+      {goal !== null && value !== null && <View style={styles.macroTrack}><View style={[styles.macroFill, { backgroundColor: accent, width: `${progress}%` }]} /></View>}
       <Text style={styles.macroGoal}>{goal ? `META ${formatInteger(goal)} g` : "SEM META"}</Text>
     </View>
   );
@@ -359,18 +358,18 @@ const styles = StyleSheet.create({
   sectionSub: { color: C.muted, fontSize: 12, marginTop: 2 },
   textLink: { paddingVertical: 6, paddingLeft: 8 },
   textLinkLabel: { color: C.green, fontSize: 12, fontWeight: "900" },
-  calorieCard: { backgroundColor: C.green, borderRadius: 16, padding: 18 },
+  calorieCard: { backgroundColor: C.surface, borderRadius: 14, padding: 14 },
   calorieHeader: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
-  cardEyebrow: { color: "#394A2C", fontSize: 10, letterSpacing: 1, fontWeight: "900" },
-  calorieValue: { color: C.background, fontSize: 36, fontWeight: "900", letterSpacing: -0.8, marginTop: 6 },
+  cardEyebrow: { color: C.muted, fontSize: 10, letterSpacing: 1, fontWeight: "900" },
+  calorieValue: { color: C.text, fontSize: 28, fontWeight: "900", letterSpacing: -0.8, marginTop: 6 },
   calorieUnit: { fontSize: 13, letterSpacing: 0, fontWeight: "800" },
   calorieIcon: { borderRadius: 10, borderWidth: 1, borderColor: "#7B9F4D", paddingHorizontal: 10, paddingVertical: 6 },
   calorieIconText: { color: "#304326", fontSize: 10, fontWeight: "900", letterSpacing: 0.7 },
-  calorieProgressTrack: { height: 6, backgroundColor: "#98C65C", borderRadius: 3, marginTop: 14, overflow: "hidden" },
-  calorieProgressFill: { height: 6, borderRadius: 3, backgroundColor: C.background },
+  calorieProgressTrack: { height: 6, backgroundColor: C.border, borderRadius: 3, marginTop: 14, overflow: "hidden" },
+  calorieProgressFill: { height: 6, borderRadius: 3, backgroundColor: C.orange },
   calorieFoot: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 10 },
-  calorieFootText: { color: "#35442A", fontSize: 11, fontWeight: "800" },
-  calorieTarget: { color: "#35442A", fontSize: 10, fontWeight: "900", letterSpacing: 0.5 },
+  calorieFootText: { color: C.muted, fontSize: 11, fontWeight: "800" },
+  calorieTarget: { color: C.muted, fontSize: 10, fontWeight: "900", letterSpacing: 0.5 },
   macroGrid: { flexDirection: "row", gap: 10, marginTop: 10 },
   macroCard: { flex: 1, minWidth: 0, backgroundColor: C.surface, borderRadius: 12, borderWidth: 1, borderColor: C.border, padding: 12 },
   macroDot: { width: 6, height: 6, borderRadius: 3, marginBottom: 8 },

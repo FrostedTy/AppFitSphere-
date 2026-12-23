@@ -1,5 +1,6 @@
+import { countLabel } from "../utils/launch";
 import React, { useState, useMemo, useEffect, useRef } from "react";
-import { SafeAreaView, ScrollView, View, Text, Pressable, BackHandler } from "react-native";
+import { ScrollView, View, Text, Pressable, BackHandler } from "react-native";
 import { s, Btn, Field } from "../components/PlanEditor";
 import { Chart, fmt } from "../components/ProgressChart";
 import { colors as c } from "../theme";
@@ -360,7 +361,7 @@ export function ProgressScreen({
     </View>
   );
   return (
-    <SafeAreaView style={s.root}>
+    <View style={s.root}>
       <View style={s.bar}>
         <View style={s.row}>
           <Btn t="‹" label="Voltar" go={chosen ? () => choose(undefined) : back} />
@@ -512,7 +513,7 @@ export function ProgressScreen({
                         {stats.count}
                       </Text>
                       <Text style={{ color: c.background }}>
-                        {stats.days} dias ativos · {stats.streak} semanas ativas consecutivas até a última com
+                        {countLabel(stats.days,"dia ativo","dias ativos")} · {countLabel(stats.streak,"semana ativa consecutiva","semanas ativas consecutivas")} até a última com
                         treino
                       </Text>
                     </View>
@@ -585,7 +586,7 @@ export function ProgressScreen({
                     <>
                       <Btn t="Trocar exercício" go={() => change({ exercise: undefined })} />
                       <Text style={s.h}>
-                        {stats.count} sessões · {stats.days} dias
+                        {countLabel(stats.count,"sessão","sessões")} · {countLabel(stats.days,"dia")}
                       </Text>
                       <View style={s.row}>
                         {[...stats.series.keys()].map((k) => (
@@ -692,7 +693,7 @@ export function ProgressScreen({
                           .slice(page * 10, page * 10 + 10)
                           .map(([wk, w]) => (
                             <Text style={s.muted} key={wk}>
-                              {short(wk)} · {w.direct} diretas · {w.secondary} sec. · {w.days.size} dias
+                              {short(wk)} · {w.direct} diretas · {w.secondary} sec. · {countLabel(w.days.size,"dia")}
                             </Text>
                           ))}
                       </View>
@@ -705,6 +706,6 @@ export function ProgressScreen({
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }

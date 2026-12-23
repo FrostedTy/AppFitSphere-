@@ -5,7 +5,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -17,18 +16,7 @@ import * as ImagePicker from "expo-image-picker";
 import { analyzeNutrition, getDailyMealHistory, type MealPhoto } from "../services/nutrition";
 import type { DailyMealHistory, MealHistoryItem } from "../types/nutrition";
 
-const C = {
-  background: "#0B100E",
-  surface: "#131A16",
-  raised: "#19221D",
-  border: "#29352E",
-  text: "#F4F7F4",
-  muted: "#9BA99F",
-  green: "#B8F36A",
-  red: "#FF8C83",
-  orange: "#FFC46B",
-  blue: "#83C9FF"
-};
+import {colors as C} from "../theme";
 
 export function NutritionScreen({ token, onBack }: { token: string; onBack: () => void }) {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -119,7 +107,7 @@ export function NutritionScreen({ token, onBack }: { token: string; onBack: () =
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor={C.background} />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
@@ -232,10 +220,10 @@ export function NutritionScreen({ token, onBack }: { token: string; onBack: () =
             onRetry={() => setHistoryReload((revision) => revision + 1)}
           />
 
-          <View style={styles.footerLine}><View style={styles.rule} /><Text style={styles.footerText}>HIPERTROFIA · NUTRIÇÃO</Text><View style={styles.rule} /></View>
+          <View style={styles.footerLine}><View style={styles.rule} /><Text style={styles.footerText}>FIT SPHERE · NUTRIÇÃO</Text><View style={styles.rule} /></View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 

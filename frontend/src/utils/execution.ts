@@ -1,3 +1,4 @@
+import { external } from "./external-volume.ts";
 import type { Metric, Target, Move, Plan, Block, numbers } from "./plans";
 export type Data = Partial<Record<Metric, number>> & {
   kind: Target["kind"];
@@ -182,8 +183,8 @@ export function totals(r: Run) {
     missing += Math.max(item.targets.length, item.sets.length) - done.length;
     for (const { data } of done) {
       reps += data.repetitions ?? 0;
-      if (item.mode === "Carga e repetições" && data.weightKg != null && data.repetitions)
-        volume = (volume ?? 0) + data.weightKg * data.repetitions;
+      if (external(item, data))
+        volume = (volume ?? 0) + Math.round(data.weightKg! * 100) * data.repetitions! / 100;
     }
   }
   return { exercises, count, missing, reps, volume, swaps };

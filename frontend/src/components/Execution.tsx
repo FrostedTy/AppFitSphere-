@@ -1,9 +1,10 @@
+import { countLabel } from "../utils/launch";
+import {SafeAreaProvider,SafeAreaView} from "react-native-safe-area-context";
 import { Voice } from "./Voice";
 import { applySpeech } from "../utils/voice";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Modal,
-  SafeAreaView,
   ScrollView,
   Text,
   View,
@@ -92,9 +93,15 @@ function Timer({ r, stop }: { r: Run; stop: () => void }) {
   return (
     <View style={{ gap: 4 }}>
       <Text style={s.h}>
-        {r.paused ? "Pausado" : "Ativo"} {formatTime(active)} · Total {formatTime(total)}
+        {r.ended ? "Concluído" : r.paused ? "Pausado" : "Ativo"} {formatTime(active)} · Total {formatTime(total)}
       </Text>
-      {r.rest && <Text style={[s.title, { color: c.green }]}>Descanso {formatTime(remaining)}</Text>}
+      {r.rest && <View style={{gap: 6}}>
+        <Text style={[s.title, { color: c.green }]}>Descanso {formatTime(remaining)}</Text>
+        <View accessible={false} style={{height: 5, backgroundColor:c.border, borderRadius:3}}>
+          <View style={{height:5, borderRadius:3, backgroundColor:c.green,
+            width: `${Math.min(100, 100 * remaining / Math.max(1, r.rest.end-r.rest.start))}%`}}/>
+        </View>
+      </View>}
       {(time < r.started || readTime(Date.now(), performance.now()).drift) && (
         <Text style={{ color: c.orange }}>Confira a hora do aparelho. A duração pode estar incorreta.</Text>
       )}
@@ -130,6 +137,8 @@ export function Execution({
   const [showSettings, settingsOpen] = useState(false),
     [summary, review] = useState(false);
   const [editor, edit] = useState<{ index: number; planned: boolean; value: Target } | null>(null);
+  const [focused, setFocused] = useState(true);
+  const [advanced, setAdvanced] = useState(false);
   const [reason, why] = useState<keyof typeof reasons>(),
     [blocked, block] = useState<string[]>([]),
     [options, choices] = useState<Option[]>();
@@ -267,6 +276,7 @@ export function Execution({
     top();
   }
   function beginEdit(j: number, planned = false, data?: Data) {
+    setAdvanced(false);
     if (j >= 100) {
       fail("Limite de 100 séries.");
       return;
@@ -403,7 +413,7 @@ export function Execution({
     edit(editor && { ...editor, value: { ...editor.value, ...patch } });
   return (
     <Modal visible onRequestClose={back} animationType="slide">
-      <SafeAreaView style={s.root}>
+      <SafeAreaProvider><SafeAreaView style={s.root}>
         <KeyboardAvoidingView style={s.root} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <View style={s.bar}>
             <View style={s.row}>
@@ -426,7 +436,7 @@ export function Execution({
                     ? "Salvo aqui · envio pendente"
                     : "Sincronizado"}{" "}
                 · {stats?.count} {stats?.count === 1 ? "série concluída" : "séries concluídas"} ·{" "}
-                {stats?.missing} {stats?.missing === 1 ? "restante" : "restantes"}
+                {countLabel(stats?.missing ?? 0, r.ended ? "série não realizada" : "série restante", r.ended ? "séries não realizadas" : "séries restantes")}
               </Text>
             )}
             {!!error && (
@@ -549,7 +559,7 @@ export function Execution({
                   <Text style={s.tag}>NESTE APARELHO</Text>
                   <Text style={s.muted}>
                     {cache
-                      ? cache.moves.length + " exercícios · " + new Date(cache.at).toLocaleString("pt-BR")
+                      ? cache.moves.length + " exercícios disponíveis nesta conta · " + new Date(cache.at).toLocaleString("pt-BR")
                       : "Baixe as fichas e o catálogo antes de ficar sem internet."}
                   </Text>
                   <Btn
@@ -657,11 +667,12 @@ export function Execution({
                         Não realizadas · {stats.missing} / Repetições · {stats.reps}
                       </Text>
                       <Text style={s.text}>
-                        Volume de carga convencional ·{" "}
+                        Volume externo total (inclui aquecimento) ·{" "}
                         {stats.volume === null
                           ? "não calculável"
-                          : stats.volume.toFixed(2).replace(".", ",") + " kg"}
+                          : stats.volume.toLocaleString("pt-BR", {maximumFractionDigits:2}) + " kg"}
                       </Text>
+                      <Text style={s.muted}>Aquecimentos ficam fora do volume em Evolução.</Text>
                       <Text style={s.muted}>Trocas temporárias · {stats.swaps}</Text>
                       <Text style={s.muted}>{r.notes || "Sem observações"}</Text>
                     </View>
@@ -748,7 +759,8 @@ export function Execution({
                         )}
                         <View style={s.row}>
                           {metrics(item.mode)
-                            .filter((k) => editor.planned || k !== "maxReps")
+                            .filter((k) => (editor.planned || k !== "maxReps") &&
+                              (advanced || !["rir","rpe","maxReps"].includes(k)))
                             .map((k) => (
                               <Field
                                 key={k}
@@ -779,11 +791,12 @@ export function Execution({
                             }
                           />
                         )}
-                        <Field
+                        <Btn t={advanced ? "Ocultar detalhes da série" : "Opções da série"} go={()=>setAdvanced(!advanced)}/>
+                        {advanced && <Field
                           label="Notas da série"
                           value={selected.notes}
                           change={(v) => setField({ notes: v })}
-                        />
+                        />}
                         {editor.planned ? (
                           <Btn t="Salvar meta temporária" on go={() => safe(() => saveRow(false))} />
                         ) : (
@@ -939,7 +952,8 @@ export function Execution({
                           </Text>
                         ) : (
                           <>
-                            <View style={s.row}>
+                            <Btn t={focused ? "Ver todos os exercícios e opções" : "Modo foco"} go={()=>setFocused(!focused)}/>
+                            {!focused && <View style={s.row}>
                               {r.items.map((x, j) => (
                                 <Btn
                                   key={x.id}
@@ -955,7 +969,7 @@ export function Execution({
                                   }}
                                 />
                               ))}
-                            </View>
+                            </View>}
                             {item && (
                               <View style={s.card}>
                                 <Text style={s.tag}>
@@ -968,7 +982,8 @@ export function Execution({
                                 </Text>
                                 {!!item.notes && <Text style={s.text}>{item.notes}</Text>}
                                 {!!item.instructions && <Text style={s.muted}>{item.instructions}</Text>}
-                                {item.targets.map((d, j) => (
+                                {focused && item.targets[item.sets.length] && <Text style={s.text}>Próxima série · {label(item.targets[item.sets.length])}</Text>}
+                                {!focused && item.targets.map((d, j) => (
                                   <Btn
                                     key={j}
                                     t={"Meta " + (j + 1) + " · " + label(d)}
@@ -1044,7 +1059,7 @@ export function Execution({
                                     </View>
                                   </View>
                                 ))}
-                                <View style={s.row}>
+                                {!focused && <View style={s.row}>
                                   <Btn t="Último treino" go={past} />
                                   <Btn t="＋ Meta" go={() => beginEdit(item.targets.length, true)} />
                                   {!item.skipped && (
@@ -1058,7 +1073,7 @@ export function Execution({
                                       }}
                                     />
                                   )}
-                                </View>
+                                </View>}
                                 {history && (
                                   <>
                                     <Text style={s.tag}>HISTÓRICO DO EXERCÍCIO</Text>
@@ -1075,7 +1090,7 @@ export function Execution({
                                   </>
                                 )}
                                 <View style={s.row}>
-                                  <Btn
+                                  {!focused && <><Btn
                                     t="↑"
                                     label="Mover para cima"
                                     off={!index}
@@ -1101,7 +1116,7 @@ export function Execution({
                                     t={item.skipped ? "Reincluir" : "Pular"}
                                     off={r.items.some((x) => x.replaces === item.id)}
                                     go={() => safe(() => update({ skipped: !item.skipped }))}
-                                  />
+                                  /></>}
                                   <Btn
                                     t="Próximo"
                                     off={index === r.items.length - 1}
@@ -1193,7 +1208,7 @@ export function Execution({
             onAdd={async (_, rows) => append(rows)}
           />
         )}
-      </SafeAreaView>
+      </SafeAreaView></SafeAreaProvider>
     </Modal>
   );
 }

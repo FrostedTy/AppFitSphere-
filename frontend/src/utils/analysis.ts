@@ -94,17 +94,8 @@ export function duration(s: Session) {
   const { started, ended, pausedMs } = s.run;
   return started != null && ended != null && ended >= started ? ended - started - (pausedMs ?? 0) : null;
 }
-export function external(i: Exercise, d: Data) {
-  return (
-    i.mode === "Carga e repetições" &&
-    !d.bodyweight &&
-    d.addedKg == null &&
-    d.assistanceKg == null &&
-    d.weightKg != null &&
-    d.repetitions != null &&
-    d.repetitions > 0
-  );
-}
+export { external } from "./external-volume.ts";
+import { external } from "./external-volume.ts";
 export function estimate(i: Exercise, d: Data) {
   if (
     !external(i, d) ||

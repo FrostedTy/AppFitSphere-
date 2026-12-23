@@ -180,7 +180,6 @@ export function summary(p: Plan) {
     days = 0;
   for (const w of p.workouts) {
     const n = w.weekdays.length;
-    days += n;
     if (n && !w.exercises.length) duration = null;
     for (const i of w.exercises) {
       count++;
@@ -207,6 +206,7 @@ export function summary(p: Plan) {
       }
     }
   }
+  days = new Set(p.workouts.flatMap(w => w.weekdays)).size;
   return { groups, count, sets, weekly, days, duration: days ? duration : null };
 }
 export function retryKeys(uuid: () => string) {

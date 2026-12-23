@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { SafeAreaView, View, Text, ScrollView, BackHandler } from "react-native";
+import { View, Text, ScrollView, BackHandler } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { Btn, Field, s } from "../components/PlanEditor";
 import { PrivatePhotos } from "../components/PrivatePhotos";
@@ -97,7 +97,7 @@ export function BodyScreen({ db, token, back }: { db: TrainingService; token: st
   const change =
     start != null && end != null && a !== b ? { diff: end - start, pct: delta(end, start) } : null;
   return (
-    <SafeAreaView style={s.root}>
+    <View style={s.root}>
       <View style={s.bar}>
         <View style={s.row}>
           <Btn t="‹" label="Voltar" go={leave} />
@@ -273,6 +273,6 @@ export function BodyScreen({ db, token, back }: { db: TrainingService; token: st
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }

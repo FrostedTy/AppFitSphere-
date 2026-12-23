@@ -62,7 +62,7 @@ async function ensurePermission(): Promise<void> {
     ios: { allowAlert: true, allowBadge: false, allowSound: true }
   });
   if (!permissionIsGranted(requested)) {
-    throw new Error("Permissão para notificações não concedida. Ative os avisos do Hipertrofia nas configurações do dispositivo.");
+    throw new Error("Permissão para notificações não concedida. Ative os avisos do Fit Sphere nas configurações do dispositivo.");
   }
 }
 
@@ -79,7 +79,7 @@ async function scheduleSettings(settings: ReminderSettings): Promise<void> {
     const isWorkout = item.kind === "workout";
     const mealId = item.key.replace("meal-", "") as MealReminderId;
     const content = isWorkout
-      ? { title: "Horário do seu treino", body: "Sua sessão está prevista para agora. Abra o Hipertrofia e acompanhe suas séries." }
+      ? { title: "Horário do seu treino", body: "Sua sessão está prevista para agora. Abra o Fit Sphere e acompanhe suas séries." }
       : mealNotificationContent[mealId];
     const trigger: Notifications.NotificationTriggerInput = isWorkout
       ? {

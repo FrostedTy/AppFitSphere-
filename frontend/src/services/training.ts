@@ -15,6 +15,7 @@ export function connect(owner: string, token: string) {
   const body = bodyStore(store, owner, randomUUID);
   const listeners = new Set<() => void>();
   const publish = () => listeners.forEach((l) => l());
+  let planRevision = 0;
   let running: Promise<void> | undefined,
     attempts = 0,
     again = 0,
@@ -125,6 +126,12 @@ export function connect(owner: string, token: string) {
     },
     record,
     download,
+    planRevision: () => planRevision,
+    planChanged(plan: Plan | null) {
+      store.write("launch-plan", { plan });
+      planRevision++;
+      publish();
+    },
     flush,
     status: () => message,
     listen(fn: () => void) {
