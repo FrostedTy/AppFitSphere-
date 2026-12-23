@@ -1,4 +1,6 @@
-import { isDedicatedOrigin, isTestService } from "./target.cjs";
+import NetInfo from "@react-native-community/netinfo";
+import { betaHealth } from "./beta-health.cjs";
+import { isDedicatedOrigin } from "./target.cjs";
 import { approvedOrigin } from "../../homologation.json";
 import { Platform } from "react-native";
 import { randomUUID } from "expo-crypto";
@@ -16,6 +18,8 @@ export const API_BASE_URL = (
       : ""
     : configured || (__DEV__ ? local : "")
 ).replace(/\/+$/, "");
+
+const beta = betaHealth(API_BASE_URL);
 
 type ApiOptions = {
   method?: "GET" | "PUT" | "POST" | "PATCH" | "DELETE";
@@ -40,23 +44,19 @@ async function send<T>(path: string, options: ApiOptions, access?: string): Prom
   if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
   const body = options.body instanceof FormData ? options.body : JSON.stringify(options.body);
   if (typeof body === "string") headers["Content-Type"] = "application/json";
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), homologation ? 120000 : 60000);
-  try {
-    if (homologation) {
-      const health = await fetch(API_BASE_URL + "/health", {
-        signal: controller.signal,
-        redirect: "error",
-        cache: "no-store",
-      });
-      if (
-        !health.ok ||
-        health.redirected ||
-        (health.url && health.url !== API_BASE_URL + "/health") ||
-        !isTestService(await health.json())
-      )
-        throw new ApiError(0, "CONFIG", "Servidor de homologação não confirmado.");
+  if (homologation) {
+    if ((await NetInfo.fetch().catch(() => null))?.isConnected === false) {
+      beta.invalidate();
+      throw new ApiError(0, "OFFLINE", "Sem internet. Seus dados locais continuam disponíveis.");
     }
+    try { await beta.confirm(); } catch (error) {
+      const failure = error as Error & {code: string};
+      throw new ApiError(0, failure.code, failure.message);
+    }
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), homologation ? 95000 : 60000);
+  try {
     const response = await fetch(API_BASE_URL + path, {
       ...(homologation ? { redirect: "error" as const } : {}),
       method: options.method ?? "GET",
@@ -79,6 +79,7 @@ async function send<T>(path: string, options: ApiOptions, access?: string): Prom
     return payload as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
+    beta.invalidate();
     throw new ApiError(0, "NETWORK", "Falha temporária de conexão. Verifique a rede e tente novamente.");
   } finally {
     clearTimeout(timer);
