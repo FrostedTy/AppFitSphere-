@@ -40,7 +40,7 @@
       "distribution": "internal",
       "environment": "preview",
       "developmentClient": false,
-      "autoIncrement": false,
+      "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_STAGE": "homologation"
       },
