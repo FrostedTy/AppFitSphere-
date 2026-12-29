@@ -67,6 +67,23 @@ Preencher uma cópia por tentativa com data, responsável, aparelho, Android, ve
 
 ## Decisão e reversão
 
+Os cenários P0-01 a P2-44 continuam vigentes. A rodada de correções acrescenta os casos abaixo. O relato do primeiro APK sobre sobreposição, conexão e inconsistências consta no relatório 6.4. Cada nova execução deve indicar aparelho, versão do Android, build, data e evidência sem dados pessoais.
+
+| ID | Procedimento | Esperado | Observado | Evidência | Situação | Gravidade de falha |
+|---|---|---|---|---|---|---|
+| P0-45 | Abrir Minhas fichas após suspensão natural da Beta; interromper e restaurar a rede. | Progresso, erro, lista local e vazio confirmado são distinguíveis. A conta continua conectada. | — | — | Pendente | Crítica |
+| P0-46 | Alternar Wi-Fi/dados no meio da leitura e do envio de uma série. | A ficha volta a carregar. Uma série permanece uma vez após sincronização. | — | — | Pendente | Crítica |
+| P0-47 | Iniciar na página inicial um treino de ficha com prescrição conhecida. | Um toque abre o bloco correto. Identidade, ordem e metas conferem com a ficha. | — | — | Pendente | Crítica |
+| P0-48 | Escolher outro treino no descanso e repetir intencionalmente um treino concluído. | Agenda original preservada. Cada sessão intencional possui identidade própria. | — | — | Pendente | Crítica |
+| P0-49 | Abrir avulso opcionalmente nomeado, registrar série, fechar e retomar em modo avião. | A mesma sessão reaparece com valores e rascunho da conta correta. | — | — | Pendente | Crítica |
+| P0-50 | Abrir duas áreas com treino em andamento e tocar rapidamente em iniciar/retomar. | Uma única sessão aberta, sem descarte das séries. | — | — | Pendente | Crítica |
+| P1-51 | Testar cabeçalhos e modais com recorte, gestos e três botões. | Relógio, câmera e barras do sistema não encobrem controles. | — | — | Pendente | Alta |
+| P1-52 | Editar a última série com teclado visível, fonte ampliada e TalkBack. | Campo focado e ação alcançáveis, unidade, estado e ordem audíveis. | — | — | Pendente | Alta |
+| P1-53 | Alternar as cinco abas durante edição e usar Voltar no Android. | Retorna ao contexto esperado. Nenhum rascunho desaparece. | — | — | Pendente | Alta |
+| P1-54 | Deixar descanso seguir com tela bloqueada, pausar, ajustar e retomar. | Contagem e notificação correspondem ao prazo persistido. | — | — | Pendente | Alta |
+| P1-55 | Registrar 60 kg × 12 e 65 kg × 8 como aquecimento; encerrar com uma meta pendente. | Resumo de 1.240 kg; aquecimento excluído da evolução; série não realizada no encerramento. | — | — | Pendente | Alta |
+| P2-56 | Revisar a ficha de um dia, uma semana, notas, navegação e telas vazias. | Plural, contraste e identidade consistentes em telas pequenas e grandes. | — | — | Pendente | Média |
+
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
 Exigir P0 aprovado antes de uso durante treinos. Para homologar a fase, exigir evidência por cenário aplicável, repetir falhas corrigidas, justificar indisponibilidades por modelo e obter revisão profissional e aceite do responsável. Manter pendente qualquer item sem evidência.
