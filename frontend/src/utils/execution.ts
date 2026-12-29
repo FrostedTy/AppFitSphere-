@@ -174,6 +174,8 @@ export function totals(r: Run) {
     missing = 0,
     reps = 0,
     volume: number | null = null,
+    workVolume: number | null = null,
+    warmupVolume: number | null = null,
     swaps = 0;
   for (const item of r.items) {
     const done = item.sets.filter((s) => s.done);
@@ -183,11 +185,15 @@ export function totals(r: Run) {
     missing += Math.max(item.targets.length, item.sets.length) - done.length;
     for (const { data } of done) {
       reps += data.repetitions ?? 0;
-      if (external(item, data))
-        volume = (volume ?? 0) + Math.round(data.weightKg! * 100) * data.repetitions! / 100;
+      if (external(item, data)) {
+        const load = Math.round(data.weightKg! * 100) * data.repetitions! / 100;
+        volume = (volume ?? 0) + load;
+        if (data.kind === "warmup") warmupVolume = (warmupVolume ?? 0) + load;
+        if (data.kind === "work") workVolume = (workVolume ?? 0) + load;
+      }
     }
   }
-  return { exercises, count, missing, reps, volume, swaps };
+  return { exercises, count, missing, reps, volume, workVolume, warmupVolume, swaps };
 }
 export function clock(start: number, mono: number) {
   let last = start;

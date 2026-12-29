@@ -1,4 +1,5 @@
 import { countLabel } from "../utils/launch";
+import { analyze, combine, type Session } from "../utils/analysis";
 import {SafeAreaProvider,SafeAreaView} from "react-native-safe-area-context";
 import { Voice } from "./Voice";
 import { applySpeech } from "../utils/voice";
@@ -156,6 +157,13 @@ export function Execution({
     open = locals.find((x) => !x.run.ended);
   const history = previousSets && previousSets.itemId === item?.id ? previousSets.rows : null;
   const stats = useMemo(() => (r ? totals(r) : null), [r]);
+  const personalBests = useMemo(() => {
+    if (!r?.ended) return null;
+    const history = db.read<{ids:string[]}>("history6");
+    if (!history) return null;
+    const downloaded = history.ids.map(id=>db.read<Session>("closed:"+id)).filter((s):s is Session=>s!==null);
+    return analyze(combine(downloaded, locals)).records.filter(record=>record.session.run.id===r.id);
+  }, [db, locals, r]);
   const lock = useRef(false);
   const scroll = useRef<ScrollView>(null);
   const top = () => scroll.current?.scrollTo({ y: 0, animated: false });
@@ -672,7 +680,9 @@ export function Execution({
                           ? "não calculável"
                           : stats.volume.toLocaleString("pt-BR", {maximumFractionDigits:2}) + " kg"}
                       </Text>
-                      <Text style={s.muted}>Aquecimentos ficam fora do volume em Evolução.</Text>
+                      <Text style={s.muted}>Trabalho · {stats.workVolume == null ? "sem volume calculável" : stats.workVolume.toLocaleString("pt-BR")+" kg"}</Text>
+                      <Text style={s.muted}>Aquecimento · {stats.warmupVolume == null ? "sem volume calculável" : stats.warmupVolume.toLocaleString("pt-BR")+" kg"}. Excluído do volume em Evolução.</Text>
+                      {personalBests?.map(record=><Text key={JSON.stringify([record.exercise,record.label,record.unit])} style={s.text}>Recorde no histórico disponível · {record.name} · {record.label} · {record.value.toLocaleString("pt-BR")} {record.unit}</Text>)}
                       <Text style={s.muted}>Trocas temporárias · {stats.swaps}</Text>
                       <Text style={s.muted}>{r.notes || "Sem observações"}</Text>
                     </View>
@@ -1126,11 +1136,11 @@ export function Execution({
                                     }}
                                   />
                                 </View>
-                                <Field
+                                {(!focused || item.notes) ? <Field
                                   label="Observações do exercício"
                                   value={item.notes}
                                   change={(notes) => safe(() => update({ notes }))}
-                                />
+                                /> : null}
                               </View>
                             )}
                             <Btn
@@ -1142,13 +1152,13 @@ export function Execution({
                                 top();
                               }}
                             />
-                            <View style={s.card}>
+                            {(!focused || r.notes) ? <View style={s.card}>
                               <Field
                                 label="Observações da sessão"
                                 value={r.notes}
                                 change={(notes) => safe(() => change({ ...r, notes }))}
                               />
-                            </View>
+                            </View> : null}
                           </>
                         )}
                         <Btn t="Ajustes de descanso" go={() => settingsOpen(!showSettings)} />

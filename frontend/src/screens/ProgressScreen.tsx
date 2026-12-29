@@ -372,11 +372,11 @@ export function ProgressScreen({
           <Btn t="Body" go={body} />
         </View>
         {!chosen && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 7 }}>
+          <View style={s.row}>
             {tabs.map((t) => (
               <Btn key={t} t={t} on={t === tab} go={() => go(t)} />
             ))}
-          </ScrollView>
+          </View>
         )}
       </View>
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>

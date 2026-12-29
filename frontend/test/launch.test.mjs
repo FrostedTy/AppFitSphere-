@@ -85,9 +85,12 @@ test("session includes 1,240 kg of warmups while performance excludes warmups an
     set(60, 12, { kind: "work", assistanceKg: 10 }),
   ];
   assert.equal(totals(run).volume, 1240);
+  assert.equal(totals(run).warmupVolume, 1240);
+  assert.equal(totals(run).workVolume, null);
   assert.equal(analyze([{ run, revision: 1 }]).volume, null);
   run.items[0].sets.push(set(40, 5, { kind: "work" }));
   assert.equal(totals(run).volume, 1440);
+  assert.equal(totals(run).workVolume, 200);
   assert.equal(analyze([{ run, revision: 1 }]).volume, 200);
   assert.equal(countLabel(1, "dia"), "1 dia");
   assert.equal(
