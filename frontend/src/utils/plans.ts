@@ -171,6 +171,40 @@ export function payload(p: Plan) {
     })),
   };
 }
+// Execution plus rest of every set. Missing data gives null instead of a guess.
+export function workoutSeconds(w: Block) {
+  let total = 0;
+  if (!w.exercises.length) return null;
+  for (const { sets } of w.exercises) {
+    if (!sets.length) return null;
+    for (const t of sets) {
+      const a = Number(t.seconds),
+        b = Number(t.restSeconds);
+      if (!a || t.restSeconds == null || String(t.restSeconds) === "" || !Number.isFinite(b)) return null;
+      total += a + b;
+    }
+  }
+  return total;
+}
+// Profile days are offered only while a new plan has no schedule of its own.
+export const suggestedDays = (p: Plan, wanted: number[]) =>
+  p.id || p.available.length || p.workouts.some((w) => w.weekdays.length) ? [] : [...wanted].sort();
+export function timeNote(w: Block, minutes: number | null) {
+  if (!minutes) return "";
+  const own = "Seu perfil reserva " + minutes + " min por treino.";
+  if (!w.exercises.length) return own;
+  const seconds = workoutSeconds(w);
+  if (seconds === null) return own + " Para comparar, informe execução e descanso em todas as séries.";
+  const total = Math.ceil(seconds / 60);
+  return (
+    "Estimativa de " +
+    total +
+    " min, " +
+    (total > minutes ? total - minutes + " min acima dos " : "dentro dos ") +
+    minutes +
+    " min do seu perfil. Não inclui transições."
+  );
+}
 export function summary(p: Plan) {
   const groups = new Map<string, { direct: number; secondary: number; days: Set<number> }>();
   let count = 0,
@@ -179,23 +213,14 @@ export function summary(p: Plan) {
     duration: number | null = 0,
     days = 0;
   for (const w of p.workouts) {
-    const n = w.weekdays.length;
-    if (n && !w.exercises.length) duration = null;
+    const n = w.weekdays.length,
+      seconds = workoutSeconds(w);
+    if (n && duration !== null) duration = seconds === null ? null : duration + seconds * n;
     for (const i of w.exercises) {
       count++;
       sets += i.sets.length;
       weekly += i.sets.length * n;
       if (!n) continue;
-      if (!i.sets.length) duration = null;
-      for (const t of i.sets) {
-        if (duration !== null) {
-          const a = Number(t.seconds),
-            b = Number(t.restSeconds);
-          if (!a || t.restSeconds == null || String(t.restSeconds) === "" || !Number.isFinite(b))
-            duration = null;
-          else duration += (a + b) * n;
-        }
-      }
       for (const key of [i.exercise.muscleGroup || "Sem grupo", ...i.exercise.secondary]) {
         const g = groups.get(key) ?? { direct: 0, secondary: 0, days: new Set<number>() };
         if (key === (i.exercise.muscleGroup || "Sem grupo")) {

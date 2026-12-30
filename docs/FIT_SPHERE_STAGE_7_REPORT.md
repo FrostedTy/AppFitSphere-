@@ -12,7 +12,7 @@ Situação em 30/12/2026: publicado na API da Beta e incluído no APK versionCod
 ## Limites
 
 - Nenhum dado de saúde é pedido. Limitações físicas dependem de consentimento, exclusão, revisão especializada e autorização própria.
-- Experiência e equipamentos já filtram as sugestões de troca. Objetivo, dias, tempo e local ainda não alteram fichas nem sugestões.
+- Experiência e equipamentos já filtram as sugestões de troca. Objetivo e local ainda não alteram fichas nem sugestões. Na Beta 4, dias e tempo também não.
 - "Limpar todas as respostas" apaga os valores. Não é a exclusão de conta.
 
 ## Contrato
@@ -31,6 +31,13 @@ Situação em 30/12/2026: publicado na API da Beta e incluído no APK versionCod
 
 - API: commit `0914099` no serviço da Beta em 30/12/2026, por disparo manual, sem migração. O teste sintético com duas contas fictícias passou nas 33 chamadas e cobre o perfil: repetição, versão antiga, preservação pela Beta 3 e isolamento.
 - APK: versão 1.0.0, versionCode 4, mesmo commit, perfil homologation. SHA-256 `5404A7A2F3F7AFF2EFBE51D113FA97EED6EB6DDBD6281C2A9755DDBAFD96EFC3`. Assinatura válida, mesmo certificado, pacote e permissões da Beta 3.
+
+## Depois da Beta 4, só no código
+
+- Envio do perfil logo após uma tentativa presa, sem esperar 2 minutos.
+- Ficha nova oferece os dias do perfil. Nada é aplicado sem toque. Os dias entram como livres e a pessoa escolhe o treino de cada um. Fichas salvas ou com agenda própria não recebem a sugestão.
+- Cada treino mostra os dias livres e compara a duração estimada com o tempo do perfil. A estimativa soma execução e descanso, sem transições. Se faltar um desses dados em alguma série, o app pede o preenchimento em vez de estimar.
+- Sem mudança na API ou no banco. Conferido por testes automatizados e na versão web com banco temporário: sugestão, aplicação, comparação abaixo e acima do tempo, gravação e ficha antiga intacta. Falta confirmar em aparelho.
 
 ## Reversão
 

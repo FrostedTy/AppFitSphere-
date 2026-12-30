@@ -33,6 +33,8 @@ import {
   numbers,
   payload,
   retryKeys,
+  suggestedDays,
+  timeNote,
   type Plan,
   type Block,
   type Target,
@@ -233,6 +235,12 @@ export function PlanEditor({
     [archived, setArchived] = useState(false);
   const [draft, setDraft] = useState(() => training.read<Plan>("plan-draft"));
   const [advanced, setAdvanced] = useState(false);
+  const [, refreshProfile] = useState(0);
+  const profile = training.profile.read().value;
+  useEffect(() => {
+    if (!preferencesFirst)
+      void Promise.resolve(training.profile.refresh()).then(() => refreshProfile((n) => n + 1));
+  }, [training, preferencesFirst]);
   function clearDraft() {
     training.write("plan-draft", null);
     setDraft(null);
@@ -500,6 +508,9 @@ export function PlanEditor({
     editable = ["editor", "block", "week", "sets", "prefs"].includes(screen);
   const assigned = plan.workouts.findIndex((x) => x.weekdays.includes(day));
   const view = list.filter((x) => !!x.archivedAt === archived);
+  const offered = suggestedDays(plan, profile.days),
+    dayNames = (list: number[]) => list.map((d) => days[d - 1]).join(", "),
+    free = plan.available.filter((d) => !plan.workouts.some((x) => x.weekdays.includes(d)));
   return (
     <Modal visible onRequestClose={back} animationType="slide">
       <SafeAreaProvider><SafeAreaView style={s.root}>
@@ -644,6 +655,19 @@ export function PlanEditor({
             )}
             {screen === "editor" && (
               <>
+                {!!offered.length && (
+                  <View style={s.card}>
+                    <Text style={s.tag}>SUGESTÃO DO SEU PERFIL</Text>
+                    <Text style={s.text}>
+                      Dias · {dayNames(offered)}
+                      {profile.minutes ? "\nTempo por treino · " + profile.minutes + " min" : ""}
+                    </Text>
+                    <Text style={s.muted}>
+                      Os dias entram como livres. Você escolhe o treino de cada um e pode mudar tudo depois.
+                    </Text>
+                    <Btn t="Usar estes dias" go={() => change({ available: offered })} />
+                  </View>
+                )}
                 <View style={s.card}>
                   <Field
                     label="Nome da ficha"
@@ -798,6 +822,10 @@ export function PlanEditor({
                       );
                     })}
                   </View>
+                  {!!free.length && (
+                    <Text style={s.muted}>Dias livres na ficha · {dayNames(free)}</Text>
+                  )}
+                  {!!profile.minutes && <Text style={s.muted}>{timeNote(w, profile.minutes)}</Text>}
                   <Field label="Observações do treino" value={w.notes} change={(notes) => block({ notes })} />
                 </View>
                 <Btn t="＋ Adicionar exercícios" on go={() => setPicker("add")} />
@@ -1056,9 +1084,12 @@ export function PlanEditor({
                   </Text>
                 </View>
                 {orderedBlocks(plan.workouts).map((v, j) => (
-                  <Text key={j} style={s.text}>
-                    {v.name} · {v.weekdays.map((d) => days[d - 1]).join(", ") || "Sem dias"}
-                  </Text>
+                  <View key={j} style={{ gap: 4 }}>
+                    <Text style={s.text}>
+                      {v.name} · {v.weekdays.map((d) => days[d - 1]).join(", ") || "Sem dias"}
+                    </Text>
+                    {!!profile.minutes && <Text style={s.muted}>{timeNote(v, profile.minutes)}</Text>}
+                  </View>
                 ))}
                 <Text style={s.tag}>DISTRIBUIÇÃO SEMANAL</Text>
                 {[...stats.groups].map(([key, g]) => (

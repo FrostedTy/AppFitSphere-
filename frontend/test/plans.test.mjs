@@ -1,6 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { blank, dayChange, move, newItem, numbers, payload, retryKeys, summary } from "../src/utils/plans.ts";
+import {
+  blank,
+  dayChange,
+  move,
+  newItem,
+  numbers,
+  payload,
+  retryKeys,
+  suggestedDays,
+  summary,
+  timeNote,
+  workoutSeconds,
+} from "../src/utils/plans.ts";
 const moveA = {
   id: "a",
   name: "Supino",
@@ -32,6 +44,33 @@ test("schedule reuses blocks and distinguishes rest from unassigned availability
   p = dayChange(dayChange(p, 3, -1), 1, -2);
   assert.deepEqual(p.available, [3]);
   assert.equal(summary(p).days, 0);
+});
+test("profile days are offered only to a new plan without its own schedule", () => {
+  const wanted = [5, 1, 3];
+  assert.deepEqual(suggestedDays(blank(), wanted), [1, 3, 5]);
+  assert.deepEqual(wanted, [5, 1, 3]);
+  assert.deepEqual(suggestedDays(blank(), []), []);
+  assert.deepEqual(suggestedDays({ ...blank(), id: "saved" }, wanted), []);
+  assert.deepEqual(suggestedDays({ ...blank(), available: [2] }, wanted), []);
+  assert.deepEqual(suggestedDays(dayChange(draft, 2, 0), wanted), []);
+  // Accepted days stay free until the person assigns a workout, and reach the API unchanged.
+  const accepted = { ...draft, available: suggestedDays(draft, wanted) };
+  assert.equal(summary(accepted).days, 0);
+  assert.deepEqual(payload(accepted).available, [1, 3, 5]);
+});
+test("profile time is compared only when every set has data", () => {
+  assert.equal(workoutSeconds(block), 90);
+  assert.equal(timeNote(block, null), "");
+  assert.match(timeNote(block, 60), /^Estimativa de 2 min, dentro dos 60 min/);
+  const long = { ...block, exercises: [{ ...block.exercises[0], sets: Array(50).fill(block.exercises[0].sets[0]) }] };
+  assert.match(timeNote(long, 60), /^Estimativa de 75 min, 15 min acima dos 60 min/);
+  assert.match(timeNote({ ...long }, 75), /dentro dos 75 min/);
+  for (const sets of [[], [{ kind: "work", restSeconds: "60" }], [{ kind: "work", seconds: "30" }]]) {
+    const incomplete = { ...block, exercises: [...block.exercises, { ...block.exercises[0], sets }] };
+    assert.equal(workoutSeconds(incomplete), null);
+    assert.match(timeNote(incomplete, 60), /informe execução e descanso/);
+  }
+  assert.equal(timeNote({ ...block, exercises: [] }, 45), "Seu perfil reserva 45 min por treino.");
 });
 test("multiple selection, reorder, replacement discards targets, strict payload", () => {
   const items = [...block.exercises, newItem({ ...moveA, id: "b" })];
