@@ -15,7 +15,7 @@ Fazer o diário funcionar **sem IA** primeiro. Hoje, a única forma de registrar
 | 4. Código de barras | Ler a embalagem e conferir os valores | A definir na entrega | Fonte, e-mail de contato e celular |
 | 5. IA com revisão e voz | Corrigir a estimativa antes de salvar e ditar a refeição | A definir na entrega | Cota da IA |
 
-**Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e ainda faltam testes no celular. A primeira rodada da Beta 4 teve relato positivo em 30/12/2026; restam troca de conta, fotos, voz e dois aparelhos, entre outros. A entrega 0 é correção e já foi feita. Da entrega 1 em diante, só depois desses testes ou com uma decisão expressa do responsável de adiantar.
+**Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e ainda faltam testes no celular. A primeira rodada da Beta 4 teve relato positivo em 30/12/2026; fotos da galeria e voz também funcionaram. Restam troca de conta, câmera e dois aparelhos, entre outros. A entrega 0 é correção e já foi feita. Da entrega 1 em diante, só depois desses testes ou com uma decisão expressa do responsável de adiantar.
 
 As entregas 1 e 2 não têm impedimento técnico. Cada uma é aprovada, testada e enviada em separado. Nenhuma gera APK: ele continua no fim da Fase 2.
 

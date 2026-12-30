@@ -173,6 +173,17 @@ Após a correção, o Início consulta os treinos em andamento ao abrir, ao volt
 - Limite: sem internet, ou antes de a resposta chegar, ainda é possível começar outro treino. Nesse caso, os dois aparecem depois.
 
 Evidência: 82 testes do app, TypeScript e exportações Android e web. O ensaio com dois aparelhos simulados foi repetido e cobriu retomada, finalização no outro aparelho, dois treinos abertos e edição em tela. Confirmar no próximo APK.
+
+### Fotos e voz na Beta 4 em 30/12/2026
+
+Mesmo aparelho e APK do reteste acima (POCO X8 Pro, Android 17, versionCode 4). O responsável recebeu um roteiro e respondeu "fotos ok, voz ok, voz no modo avião ok". Sem capturas nem medidas. Nenhum cenário foi aprovado, pois cada linha exige passos que o roteiro não cobriu.
+
+| Cenários | Coberto pelo roteiro | Falta para aprovar |
+|---|---|---|
+| P0-18 | Consentimento, foto da galeria guardada no aparelho e reaberta em modo avião após fechar o app. | Fotografar com a câmera pelo app, confirmar que a outra conta não vê a foto e que nada é enviado. |
+| P0-21 | Foto excluída do app, com a original preservada na galeria. | Sair da conta, reinstalar em perfil descartável e confirmar a remoção da chave. |
+| P1-33 | Fala "doze repetições com sessenta quilos", com 12 e 60 nos campos e a série sem concluir. Repetida em modo avião. | Número decimal, em silêncio e com ruído. O ambiente do teste não foi informado. |
+
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
 Exigir P0 aprovado antes de uso durante treinos. Para homologar a fase, exigir evidência por cenário aplicável, repetir falhas corrigidas, justificar indisponibilidades por modelo e obter revisão profissional e aceite do responsável. Manter pendente qualquer item sem evidência.
