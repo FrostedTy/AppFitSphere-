@@ -1,6 +1,6 @@
 # Privacidade • Plano para aprovação
 
-Situação em 30/12/2026: as entregas 1 e 2 foram aprovadas e estão prontas só no código. As entregas 3 e 4 continuam como proposta. Não substitui revisão jurídica.
+Situação em 30/12/2026: as entregas 1 a 3 foram aprovadas e estão prontas só no código. A entrega 4 continua como proposta e depende das decisões do responsável. Não substitui revisão jurídica.
 
 ## Recomendação
 
@@ -94,6 +94,17 @@ Os servidores da API ficam nos Estados Unidos, no Render. A região dos bancos n
 - "Baixar meus dados": um arquivo com tudo o que o servidor guarda da conta, em formato aberto. Fotos corporais ficam de fora, com aviso, porque só existem no aparelho.
 - Apagar uma refeição do histórico.
 - Limpar recibos de operações antigos. O prazo precisa ser maior que o tempo em que um celular pode ficar offline, para não duplicar treinos.
+
+**Como ficou (só no código)**
+
+- Perfil → "Baixar meus dados" gera um arquivo JSON. No Android, a pessoa escolhe a pasta na tela do sistema, sem nova permissão nem biblioteca.
+- `GET /api/v1/auth/export` reúne conta, perfil e preferências, autorizações com o texto aceito, medidas, refeições, exercícios próprios, favoritos, fichas, treinos e acessos. Senha e chaves de acesso ficam de fora. Os registros técnicos de envio entram só como quantidade. São até dez pedidos em 15 minutos por conta.
+- Um teste falha se uma nova tabela ligada à conta não for acrescentada ao arquivo.
+- O app tenta enviar o que está pendente antes de gerar o arquivo e avisa se algo ficou de fora.
+- `DELETE /api/v1/nutrition/meals/:id` apaga uma refeição, com confirmação na tela e exige conexão. O total do dia é recalculado.
+- Os recibos de operações com mais de 180 dias são apagados quando a pessoa entra na conta. Quem nunca volta a entrar mantém os seus até excluir a conta. Um celular que passe mais de 180 dias sem enviar pode receber um aviso de conflito em vez da confirmação.
+- Sem migração de banco.
+- Evidência: backend 57 testes em PostgreSQL isolado, frontend 80 testes, TypeScript e exportações Android e web. Na versão web: geração do arquivo, falha de conexão ao excluir e nova tentativa. Falta conferir em Android real a escolha da pasta e a gravação.
 
 ## Entrega 4: política e página web
 

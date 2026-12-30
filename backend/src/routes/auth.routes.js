@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { deleteAccount, getCurrentUser, login, register, refresh, logout } from "../controllers/auth.controller.js";
+import { exportAccount } from "../controllers/export.js";
 import { requireAuth } from "../middleware/require-auth.js";
 
 const router = Router();
@@ -36,5 +37,17 @@ const deletionLimit = rateLimit({
   message: { error: "RATE_LIMIT", message: "Muitas tentativas. Aguarde 15 minutos. Nada foi apagado." },
 });
 router.post("/delete", requireAuth, deletionLimit, deleteAccount);
+router.get(
+  "/export",
+  requireAuth,
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    legacyHeaders: false,
+    keyGenerator: (req) => req.auth.userId,
+    message: { error: "RATE_LIMIT", message: "Muitos pedidos. Aguarde 15 minutos para baixar de novo." },
+  }),
+  exportAccount,
+);
 
 export default router;

@@ -87,8 +87,19 @@ test("concurrent refresh retries rotate once, reuse revokes only this device", a
   await post(null, "/auth/refresh", { refreshToken: first.refreshToken, requestId: randomUUID() }, 401);
   await get(a, "/auth/me");
 });
-test("logout revokes both tokens", async () => {
+test("sign-in removes only this account's old receipts; logout revokes both tokens", async () => {
+  const [old, recent, other] = [randomUUID(), randomUUID(), randomUUID()];
+  const days = (n) => new Date(Date.now() - n * 86400000);
+  await prisma.mutationReceipt.createMany({
+    data: [
+      { userId: a.user.id, key: old, digest: "x", createdAt: days(181) },
+      { userId: a.user.id, key: recent, digest: "x", createdAt: days(179) },
+      { userId: b.user.id, key: other, digest: "x", createdAt: days(181) },
+    ],
+  });
   const login = await post(null, "/auth/login", credentials("ana"), 200);
+  const left = await prisma.mutationReceipt.findMany({ where: { key: { in: [old, recent, other] } } });
+  assert.deepEqual(left.map((x) => x.key).sort(), [recent, other].sort());
   await post(null, "/auth/logout", { refreshToken: login.refreshToken }, 204);
   await get(login, "/auth/me", 401);
   await post(null, "/auth/refresh", { refreshToken: login.refreshToken, requestId: randomUUID() }, 401);
@@ -1218,6 +1229,16 @@ const decision = (user, action, extra = {}) => ({
 });
 const decide = (user, op, status = 200, key = randomUUID()) => put4(user, "/consents", op, status, key);
 const bodies = async (user) => (await get(user, "/progress/body")).items.length;
+test("meals are deleted only by their owner", async () => {
+  const [mine] = (await get(a, "/nutrition/history")).meals;
+  await del(b, "/nutrition/meals/" + mine.id, 404);
+  await del(a, "/nutrition/meals/bad", 400);
+  assert.equal((await get(a, "/nutrition/history")).meals.length, 1);
+  await del(a, "/nutrition/meals/" + mine.id);
+  await del(a, "/nutrition/meals/" + mine.id, 404);
+  const { meals, summary } = await get(a, "/nutrition/history");
+  assert.ok(!meals.length && summary.calories === 0);
+});
 test("consents: texts shown match the archive", async () => {
   const { consentTexts } = await import("../src/consents/texts.js");
   const { consents } = await import("../../frontend/src/utils/consents.ts");
@@ -1360,4 +1381,54 @@ test("two devices: offline measurement after a remote withdrawal waits for a new
   assert.equal(await bodies(b), 1);
   await second.pull(load, consent);
   assert.ok(second.read().consent && !second.read().refused);
+});
+test("export: every kind of account data, nothing secret and nothing from others", async () => {
+  const { Prisma } = await import("@prisma/client");
+  // A new table linked to the account must be added to the file, and then to this list.
+  const covered = {
+    plans: "fichas",
+    favorites: "favoritos",
+    templates: "modelosAvulsos",
+    privateExercises: "exerciciosProprios",
+    sessions: "acessos",
+    receipts: "operacoesRegistradas",
+    consents: "autorizacoes",
+    meals: "refeicoes",
+    workouts: "treinos",
+    bodyWeightEntries: "medidas",
+  };
+  const model = Prisma.dmmf.datamodel.models.find((x) => x.name === "User");
+  assert.deepEqual(
+    model.fields.filter((x) => x.kind === "object").map((x) => x.name).sort(),
+    Object.keys(covered).sort(),
+  );
+  const userId = a.user.id;
+  await decide(a, decision(a, "accept"));
+  await prisma.meal.create({
+    data: { userId, source: "TEXT", description: "Arroz", calories: 100.5, proteinGrams: 1, carbohydratesGrams: 1, fatGrams: 1 },
+  });
+  await get(null, "/auth/export", 401);
+  const file = await get(a, "/auth/export");
+  assert.equal(file.conta.email, "ana@example.org");
+  assert.equal(file.refeicoes.at(-1).calories, 100.5);
+  assert.match(file.autorizacoes[0].text, /^Autorizo/);
+  assert.ok(file.modelosAvulsos.every((x) => x.planId === null));
+  const where = { userId };
+  const totals = {
+    fichas: await prisma.trainingPlan.count({ where }),
+    favoritos: await prisma.exerciseFavorite.count({ where }),
+    modelosAvulsos: await prisma.workoutTemplate.count({ where: { userId, planId: null } }),
+    exerciciosProprios: await prisma.exercise.count({ where: { ownerId: userId } }),
+    treinos: await prisma.workout.count({ where }),
+    medidas: await prisma.bodyWeightEntry.count({ where }),
+  };
+  for (const [key, n] of Object.entries(totals)) assert.equal(file[key].length, n, key);
+  assert.ok(totals.fichas && totals.treinos && totals.exerciciosProprios && file.operacoesRegistradas);
+  assert.ok(file.treinos.some((x) => x.exercises.some((e) => e.sets.length)));
+  const text = JSON.stringify(file);
+  const { passwordHash } = await prisma.user.findUnique({ where: { id: userId } });
+  const tokens = await prisma.refreshToken.findMany();
+  for (const secret of [passwordHash, "passwordHash", "requestHash", "digest", ...tokens.map((x) => x.hash)])
+    assert.ok(!text.includes(secret));
+  assert.ok(!text.includes(b.user.id) && !text.includes("bob@example.org"));
 });

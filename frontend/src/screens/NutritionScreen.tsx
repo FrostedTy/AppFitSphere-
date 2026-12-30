@@ -13,7 +13,7 @@ import {
   View
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { analyzeNutrition, getDailyMealHistory, type MealPhoto } from "../services/nutrition";
+import { analyzeNutrition, deleteMeal, getDailyMealHistory, type MealPhoto } from "../services/nutrition";
 import type { DailyMealHistory, MealHistoryItem } from "../types/nutrition";
 
 import {colors as C} from "../theme";
@@ -257,6 +257,11 @@ export function NutritionScreen({ owner, token, onBack }: { owner: string; token
             onNext={() => setSelectedDate((date) => shiftDate(date, 1))}
             onToday={() => setSelectedDate(today)}
             onRetry={() => setHistoryReload((revision) => revision + 1)}
+            onDelete={async (id) => {
+              await deleteMeal(token, id);
+              if (result?.id === id) startOver();
+              setHistoryReload((revision) => revision + 1);
+            }}
           />
 
           <View style={styles.footerLine}><View style={styles.rule} /><Text style={styles.footerText}>FIT SPHERE · NUTRIÇÃO</Text><View style={styles.rule} /></View>
@@ -280,7 +285,8 @@ function DailyHistory({
   onPrevious,
   onNext,
   onToday,
-  onRetry
+  onRetry,
+  onDelete
 }: {
   history: DailyMealHistory | null;
   selectedDate: string;
@@ -292,7 +298,24 @@ function DailyHistory({
   onNext: () => void;
   onToday: () => void;
   onRetry: () => void;
+  onDelete: (id: string) => Promise<void>;
 }) {
+  const [asking, ask] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const choose = (id: string) => { ask(id); setDeleteError(""); };
+  const confirmDelete = async () => {
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await onDelete(asking);
+      ask("");
+    } catch (cause) {
+      setDeleteError(cause instanceof Error ? cause.message : "Não foi possível excluir a refeição.");
+    } finally {
+      setDeleting(false);
+    }
+  };
   return (
     <View style={styles.historySection}>
       <View style={styles.historySectionHeader}>
@@ -356,6 +379,16 @@ function DailyHistory({
                     <Text style={styles.mealMacroText}><Text style={{ color: C.orange }}>C </Text>{formatMacro(meal.carbohydratesGrams)} g</Text>
                     <Text style={styles.mealMacroText}><Text style={{ color: C.blue }}>G </Text>{formatMacro(meal.fatGrams)} g</Text>
                   </View>
+                  {asking === meal.id ? (
+                    <View style={{ gap: 8, marginTop: 12 }}>
+                      <Text style={{ color: C.text, fontSize: 15 }}>Excluir esta refeição da sua conta? Não dá para desfazer.</Text>
+                      {deleteError ? <InlineError message={deleteError} /> : null}
+                      <Btn t={deleting ? "Excluindo…" : "Confirmar exclusão"} danger off={deleting} go={() => void confirmDelete()} />
+                      <Btn t="Cancelar" off={deleting} go={() => choose("")} />
+                    </View>
+                  ) : (
+                    <View style={{ marginTop: 12, alignItems: "flex-start" }}><Btn t="Excluir refeição" danger off={deleting} go={() => choose(meal.id)} /></View>
+                  )}
                 </View>
               ))}
             </View>

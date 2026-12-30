@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
-import { HttpError } from "../lib/http.js";
+import { asyncHandler, HttpError, parseOrThrow, uuidSchema } from "../lib/http.js";
 import { env } from "../config/env.js";
 import prisma from "../lib/prisma.js";
 
@@ -181,6 +181,14 @@ export async function getDailyMealHistory(req, res, next) {
     return next(error);
   }
 }
+
+/** DELETE /api/v1/nutrition/meals/:id */
+export const deleteMeal = asyncHandler(async (req, res) => {
+  const id = parseOrThrow(uuidSchema, req.params.id, "Refeição inválida.");
+  const { count } = await prisma.meal.deleteMany({ where: { id, userId: req.auth.userId } });
+  if (!count) throw new HttpError(404, "Refeição não encontrada.");
+  res.sendStatus(204);
+});
 
 /**
  * POST /api/v1/nutrition/analyze

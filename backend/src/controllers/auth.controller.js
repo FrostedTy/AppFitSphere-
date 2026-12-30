@@ -70,7 +70,14 @@ function authResponse(user, sessionId, refreshToken) {
   };
 }
 
+// Longer than a phone may plausibly stay offline with unsent work. Removing a receipt too early
+// would make a late retry look like a new operation.
+const RECEIPT_DAYS = 180;
+
 async function openSession(user) {
+  await prisma.mutationReceipt.deleteMany({
+    where: { userId: user.id, createdAt: { lt: new Date(Date.now() - RECEIPT_DAYS * 86400000) } },
+  });
   const token = randomBytes(48).toString("base64url");
   const session = await prisma.authSession.create({
     data: {

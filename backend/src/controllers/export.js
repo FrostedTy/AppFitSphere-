@@ -1,0 +1,88 @@
+import { Prisma } from "@prisma/client";
+import prisma from "../lib/prisma.js";
+import { consentTexts } from "../consents/texts.js";
+import { asyncHandler } from "../lib/http.js";
+import { found } from "./workouts.controller.js";
+
+// Decimal columns would otherwise become text in the file.
+const plain = (x) =>
+  Prisma.Decimal.isDecimal(x)
+    ? x.toNumber()
+    : x instanceof Date || x === null || typeof x !== "object"
+      ? x
+      : Array.isArray(x)
+        ? x.map(plain)
+        : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, plain(v)]));
+
+const omit = { userId: true };
+const templates = {
+  omit,
+  orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+  include: {
+    exercises: {
+      orderBy: { order: "asc" },
+      include: { exercise: { select: { name: true } }, sets: { orderBy: { setNumber: "asc" } } },
+    },
+  },
+};
+
+export const exportAccount = asyncHandler(async (req, res) => {
+  const { userId } = req.auth;
+  const where = { userId };
+  // A single snapshot, so the parts of the file agree with each other.
+  const data = await prisma.$transaction(
+    async (tx) => ({
+      conta: found(
+        await tx.user.findUnique({ where: { id: userId }, omit: { passwordHash: true, trainingOptions: true } }),
+      ),
+      perfilEPreferencias: (
+        await tx.user.findUnique({ where: { id: userId }, select: { trainingOptions: true } })
+      ).trainingOptions,
+      autorizacoes: (await tx.consent.findMany({ where, omit, orderBy: { recordedAt: "asc" } })).map((x) => ({
+        ...x,
+        text: consentTexts[x.purpose]?.[x.version] ?? null,
+      })),
+      medidas: await tx.bodyWeightEntry.findMany({ where, omit, orderBy: { measuredAt: "asc" } }),
+      refeicoes: await tx.meal.findMany({ where, omit, orderBy: { consumedAt: "asc" } }),
+      exerciciosProprios: await tx.exercise.findMany({
+        where: { ownerId: userId },
+        omit: { ownerId: true, searchTerms: true },
+        orderBy: { createdAt: "asc" },
+      }),
+      favoritos: await tx.exerciseFavorite.findMany({
+        where,
+        omit,
+        include: { exercise: { select: { name: true } } },
+        orderBy: { createdAt: "asc" },
+      }),
+      fichas: await tx.trainingPlan.findMany({
+        where,
+        omit,
+        include: { workouts: templates },
+        orderBy: { updatedAt: "asc" },
+      }),
+      modelosAvulsos: await tx.workoutTemplate.findMany({ where: { userId, planId: null }, ...templates }),
+      treinos: await tx.workout.findMany({
+        where,
+        omit,
+        orderBy: { createdAt: "asc" },
+        include: {
+          exercises: { orderBy: { order: "asc" }, include: { sets: { orderBy: { setNumber: "asc" } } } },
+        },
+      }),
+      acessos: await tx.authSession.findMany({ where, omit, orderBy: { expiresAt: "asc" } }),
+      operacoesRegistradas: await tx.mutationReceipt.count({ where }),
+    }),
+    { isolationLevel: "RepeatableRead", maxWait: 10000, timeout: 60000 },
+  );
+  res.json({
+    formato: "fit-sphere-dados",
+    versao: 1,
+    geradoEm: new Date(),
+    leiame:
+      "Dados que o servidor do Fit Sphere guarda da sua conta. Horários em UTC, pesos em quilos e medidas em centímetros. " +
+      "Não inclui a senha nem as chaves de acesso, guardadas apenas como código irreversível, e resume os registros técnicos de envio à quantidade. " +
+      "Fotos corporais e lembretes ficam só no aparelho.",
+    ...plain(data),
+  });
+});

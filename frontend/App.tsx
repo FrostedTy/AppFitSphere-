@@ -17,6 +17,7 @@ import {
   View,
   type TextInputProps
 } from "react-native";
+import { MyData } from "./src/components/MyData";
 import { AccountExit, eraseDevice } from "./src/components/AccountExit";
 import { deleteAccount, getCurrentUser, login, register } from "./src/services/auth";
 import { syncReminders } from "./src/services/reminders";
@@ -242,6 +243,7 @@ function Profile({user,token,db,logout,reminders,body,remove,eraseLocal}:{remove
  <Btn t="Preferências de treinamento" go={()=>show(true)}/><Btn t="Lembretes" go={reminders}/><Btn t="Fit Sphere Body" go={body}/>
  <Text style={s.muted}>{db.status()||"Dados locais desta conta"}</Text>
  <Btn t="Dados offline e sincronização" go={()=>open("")}/>
+ <MyData db={db} token={token}/>
  <Btn t="Sair da conta" go={logout}/>
  <Btn t="Sair e apagar dados deste aparelho" go={()=>leave("device")}/>
  <Btn t="Excluir minha conta" danger go={()=>leave("account")}/>

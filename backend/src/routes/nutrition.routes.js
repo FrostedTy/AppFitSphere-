@@ -4,7 +4,7 @@ import { HttpError } from "../lib/http.js";
 import multer from "multer";
 import { env } from "../config/env.js";
 import { consentFor } from "../controllers/consents.js";
-import { analyzeMeal, getDailyMealHistory } from "../controllers/nutrition.controller.js";
+import { analyzeMeal, deleteMeal, getDailyMealHistory } from "../controllers/nutrition.controller.js";
 
 const router = Router();
 
@@ -38,6 +38,7 @@ const upload = multer({
 });
 
 router.get("/history", getDailyMealHistory);
+router.delete("/meals/:id", deleteMeal);
 router.post(
   "/analyze",
   rateLimit({

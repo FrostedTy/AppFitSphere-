@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import { API_BASE_URL, apiRequest } from "./api";
+import { ApiError } from "./session";
 import type { DailyMealHistory, MealHistoryItem } from "../types/nutrition";
 
 export type MealPhoto = {
@@ -79,6 +80,15 @@ export function analyzeNutrition(token: string, input: AnalyzeNutritionInput): P
     token,
     body: { description: input.description.trim() }
   }).then(validateMeal);
+}
+
+export async function deleteMeal(token: string, id: string): Promise<void> {
+  try {
+    await apiRequest<void>("/api/v1/nutrition/meals/" + id, { method: "DELETE", token });
+  } catch (error) {
+    // Already gone: another device deleted it, or an earlier answer was lost.
+    if (!(error instanceof ApiError && error.status === 404)) throw error;
+  }
 }
 
 export async function getDailyMealHistory(token: string, date: string, timeZone: string): Promise<DailyMealHistory> {
