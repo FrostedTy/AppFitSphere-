@@ -1,0 +1,133 @@
+# Etapa 8 • Nutrição e hidratação, plano para aprovação
+
+Situação em 30/12/2026: proposta, sem código. Não substitui revisão de nutricionista nem jurídica.
+
+## Recomendação
+
+Fazer o diário funcionar **sem IA** primeiro. Hoje, a única forma de registrar uma refeição é a análise pelo Gemini. Na Beta, que não tem IA, a tela de Nutrição não registra nada.
+
+| Entrega | O que a pessoa ganha | Banco | Depende de você |
+| --- | --- | --- | --- |
+| 0. Ajuste do peso na tela inicial | A autorização das medidas vale também ali | Não muda | Não |
+| 1. Diário manual | Registrar, corrigir e repetir refeições, também sem internet | Migração | Não |
+| 2. Metas e água | Definir as próprias metas e registrar água | Migração | Não |
+| 3. Busca de alimentos | Escolher o alimento e a porção, e o app calcula | A definir na entrega | Fonte da tabela |
+| 4. Código de barras | Ler a embalagem e conferir os valores | A definir na entrega | Fonte, e-mail de contato e celular |
+| 5. IA com revisão e voz | Corrigir a estimativa antes de salvar e ditar a refeição | A definir na entrega | Cota da IA |
+
+As entregas 0 a 2 podem ser feitas já. Cada uma é aprovada, testada e enviada em separado. Nenhuma gera APK: ele continua no fim da Fase 2.
+
+## Como está hoje
+
+| Item | Situação |
+| --- | --- |
+| Registrar por texto ou foto | Existe, só pela IA e só com internet |
+| Conferir antes de salvar | Não existe. A estimativa é gravada direto |
+| Corrigir uma refeição | Não existe. Só excluir, no código, ainda fora da Beta |
+| Registrar refeição de outro dia ou horário | Não existe. Vale a hora da análise |
+| Metas de calorias e macronutrientes | O painel já mostra, mas não há onde preencher |
+| Uso sem internet | Não existe na nutrição |
+| Busca de alimentos, código de barras, voz e água | Não existem |
+
+## Entrega 0: peso na tela inicial
+
+Ao preparar este plano, encontrei uma falha na entrega de aceite. A tela inicial tem um campo "Registrar pesagem" que não mostra o pedido de autorização:
+
+- quem nunca autorizou consegue gravar o peso sem ver o texto;
+- quem retirou a autorização recebe só um aviso de recusa, sem saber onde autorizar;
+- a pesagem feita ali não funciona sem internet, diferente da feita em Fit Sphere Body.
+
+Correção: usar o mesmo pedido de autorização e a mesma fila sem internet de Fit Sphere Body. Não chegou a nenhum celular, porque o aceite ainda não está em APK.
+
+## Entrega 1: diário manual
+
+- Registrar nome, refeição do dia (café, almoço, jantar ou lanche), data e hora, porção, calorias e macronutrientes.
+- Só o nome é obrigatório. Valor não informado aparece como "não informado", nunca como zero, e o total do dia avisa que está incompleto.
+- Editar, excluir, repetir uma refeição anterior e salvar favoritas.
+- Funcionar sem internet, com a mesma fila segura dos treinos e das medidas.
+- Mostrar a origem de cada registro: manual, tabela, embalagem ou estimativa por IA.
+- Avisar, sem bloquear, quando as calorias digitadas não combinarem com os macronutrientes.
+
+**Compatibilidade:** os apps já instalados recusam o diário inteiro se receberem uma origem desconhecida. A API atual deve continuar respondendo no formato antigo, e o app novo usa rotas novas. Falta definir como a rota antiga mostra uma refeição com valores não informados, sem fingir que são zero.
+
+## Entrega 2: metas e água
+
+- A pessoa digita as próprias metas de calorias, proteína, carboidratos, gorduras e água. Todas opcionais.
+- O app **não calcula nem sugere** metas. Isso pertence à Etapa 14 e exige nutricionista.
+- Água: botões para copo e garrafa com volume ajustável, correção e histórico do dia. Também sem internet.
+- Sem mensagens de culpa, sem elogio por comer menos e sem meta de água padrão.
+- Lembrete de água opcional, só no aparelho.
+
+## Entrega 3: busca de alimentos
+
+| Fonte | O que encontrei | Proposta |
+| --- | --- | --- |
+| [TACO](https://www.nescon.medicina.ufmg.br/biblioteca/imagem/1549.pdf), Unicamp | Permite reprodução total ou parcial com citação da fonte. Valores por 100 g de parte comestível. Não fala em uso comercial | **Usar**, depois de confirmar por escrito com o NEPA/Unicamp |
+| [TBCA](https://www.tbca.net.br/), USP | Proíbe reprodução e comercialização. Uso comercial só com os coordenadores | Não usar sem acordo |
+| [USDA FoodData Central](https://fdc.nal.usda.gov/faq/), EUA | Cita uso em aplicativos comerciais. A licença não aparece na página lida | Reserva. Alimentos e nomes em inglês |
+
+- A tabela vai dentro do app, então a busca funciona sem internet.
+- A pessoa escolhe o alimento e informa os gramas. Medidas caseiras, como colher e concha, ficam para depois da revisão de nutricionista.
+- Dado ausente na tabela continua ausente.
+- Guardar no diário os valores usados no dia. Uma atualização da tabela não muda o passado.
+
+## Entrega 4: código de barras
+
+- O leitor do Google para Android, disponível pelo [módulo de câmera do Expo](https://docs.expo.dev/versions/v57.0.0/sdk/camera.md), dispensa a permissão de câmera no app. Exige biblioteca nova, com versão compatível, e teste em celular.
+- Fonte proposta: [Open Food Facts](https://world.openfoodfacts.org/terms-of-use). Permite uso comercial, com crédito e link. Bases derivadas dela precisam ser compartilhadas sob a mesma licença, por isso ficaria separada da TACO.
+- A base é colaborativa e não garante exatidão. O app mostra os valores para conferir com a embalagem antes de salvar.
+- Produto não encontrado leva ao registro manual, já com o código preenchido.
+- A consulta passa pela nossa API, que envia só o número do código, sem dados da pessoa. O limite é de [15 consultas por minuto por endereço](https://openfoodfacts.github.io/openfoodfacts-server/api/). Como todas sairiam do mesmo servidor, é preciso guardar as respostas e avaliar baixar a base.
+- O serviço pede um e-mail de contato na identificação do app. Usar o e-mail público da política, nunca o pessoal sem sua autorização.
+
+## Entrega 5: IA com revisão e voz
+
+- A estimativa abre como rascunho. Nada entra no diário antes de "Confirmar".
+- Mostrar os alimentos que a IA identificou e a porção de cada um, editáveis.
+- Voz: ditar a descrição com o reconhecimento do próprio aparelho, já usado nos treinos, sem guardar áudio.
+- Com a IA desligada, esconder o botão de análise e deixar o registro manual como principal. Essa parte entra já na entrega 1.
+- Continua exigindo a autorização da entrega de aceite e a decisão sobre a cota.
+
+## Privacidade e saúde
+
+- O diário alimentar pode revelar informação de saúde. Já existe essa pergunta no [rascunho da política](FIT_SPHERE_PRIVACY_POLICY_DRAFT.md). Até a resposta jurídica, proponho um aviso curto no primeiro uso. Se o jurídico pedir autorização, usamos o registro de aceite que já existe.
+- Não pedir doença, alergia, dieta médica, gravidez nem transtorno alimentar.
+- Não relacionar automaticamente alimentação e peso nesta etapa.
+- Toda tabela nova entra em "Baixar meus dados" e na exclusão da conta. Um teste já falha se a primeira for esquecida.
+- Atualizar a política com as novas empresas antes de cada publicação.
+
+## O que resta na Fase 2
+
+| Etapa | Situação | Observação |
+| --- | --- | --- |
+| 7. Perfil | Quase toda no código | Falta a parte 2 das limitações, que espera revisão profissional |
+| 8. Nutrição | Este plano | |
+| 9. Sono, fadiga, disposição e check-in manual | Não iniciada | É dado de saúde: precisa de um novo texto de autorização |
+| 10. Huawei, Health Connect e relógios | Não iniciada | Precisa de conta de desenvolvedor, aprovação da Huawei e aparelhos reais |
+| 11. Painel integrado | Não iniciada | Depende das etapas 8, 9 e 10. Funciona com lacunas |
+
+**Atenção à regra do APK:** a etapa 10 só pode ser conferida com o app instalado em um celular. Quando chegarmos nela, vou precisar combinar com você um APK de teste antes do fim da fase, ou deixar a etapa 10 para depois dele.
+
+## Fora desta etapa
+
+Metas calculadas e nutrição adaptativa (14), geladeira e ingredientes por foto (16), receitas, planejamento e lista de compras (17).
+
+## Decisões do responsável
+
+1. Aprovar as entregas 0 a 2, nesta ordem.
+2. Escrever ao NEPA/Unicamp sobre o uso da TACO em um app que terá plano pago. Posso redigir a mensagem para você enviar.
+3. Aceitar o Open Food Facts, com crédito visível no app.
+4. IA no lançamento: cota paga ou desligada. Já pendente na política.
+5. Quem será o nutricionista que revisará porções, avisos e textos antes do lançamento.
+
+As entregas 0 a 2 não dependem das decisões 2 a 5.
+
+## Aceite
+
+- Registrar, editar, repetir e excluir sem internet, fechar o app e conferir que o envio posterior não duplica nem perde nada.
+- Refeição com valor ausente não vira zero, e o total avisa que está incompleto.
+- Uma pessoa não vê nem altera o diário, as metas e a água de outra.
+- Os apps já instalados continuam abrindo o diário depois da API nova.
+- Migrações testadas em banco vazio e com dados.
+- Nada é gravado a partir da IA ou da embalagem sem confirmação.
+- Conferência em Android real e revisão de nutricionista antes do lançamento.
