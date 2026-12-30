@@ -184,6 +184,19 @@ Mesmo aparelho e APK do reteste acima (POCO X8 Pro, Android 17, versionCode 4). 
 | P0-21 | Foto excluída do app, com a original preservada na galeria. | Sair da conta, reinstalar em perfil descartável e confirmar a remoção da chave. |
 | P1-33 | Fala "doze repetições com sessenta quilos", com 12 e 60 nos campos e a série sem concluir. Repetida em modo avião. | Número decimal, em silêncio e com ruído. O ambiente do teste não foi informado. |
 
+O responsável também relatou que a área de fotos parece só uma tela de visualização, sem informações nem menu interativo. A leitura do código explica o relato: data, posição e nota só aparecem antes de guardar e não podem ser editadas depois. As fotos guardadas são botões de texto, sem miniatura, e a foto não é ligada ao peso nem às medidas do dia. A comparação de duas datas existe, mas com pouco destaque. É uma melhoria de uso, sem perda de dados, e aguarda decisão.
+
+### Complemento no computador em 30/12/2026
+
+Código atual da develop, sem Android, câmera ou microfone. Passaram os 30 testes automáticos de medidas, fotos, voz e execução. Nenhum cenário físico é aprovado por este ensaio.
+
+| Cenários | Resultado no computador | Falta no aparelho |
+|---|---|---|
+| P0-18, P0-21 | Cofre recusou a leitura por outra conta. Exclusão removeu arquivo e chave. | Câmera, segunda conta e reinstalação. |
+| P1-33 | Texto com "doze vírgula cinco quilos", "22,5 kg" e "17.5 quilos" preencheu o decimal correto. | Falar o decimal, em silêncio e com ruído. |
+
+Achado não corrigido: "vinte e dois e meio quilos" e "vinte e dois quilos e meio" não são entendidos. O app não altera os campos nesses casos.
+
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
 Exigir P0 aprovado antes de uso durante treinos. Para homologar a fase, exigir evidência por cenário aplicável, repetir falhas corrigidas, justificar indisponibilidades por modelo e obter revisão profissional e aceite do responsável. Manter pendente qualquer item sem evidência.
