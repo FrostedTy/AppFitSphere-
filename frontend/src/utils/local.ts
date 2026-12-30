@@ -27,6 +27,17 @@ export function sqlite(db: Sql): KV {
       ).map((row) => row.k),
   };
 }
+// Fires once when a connection returns after being lost, not on every network update.
+export function onReconnect(run: () => void) {
+  let offline = false;
+  return ({ isConnected }: { isConnected: boolean | null }) => {
+    if (isConnected === false) offline = true;
+    else if (isConnected && offline) {
+      offline = false;
+      run();
+    }
+  };
+}
 type Ack = { id: string; revision: number };
 export function training(db: KV, owner: string, uuid: () => string) {
   if (!owner || owner.includes(":")) throw Error("Conta inválida");

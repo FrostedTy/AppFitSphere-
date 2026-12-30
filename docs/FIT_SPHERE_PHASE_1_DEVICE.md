@@ -85,6 +85,17 @@ Os cenários P0-01 a P2-44 continuam vigentes. A rodada de correções acrescent
 | P0-57 | Com a correção do relógio instalada, bloquear a tela por mais de 2 minutos durante um descanso. Depois manter o app em segundo plano por horas, iniciar outro treino e finalizar. | Descanso e duração conferem com um relógio externo. O treino finaliza sem pedir correção da hora. | — | — | Pendente | Crítica |
 | P2-56 | Revisar a ficha de um dia, uma semana, notas, navegação e telas vazias. | Plural, contraste e identidade consistentes em telas pequenas e grandes. | — | — | Pendente | Média |
 
+### Ensaio parcial de 30/12/2026
+
+Relato e capturas do responsável em Android com navegação por gestos. Build Beta 1.0.0 informada como versionCode 2. Modelo e versão do Android a confirmar. Nenhum cenário completo foi aprovado, pois cada linha exige passos adicionais.
+
+| Cenários | Observado | Tratamento |
+|---|---|---|
+| P0-12, P0-15 | Treino da ficha registrado e concluído offline, com 1.250 kg no total, 600 kg de trabalho e 650 kg de aquecimento. Cópia local e envio pendente visíveis. A sessão apareceu na lista após religar a internet e reiniciar o app. | Falta interromper a resposta do servidor. |
+| P0-46 | O envio só foi percebido depois de reiniciar o app. | O app agora envia ao recuperar a conexão e atualiza a lista. Repetir no próximo APK. |
+| P1-55 | Com sete exercícios sem registro e sem séries prescritas, o resumo mostrou 0 não realizadas. | O resumo agora informa também os exercícios não realizados. Repetir no próximo APK. |
+| P1-51 | Relógio e barra de gestos não encobriram os controles nas três telas capturadas. | Faltam navegação por três botões e as demais telas. |
+
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
 Exigir P0 aprovado antes de uso durante treinos. Para homologar a fase, exigir evidência por cenário aplicável, repetir falhas corrigidas, justificar indisponibilidades por modelo e obter revisão profissional e aceite do responsável. Manter pendente qualquer item sem evidência.

@@ -23,6 +23,7 @@ import {
 } from "../services/workouts";
 import { fields,kinds,type Metric } from "../utils/plans";
 import {TrainToday} from "../components/TrainToday";
+import { countLabel } from "../utils/launch";
 import { Execution,fromPlan } from "../components/Execution";
 import { PlanEditor } from "../components/PlanEditor";
 import { ExerciseCatalog } from "../components/ExerciseCatalog";
@@ -64,6 +65,16 @@ export function WorkoutsScreen({ token, onBack,training }: { training:import("..
   }, [token]);
 
   useEffect(() => { void loadWorkouts(); }, [loadWorkouts]);
+  // Finished sessions only reach the remote list after the local queue is confirmed.
+  useEffect(() => {
+    const waiting = () => training.list().filter((x) => x.run.ended && x.pending.length).length;
+    let before = waiting();
+    return training.listen(() => {
+      const now = waiting();
+      if (now < before) void loadWorkouts();
+      before = now;
+    });
+  }, [training, loadWorkouts]);
 
   const openWorkout = async (workout: Workout) => {
     if(workout.execution){showExecution(workout.id);return}
@@ -225,7 +236,7 @@ export function WorkoutsScreen({ token, onBack,training }: { training:import("..
               <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={()=>setShowExercisePicker(true)}><Text style={styles.primaryButtonText}>Catálogo de exercícios</Text></Pressable>
               <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={()=>setPlans(true)}><Text style={styles.primaryButtonText}>Minhas fichas e planejamento semanal</Text></Pressable>
               <View style={styles.listHeader}>
-                <View><Text style={styles.sectionTitle}>Sessões</Text><Text style={styles.sectionSubtitle}>{workouts.length} {workouts.length === 1 ? "treino" : "treinos"} cadastrados</Text></View>
+                <View><Text style={styles.sectionTitle}>Sessões</Text><Text style={styles.sectionSubtitle}>{countLabel(workouts.length, "sessão registrada", "sessões registradas")}</Text></View>
 
               </View>
 

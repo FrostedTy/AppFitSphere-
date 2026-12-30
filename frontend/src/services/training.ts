@@ -1,11 +1,12 @@
 import { randomUUID } from "expo-crypto";
 import { AppState, Platform } from "react-native";
 import * as Notifications from "expo-notifications";
+import NetInfo from "@react-native-community/netinfo";
 import { apiRequest } from "./api";
 import { storage } from "./local";
 import { pages } from "./history";
 import { bodyStore } from "../utils/body";
-import { training } from "../utils/local";
+import { onReconnect, training } from "../utils/local";
 import { restDeadline, type Run, type Cache } from "../utils/execution";
 import type { Plan } from "../utils/plans";
 import { loadCatalog } from "./catalog";
@@ -148,11 +149,21 @@ export function connect(owner: string, token: string) {
       const sub = AppState.addEventListener("change", (s) => {
         if (s === "active") void flush(true);
       });
+      const network = NetInfo.addEventListener(
+        onReconnect(() => {
+          // Wait for an attempt already failing offline, then send without its accumulated delay.
+          void Promise.resolve(running).then(() => {
+            attempts = 0;
+            return flush(true);
+          });
+        }),
+      );
       return () => {
         closed = true;
         clearInterval(tick);
         clearTimeout(timer);
         sub.remove();
+        network();
       };
     },
   };

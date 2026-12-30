@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { sqlite, training } from "../src/utils/local.ts";
+import { onReconnect, sqlite, training } from "../src/utils/local.ts";
 import {
   begin,
   exercise,
@@ -17,6 +17,7 @@ import {
   left,
   stopRest,
   totals,
+  remainingLabel,
   complete,
 } from "../src/utils/execution.ts";
 const path = join(tmpdir(), "training-" + randomUUID() + ".db");
@@ -89,6 +90,35 @@ test("swap preserves prior sets and separates volume and incomplete targets", ()
   assert.equal(totals(out).missing, 1);
   assert.ok(!complete({ repetitions: 8 }, "Carga e repetições"));
   assert.ok(complete({ seconds: 40 }, "Tempo"));
+});
+test("summary: exercises without prescribed sets are reported as not performed", () => {
+  const r = begin(randomUUID(), "Push B", Array.from({ length: 8 }, make), 1000);
+  r.items[0].sets = [1, 2].map(() => ({
+    id: randomUUID(),
+    done: true,
+    data: { weightKg: 60, repetitions: 10 },
+  }));
+  const stats = totals(r);
+  assert.deepEqual([stats.exercises, stats.missing, stats.untouched], [1, 0, 7]);
+  assert.equal(remainingLabel(stats, true), "7 exercícios não realizados");
+  assert.equal(remainingLabel(stats, false), "7 exercícios restantes");
+  // A swapped exercise counts once, through its substitute.
+  assert.equal(totals(swap(r, 1, make())).untouched, 7);
+  r.items[1].targets = [{}, {}, {}];
+  assert.equal(remainingLabel(totals(r), true), "3 séries e 7 exercícios não realizados");
+  assert.equal(remainingLabel({ missing: 1, untouched: 0 }, true), "1 série não realizada");
+  assert.equal(remainingLabel({ missing: 0, untouched: 1 }, false), "1 exercício restante");
+  assert.equal(remainingLabel({ missing: 0, untouched: 0 }, true), "0 séries não realizadas");
+});
+test("reconnect: sends once when the connection returns and ignores other updates", () => {
+  let sent = 0;
+  const listen = onReconnect(() => sent++);
+  for (const isConnected of [true, null, true]) listen({ isConnected });
+  assert.equal(sent, 0);
+  for (const isConnected of [false, null, false, true, true]) listen({ isConnected });
+  assert.equal(sent, 1);
+  for (const isConnected of [false, true]) listen({ isConnected });
+  assert.equal(sent, 2);
 });
 test("real SQLite: offline start, draft, restart, rotation and isolation", async () => {
   const first = training(open(), "a", randomUUID),
