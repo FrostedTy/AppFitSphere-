@@ -10,6 +10,18 @@ test("speech transcript numbers, kg, RIR, RPE and rest", () => {
     ["RPE oito vírgula cinco", { rpe: "8.5" }],
     ["Descanso de noventa segundos.", { restSeconds: "90" }],
     ["Descanso dois minutos", { restSeconds: "120" }],
+    ["Dez repetições com vinte e dois e meio quilos", { repetitions: "10", weightKg: "22.5" }],
+    ["Dez repetições com vinte e dois quilos e meio.", { repetitions: "10", weightKg: "22.5" }],
+    ["10 repetições com 22 kg e meio", { repetitions: "10", weightKg: "22.5" }],
+    ["10 reps com 22 e meio kg", { repetitions: "10", weightKg: "22.5" }],
+    ["Oito repetições com cento e dois quilos e meio", { repetitions: "8", weightKg: "102.5" }],
+    ["Oito repetições com vinte e meio quilos", { repetitions: "8", weightKg: "20.5" }],
+    ["Oito repetições com um quilo e meio", { repetitions: "8", weightKg: "1.5" }],
+    ["Oito repetições com meio quilo", { repetitions: "8", weightKg: "0.5" }],
+    ["RPE oito e meio", { rpe: "8.5" }],
+    ["Descanso de um minuto e meio", { restSeconds: "90" }],
+    ["Descanso dois e meio minutos", { restSeconds: "150" }],
+    ["Descanso de meio minuto", { restSeconds: "30" }],
   ])
     assert.deepEqual(parseSpeech(phrase)?.changes, expected);
 });
@@ -23,6 +35,19 @@ test("ambiguous speech and invalid units never modify data", () => {
     "12 reps com 10,3,4 kg",
     "Série concluída talvez",
     "-10 repetições",
+    "dez e meio repetições",
+    "dez repetições e meio",
+    "10 reps com 22,5 e meio kg",
+    "10 reps com 22 e meio quilos e meio",
+    "10 reps com meio quilo e meio",
+    "10 reps com 22 e meia quilos",
+    "10 reps com vinte dois quilos e meio",
+    "10 reps com 2000 quilos e meio",
+    "RIR dois e meio",
+    "RPE dez e meio",
+    "Descanso de noventa segundos e meio",
+    "Descanso de noventa e meio segundos",
+    "Descanso de 1,33 minutos",
   ])
     assert.equal(parseSpeech(x), null);
   const before = { kind: "work", repetitions: "5" };

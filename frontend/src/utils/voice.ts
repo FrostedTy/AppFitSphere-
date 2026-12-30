@@ -26,7 +26,10 @@ function integer(s: string): number {
   const units = small.get(rest[0]) ?? NaN;
   return rest.length === 0 ? (n + 2) * 10 : units > 0 && units < 10 ? (n + 2) * 10 + units : NaN;
 }
+// "Meio" only follows a whole number. "Meia" is left out: it also means six when spoken.
 function number(s: string) {
+  if (s === "meio") return 0.5;
+  if (s.endsWith(" e meio")) return integer(s.slice(0, -7)) + 0.5;
   const [whole, frac, ...more] = s.split(/ virgula |[,.]/);
   if (more.length) return NaN;
   const base = integer(whole);
@@ -50,10 +53,10 @@ export function parseSpeech(text: string): Command | null {
   if (s.length > 160) return null;
   if (s === "serie concluida") return { changes: {}, finish: true };
   const result = (changes: Partial<Target>) => ({ changes, finish: false });
-  const reps = s.match(/^(.+?) (?:repeticoes|repeticao|reps?)(?: com (.+?)\s*(?:quilos?|kg))?$/);
+  const reps = s.match(/^(.+?) (?:repeticoes|repeticao|reps?)(?: com (.+?)\s*(?:quilos?|kg)( e meio)?)?$/);
   if (reps) {
     const n = integer(reps[1]),
-      weight = reps[2] ? number(reps[2]) : undefined;
+      weight = reps[2] ? number(reps[2] + (reps[3] ?? "")) : undefined;
     if (!(n > 0 && n <= 1000) || (weight !== undefined && !(weight >= 0 && weight <= 2000))) return null;
     return result({ repetitions: String(n), ...(weight !== undefined ? { weightKg: String(weight) } : {}) });
   }
@@ -64,10 +67,11 @@ export function parseSpeech(text: string): Command | null {
       return null;
     return result({ [effort[1]]: String(n) });
   }
-  const rest = s.match(/^descanso (?:de )?(.+?) (segundos?|minutos?)$/);
+  const rest = s.match(/^descanso (?:de )?(.+?) (segundos?|minutos?)( e meio)?$/);
   if (rest) {
-    const n = integer(rest[1]) * (rest[2].startsWith("min") ? 60 : 1);
-    if (n > 0 && n <= 86400) return result({ restSeconds: String(n) });
+    const amount = rest[1] + (rest[3] ?? "");
+    const n = rest[2].startsWith("min") ? number(amount) * 60 : integer(amount);
+    if (Number.isInteger(n) && n > 0 && n <= 86400) return result({ restSeconds: String(n) });
   }
   return null;
 }

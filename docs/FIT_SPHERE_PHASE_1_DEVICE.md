@@ -195,7 +195,7 @@ Código atual da develop, sem Android, câmera ou microfone. Passaram os 30 test
 | P0-18, P0-21 | Cofre recusou a leitura por outra conta. Exclusão removeu arquivo e chave. | Câmera, segunda conta e reinstalação. |
 | P1-33 | Texto com "doze vírgula cinco quilos", "22,5 kg" e "17.5 quilos" preencheu o decimal correto. | Falar o decimal, em silêncio e com ruído. |
 
-Achado não corrigido: "vinte e dois e meio quilos" e "vinte e dois quilos e meio" não são entendidos. O app não altera os campos nesses casos.
+Achado corrigido no código, presente na Beta 4 e sem perda de dados: "vinte e dois e meio quilos" e "vinte e dois quilos e meio" não eram entendidos, e os campos ficavam como estavam. Agora preenchem 22,5. "Meio" também vale para RPE e para descanso em minutos, como "um minuto e meio". Frases ambíguas continuam recusadas. Conferido por testes automáticos com frases escritas. Falta falar no aparelho, no próximo APK.
 
 ### Nova área de fotos em 30/12/2026
 
