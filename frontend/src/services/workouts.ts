@@ -7,6 +7,10 @@ export function getWorkouts(token: string) {
   return apiRequest<Page<Workout>>("/api/v1/workouts?limit=100&offset=0", { token });
 }
 
+export function getOpenWorkouts(token: string) {
+  return apiRequest<Page<Workout>>("/api/v1/workouts?status=in_progress&limit=100&offset=0", { token });
+}
+
 export function getWorkout(token: string, workoutId: string) {
   return apiRequest<Workout>(`/api/v1/workouts/${encodeURIComponent(workoutId)}`, { token });
 }

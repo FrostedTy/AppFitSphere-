@@ -145,3 +145,27 @@ export function training(db: KV, owner: string, uuid: () => string) {
   return { read, write, get, list, record, receive, drain, resolve, archives, erase };
 }
 export type Training = ReturnType<typeof training>;
+type RemoteSession = { id: string; execution?: Run | null; revision?: number | null };
+// Brings sessions left open on another device, and closes here the ones finished there.
+export async function syncOpen(
+  store: Pick<Training, "get" | "list" | "receive">,
+  open: () => Promise<RemoteSession[]>,
+  one: (id: string) => Promise<RemoteSession>,
+  keep: (local: Local | null) => boolean,
+) {
+  const accept = ({ id, execution, revision }: RemoteSession) => {
+    if (execution?.id === id && revision && !keep(store.get(id))) store.receive(execution, revision);
+  };
+  const remote = await open();
+  remote.forEach(accept);
+  const known = new Set(remote.map((x) => x.id));
+  for (const x of store.list()) {
+    // Unsent work stays as it is: sending it reveals any conflict.
+    if (x.run.ended || !x.revision || x.pending.length || known.has(x.run.id)) continue;
+    try {
+      accept(await one(x.run.id));
+    } catch (error) {
+      if ((error as { status?: number }).status !== 404) throw error;
+    }
+  }
+}

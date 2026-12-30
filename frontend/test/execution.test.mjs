@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { onReconnect, sqlite, training } from "../src/utils/local.ts";
+import { onReconnect, sqlite, syncOpen, training } from "../src/utils/local.ts";
 import {
   begin,
   exercise,
@@ -192,6 +192,38 @@ test("persistent queue: partial success, login expiry, lost response, retry keys
   );
   assert.ok(a.get(r.id).conflict);
   assert.throws(() => a.record(r));
+  db.close();
+});
+test("sessions open on another device arrive, and the ones finished there close here", async () => {
+  const s = training(open(), "devices", randomUUID),
+    never = () => false,
+    none = () => assert.fail("unexpected request");
+  const r = run(),
+    remote = (value, revision) => ({ id: value.id, execution: value, revision });
+  const sync = (rows, one = none, keep = never) => syncOpen(s, async () => rows, one, keep);
+  await sync([remote(r, 2), { id: randomUUID(), execution: null, revision: null }]);
+  assert.deepEqual(s.list().map((x) => [x.run.id, x.revision, x.pending.length]), [[r.id, 2, 0]]);
+  assert.throws(() => s.record(run()), /treino aberto/);
+  // A session being edited keeps its version. Otherwise it advances and never goes back.
+  await sync([remote({ ...r, notes: "3" }, 3)], none, (x) => x?.run.id === r.id);
+  assert.equal(s.get(r.id).revision, 2);
+  await sync([remote({ ...r, notes: "3" }, 3)]);
+  await sync([remote(r, 2)]);
+  assert.deepEqual([s.get(r.id).run.notes, s.get(r.id).revision], ["3", 3]);
+  // A deleted session or a dropped connection leaves the local copy untouched.
+  await sync([], async () => Promise.reject({ status: 404 }));
+  await assert.rejects(sync([], async () => Promise.reject({ status: 0 })));
+  assert.ok(!s.get(r.id).run.ended);
+  // Unsent work is never replaced, even when the session ended elsewhere.
+  s.record({ ...r, notes: "local" });
+  await sync([]);
+  await sync([remote({ ...r, notes: "4" }, 4)]);
+  assert.deepEqual([s.get(r.id).run.notes, s.get(r.id).pending.length], ["local", 1]);
+  await s.drain(r.id, async ({ base }) => ({ id: r.id, revision: base + 1 }));
+  await sync([], async (id) => remote({ ...r, id, ended: 5000 }, 5));
+  assert.equal(s.get(r.id).run.ended, 5000);
+  s.record(run());
+  assert.equal(s.list().filter((x) => !x.run.ended).length, 1);
   db.close();
 });
 test("SQLite write failure preserves previous durable state", () => {

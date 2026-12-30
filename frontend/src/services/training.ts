@@ -9,10 +9,11 @@ import { bodyStore, isDecision, type BodyRow } from "../utils/body";
 import { loadConsent } from "./consents";
 import { blockStore } from "../utils/blocks";
 import { oneAtATime, profileStore, type Remote } from "../utils/profile";
-import { onReconnect, training } from "../utils/local";
-import { restDeadline, type Run, type Cache } from "../utils/execution";
+import { onReconnect, syncOpen, training } from "../utils/local";
+import { restDeadline, unsavedInputs, type Run, type Cache } from "../utils/execution";
 import type { Plan, Pref } from "../utils/plans";
 import { loadCatalog } from "./catalog";
+import { getOpenWorkouts, getWorkout } from "./workouts";
 
 export function connect(owner: string, token: string) {
   const store = training(storage, owner, randomUUID);
@@ -20,7 +21,8 @@ export function connect(owner: string, token: string) {
   const profile = profileStore(store, owner, randomUUID);
   const listeners = new Set<() => void>();
   const publish = () => listeners.forEach((l) => l());
-  let planRevision = 0;
+  let planRevision = 0,
+    viewing = 0;
   let running: Promise<void> | undefined,
     attempts = 0,
     again = 0,
@@ -143,6 +145,23 @@ export function connect(owner: string, token: string) {
     );
     publish();
   };
+  // A session on screen or with typed values never changes under the person.
+  const refreshOpen = async () => {
+    if (closed || viewing) return;
+    await syncOpen(
+      store,
+      async () => (await getOpenWorkouts(token)).items,
+      (id) => getWorkout(token, id),
+      (local) => closed || viewing > 0 || (!!local && unsavedInputs(local.run, store.read).length > 0),
+    );
+    publish();
+  };
+  function view() {
+    viewing++;
+    return () => {
+      viewing--;
+    };
+  }
   let timer: ReturnType<typeof setTimeout>;
   const record = (run: Run) => {
     const result = store.record(run);
@@ -174,6 +193,8 @@ export function connect(owner: string, token: string) {
     ...store,
     body,
     refreshBody,
+    refreshOpen,
+    view,
     profile: {
       read: profile.read,
       save(value: Parameters<typeof profile.save>[0]) {

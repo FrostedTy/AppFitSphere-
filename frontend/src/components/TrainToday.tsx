@@ -90,9 +90,13 @@ export function TrainToday({
       clearTimeout(waiting);
     };
   }, [db, token, retry, planRevision]);
+  useEffect(() => {
+    // Offline, the sessions already on this device remain available.
+    if (!session) void db.refreshOpen().catch(() => {});
+  }, [db, retry, session]);
   const plan = snapshot?.plan ?? null,
     { today, blocks, frequency, weekday } = launchOptions(plan, now);
-  const current = rows.find((x) => !x.run.ended);
+  const [current, ...others] = rows.filter((x) => !x.run.ended);
   const completed = (block: Block) =>
     rows.some(
       ({ run }) =>
@@ -150,6 +154,18 @@ export function TrainToday({
                 : "Sincronizado"}
           </Text>
           <Btn t="Retomar treino" on go={() => open(current.run.id)} />
+          {others.length > 0 && <Text style={s.muted}>Também em andamento nesta conta</Text>}
+          {others.map(({ run }) => (
+            <Btn
+              key={run.id}
+              t={
+                run.name +
+                " · iniciado em " +
+                new Date(run.started).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
+              }
+              go={() => open(run.id)}
+            />
+          ))}
         </>
       ) : (
         <>

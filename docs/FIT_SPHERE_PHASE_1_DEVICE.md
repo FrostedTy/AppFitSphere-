@@ -163,7 +163,16 @@ Código atual da develop (`48701f2`), posterior à Beta 4, na versão web de des
 | P1-35 | Sem reconhecimento de voz no ambiente, o app avisou e manteve a digitação. | Negar o microfone no Android. |
 | P0-18, P0-20, P0-21 | Só testes automáticos do cofre: arquivo cifrado, separação por conta, recusa de arquivo adulterado, exclusão e recuperação após gravação interrompida. A tela de fotos não existe na versão web. | Todo o fluxo de fotos, com câmera e galeria. |
 
-Achado, ainda sem correção e sem perda de dados: se há um treino aberto em outro aparelho, o Início não o mostra e permite começar outro. O servidor ficou com dois treinos em andamento. O treino do outro aparelho só é baixado ao abrir a aba Treinos.
+Achado corrigido no código, presente na Beta 4 e sem perda de dados: com um treino aberto em outro aparelho, o Início não o mostrava e permitia começar outro. O servidor ficava com dois treinos em andamento.
+
+Após a correção, o Início consulta os treinos em andamento ao abrir, ao voltar para o app, ao recuperar a rede e ao fechar um treino:
+
+- O treino aberto em outro aparelho aparece com "Retomar treino". O que foi finalizado lá deixa de aparecer como aberto.
+- Se houver mais de um aberto, todos aparecem.
+- Um treino na tela, com valores digitados ou com envio pendente não é alterado pela consulta. Se os dois aparelhos mudarem o mesmo treino, o conflito continua sendo mostrado.
+- Limite: sem internet, ou antes de a resposta chegar, ainda é possível começar outro treino. Nesse caso, os dois aparecem depois.
+
+Evidência: 82 testes do app, TypeScript e exportações Android e web. O ensaio com dois aparelhos simulados foi repetido e cobriu retomada, finalização no outro aparelho, dois treinos abertos e edição em tela. Confirmar no próximo APK.
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
 Exigir P0 aprovado antes de uso durante treinos. Para homologar a fase, exigir evidência por cenário aplicável, repetir falhas corrigidas, justificar indisponibilidades por modelo e obter revisão profissional e aceite do responsável. Manter pendente qualquer item sem evidência.

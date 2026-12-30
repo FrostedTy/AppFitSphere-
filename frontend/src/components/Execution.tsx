@@ -171,6 +171,7 @@ export function Execution({
   const scroll = useRef<ScrollView>(null);
   const top = () => scroll.current?.scrollTo({ y: 0, animated: false });
   useEffect(() => db.listen(() => refresh((v) => v + 1)), [db]);
+  useEffect(() => db.view(), [db]);
   useEffect(() => {
     prior(null);
     edit(null);
