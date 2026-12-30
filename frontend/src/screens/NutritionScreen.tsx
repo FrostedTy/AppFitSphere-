@@ -13,7 +13,8 @@ import {
   View
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { analyzeNutrition, deleteMeal, getDailyMealHistory, type MealPhoto } from "../services/nutrition";
+import { analyzeNutrition, deleteMeal, getDailyMealHistory } from "../services/nutrition";
+import { prepareMealPhoto, type MealPhoto } from "../services/meal-photo";
 import type { DailyMealHistory, MealHistoryItem } from "../types/nutrition";
 
 import {colors as C} from "../theme";
@@ -85,7 +86,8 @@ export function NutritionScreen({ owner, token, onBack }: { owner: string; token
       const options: ImagePicker.ImagePickerOptions = {
         mediaTypes: ["images"],
         allowsEditing: false,
-        quality: 0.82,
+        // Full quality here; prepareMealPhoto compresses once.
+        quality: 1,
         exif: false
       };
       const selection = source === "camera"
@@ -93,8 +95,12 @@ export function NutritionScreen({ owner, token, onBack }: { owner: string; token
         : await ImagePicker.launchImageLibraryAsync(options);
 
       if (selection.canceled || !selection.assets[0]) return;
-      const asset = selection.assets[0];
-      setPhoto({ uri: asset.uri, fileName: asset.fileName, mimeType: asset.mimeType });
+      try {
+        setPhoto(await prepareMealPhoto(selection.assets[0].uri));
+      } catch {
+        setError("Não foi possível preparar a foto. Nada foi enviado. Tente outra imagem.");
+        return;
+      }
       setResult(null);
     } catch {
       setError("Não foi possível abrir a câmera ou a galeria. Verifique as permissões do dispositivo.");
@@ -163,7 +169,7 @@ export function NutritionScreen({ owner, token, onBack }: { owner: string; token
                 <View style={styles.photoPreview}>
                   <Image source={{ uri: photo.uri }} style={styles.previewImage} resizeMode="cover" />
                   <View style={styles.photoOverlay}>
-                    <View style={styles.photoFilePill}><View style={styles.photoDot} /><Text style={styles.photoFileText} numberOfLines={1}>{photo.fileName || "Foto da refeição"}</Text></View>
+                    <View style={styles.photoFilePill}><View style={styles.photoDot} /><Text style={styles.photoFileText} numberOfLines={1}>Foto da refeição</Text></View>
                     <Pressable disabled={busy} onPress={() => { setPhoto(null); setResult(null); }} accessibilityRole="button" accessibilityLabel="Remover foto" style={styles.removePhoto}>
                       <Text style={styles.removePhotoText}>×</Text>
                     </Pressable>

@@ -1,13 +1,8 @@
 import { Platform } from "react-native";
 import { API_BASE_URL, apiRequest } from "./api";
 import { ApiError } from "./session";
+import type { MealPhoto } from "./meal-photo";
 import type { DailyMealHistory, MealHistoryItem } from "../types/nutrition";
-
-export type MealPhoto = {
-  uri: string;
-  fileName?: string | null;
-  mimeType?: string | null;
-};
 
 export type AnalyzeNutritionInput = {
   description: string;
@@ -49,8 +44,9 @@ async function sendImage(token: string, input: AnalyzeNutritionInput): Promise<M
   if (input.description.trim()) body.append("description", input.description.trim());
 
   const photo = input.photo!;
-  const fileName = photo.fileName || "refeicao.jpg";
-  const mimeType = photo.mimeType || "image/jpeg";
+  // The original name may carry the date, so every photo goes with the same one.
+  const fileName = "refeicao.jpg";
+  const mimeType = "image/jpeg";
 
   if (Platform.OS === "web") {
     let imageResponse: Response;

@@ -66,7 +66,7 @@ O app só pede cada permissão quando você usa o recurso, e você pode recusar:
 Quando você autoriza e toca em "Analisar refeição", enviamos a descrição e a foto ao Google, que usa a IA Gemini para estimar calorias e nutrientes. Não enviamos seu nome, seu e-mail nem suas medidas corporais.
 
 - Não inclua rostos, documentos nem informações de saúde.
-- `[[A foto pode levar informações gravadas pela câmera, como data, modelo do aparelho e localização. Retirar este item se a correção for feita antes do lançamento.]]`
+- Antes do envio, o app retira da foto as informações gravadas pela câmera, como data, modelo do aparelho e localização.
 - `[[Cota paga: descrever o uso conforme os termos vigentes do Google. Cota gratuita: o Google pode usar o conteúdo para melhorar os próprios produtos, inclusive com leitura por pessoas.]]`
 - O resultado é uma estimativa e pode errar. Não substitui a orientação de nutricionista ou médico.
 
@@ -154,7 +154,7 @@ Se mudarmos algo importante, avisaremos `[[no app ou por e-mail]]` antes de vale
 
 ### O que o código ainda precisa ter para o texto ser verdadeiro
 
-1. **Metadados da foto da refeição.** A biblioteca de câmera copia para a imagem enviada os dados gravados na original, como data, modelo do celular e localização, quando existirem. Eles passam pelo servidor e vão para o Google, e a autorização atual não avisa isso. Recomendo remover os metadados antes do envio, como já acontece com as fotos corporais.
+1. **Metadados da foto da refeição.** Corrigido só no código: o app novo os remove antes do envio. As versões já instaladas continuam enviando a foto com esses dados onde a análise estiver ativa, por isso precisam sair de uso antes do lançamento. Falta conferir em Android real.
 2. **Idade.** O cadastro não pergunta a idade. Falta pelo menos uma confirmação, em formato a definir na revisão jurídica.
 3. **Página web** para a política e para pedir a exclusão, com links no cadastro, no Perfil e na loja.
 4. **`CONSENT_REQUIRED` ligado** no servidor antes de abrir ao público. Sem isso, versões antigas do app enviam medidas e refeições sem registro de autorização.

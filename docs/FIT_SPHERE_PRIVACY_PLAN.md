@@ -117,7 +117,9 @@ A política precisa dizer, em linguagem simples: quem é o responsável, contato
 
 **Situação:** há um [rascunho da política](FIT_SPHERE_PRIVACY_POLICY_DRAFT.md), com lacunas para o responsável e perguntas para a revisão jurídica. Nada foi publicado, e a página web não existe.
 
-Ao escrever o rascunho, a leitura do código mostrou que a foto da refeição pode levar ao servidor e ao Google os metadados da imagem original, como data, modelo do aparelho e localização. Corrigir antes de ligar a IA no lançamento. As fotos corporais não saem do aparelho.
+Ao escrever o rascunho, a leitura do código mostrou que a foto da refeição pode levar ao servidor e ao Google os metadados da imagem original, como data, modelo do aparelho e localização. As fotos corporais não saem do aparelho.
+
+**Correção (só no código):** o app recria a imagem antes de mostrá-la e enviá-la, sem os dados da câmera, e usa sempre o mesmo nome de arquivo. Se não conseguir, avisa e não envia. Na versão web, uma foto de teste com modelo e localização chegou ao envio sem eles e na orientação correta. Falta conferir em Android real. Versões já instaladas não têm a correção.
 
 ## Atenção: IA de refeições
 
