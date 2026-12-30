@@ -15,7 +15,9 @@ Fazer o diário funcionar **sem IA** primeiro. Hoje, a única forma de registrar
 | 4. Código de barras | Ler a embalagem e conferir os valores | A definir na entrega | Fonte, e-mail de contato e celular |
 | 5. IA com revisão e voz | Corrigir a estimativa antes de salvar e ditar a refeição | A definir na entrega | Cota da IA |
 
-As entregas 0 a 2 podem ser feitas já. Cada uma é aprovada, testada e enviada em separado. Nenhuma gera APK: ele continua no fim da Fase 2.
+**Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e os testes da Beta 4 no celular ainda faltam. A entrega 0 é correção e pode ser feita já. Da entrega 1 em diante, só depois desses testes ou com uma decisão expressa do responsável de adiantar.
+
+As entregas 1 e 2 não têm impedimento técnico. Cada uma é aprovada, testada e enviada em separado. Nenhuma gera APK: ele continua no fim da Fase 2.
 
 ## Como está hoje
 
@@ -114,7 +116,7 @@ Metas calculadas e nutrição adaptativa (14), geladeira e ingredientes por foto
 
 ## Decisões do responsável
 
-1. Aprovar as entregas 0 a 2, nesta ordem.
+1. Aprovar as entregas 0 a 2, nesta ordem, e dizer se a entrega 1 espera os testes da Beta 4 ou é adiantada.
 2. Escrever ao NEPA/Unicamp sobre o uso da TACO em um app que terá plano pago. Posso redigir a mensagem para você enviar.
 3. Aceitar o Open Food Facts, com crédito visível no app.
 4. IA no lançamento: cota paga ou desligada. Já pendente na política.
