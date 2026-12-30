@@ -139,6 +139,18 @@ Código exato da Beta 4 (`0914099`), na versão web de desenvolvimento, com API 
 
 Achado corrigido no código, presente na Beta 4 e sem perda de dados: se a rede volta enquanto uma tentativa de envio do perfil ainda está presa, o reenvio não é imediato e pode levar cerca de 2 minutos. O envio de treinos não tem esse problema. Após a correção, o app reenvia assim que a tentativa presa termina. No mesmo ensaio, o envio que seguia pendente após 20 segundos saiu em 3,2 segundos. Confirmar no próximo APK.
 
+### Reteste na Beta 4 em 30/12/2026
+
+Build 1.0.0, versionCode 4, commit `0914099`. O responsável instalou o APK e relatou que "tudo funcionou" após receber um roteiro de seis testes. O relato é geral, sem resultado por teste, capturas ou medidas. Modelo e versão do Android a confirmar. Por isso, nenhum cenário passa a aprovado.
+
+| Cenários | Coberto pelo roteiro | Falta para aprovar |
+|---|---|---|
+| P0-11 | Toque duplo em modo avião abre um treino só. | Modelo e versão do Android. |
+| P0-13 | Parada forçada com uma série salva e outra em edição, reabertura em modo avião e recuperação das duas. | Modelo e versão do Android. |
+| P0-14 | Reinício do celular em modo avião, treino retomado, finalizado e enviado uma vez. | Modelo e versão do Android. |
+| P0-57 | Treino em segundo plano por horas e finalizado. | Confirmar o tempo de espera e a duração exibida. Modelo e versão do Android. |
+| Sem ID próprio | Perfil de treino salvo em modo avião e enviado depois. Aviso de série não salva ao finalizar, com recuperação dos valores. | Modelo e versão do Android. |
+
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
 Exigir P0 aprovado antes de uso durante treinos. Para homologar a fase, exigir evidência por cenário aplicável, repetir falhas corrigidas, justificar indisponibilidades por modelo e obter revisão profissional e aceite do responsável. Manter pendente qualquer item sem evidência.
