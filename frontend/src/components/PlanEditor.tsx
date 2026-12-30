@@ -310,6 +310,14 @@ export function PlanEditor({
     send(method + path, body, (idempotencyKey) =>
       apiRequest<T>(root + path, { token, method, body, idempotencyKey }),
     );
+  async function openPreferences() {
+    // Both screens share equipment and experience. Send pending profile answers before reading.
+    await training.profile.refresh();
+    const [a, b] = await Promise.all([get<Pref>("/preferences"), loadFilters(token)]);
+    setPreferences(a);
+    setOptions(b);
+    go("prefs");
+  }
   async function refresh(offset = 0) {
     const rows = await get<Plan[]>("?limit=50&offset=" + offset);
     const next = offset ? [...list, ...rows] : rows;
@@ -321,8 +329,7 @@ export function PlanEditor({
   useEffect(() => {
     void task(async()=>{
       if(preferencesFirst){
-        const [a,b]=await Promise.all([get<Pref>("/preferences"),loadFilters(token)]);
-        setPreferences(a);setOptions(b);go("prefs");
+        await openPreferences();
       }else await refresh();
     });
   }, []);
@@ -595,10 +602,7 @@ export function PlanEditor({
                     t="Preferências"
                     go={() =>
                       void task(async () => {
-                        const [a, b] = await Promise.all([get<Pref>("/preferences"), loadFilters(token)]);
-                        setPreferences(a);
-                        setOptions(b);
-                        go("prefs");
+                        await openPreferences();
                       })
                     }
                   />

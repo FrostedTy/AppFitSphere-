@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { sqlite, training } from "../src/utils/local.ts";
-import { emptyProfile, oneAtATime, profileStore, same } from "../src/utils/profile.ts";
+import { emptyProfile, merge, oneAtATime, profileStore, same } from "../src/utils/profile.ts";
 
 const owner = randomUUID();
 function fixture(t) {
@@ -93,7 +93,7 @@ test("profile: lost confirmation retries the same key and later edits follow it"
 test("profile: a change made elsewhere is never replaced without a decision", async (t) => {
   const open = fixture(t);
   for (const keep of ["device", "account"]) {
-    const api = account(3, make({ equipment: ["Halteres"] }));
+    const api = account(3, make({ goal: "strength", equipment: ["Halteres"] }));
     const store = open(randomUUID());
     store.save(make({ goal: "habit" }));
     await store.drain(api.send, api.load);
@@ -104,7 +104,7 @@ test("profile: a change made elsewhere is never replaced without a decision", as
     store.resolve(keep);
     await store.drain(api.send, api.load);
     assert.equal(store.read().conflict, undefined);
-    assert.equal(api.value.goal, keep === "device" ? "habit" : null);
+    assert.equal(api.value.goal, keep === "device" ? "habit" : "strength");
     assert.ok(same(store.read().value, api.value));
   }
   const api = account(3, make({ goal: "habit" })),
@@ -112,6 +112,53 @@ test("profile: a change made elsewhere is never replaced without a decision", as
   store.save(make({ goal: "habit" }));
   await store.drain(api.send, api.load);
   assert.deepEqual([store.read().conflict, store.read().version, store.read().queue.length], [undefined, 3, 0]);
+});
+test("profile: changes that do not clash are joined without asking", async (t) => {
+  const open = fixture(t),
+    id = randomUUID(),
+    api = account(1, make({ goal: "strength", days: [1] }));
+  let store = open(id);
+  await store.pull(api.load);
+  store.save(make({ goal: "endurance", days: [1] }));
+  // Another screen raised the shared version without touching the profile.
+  api.version = 2;
+  store = open(id);
+  await store.drain(api.send, api.load);
+  assert.deepEqual([api.version, api.value.goal, store.read().queue.length], [3, "endurance", 0]);
+  assert.equal(store.read().conflict, undefined);
+  // Different answers changed on each side: both survive.
+  store.save(make({ goal: "habit", days: [1] }));
+  api.value = { ...api.value, equipment: ["Polia"] };
+  api.version = 4;
+  await store.drain(api.send, api.load);
+  assert.deepEqual([api.value.goal, api.value.equipment, api.version], ["habit", ["Polia"], 5]);
+  assert.ok(same(store.read().value, api.value));
+  // The same answer changed on both sides still needs a decision, and nothing is sent.
+  store.save({ ...api.value, minutes: 45 });
+  api.value = { ...api.value, minutes: 60 };
+  api.version = 6;
+  await store.drain(api.send, api.load);
+  assert.deepEqual([store.read().conflict.minutes, api.value.minutes, api.version], [60, 60, 6]);
+});
+test("profile: pending answers saved by an older app still ask when versions differ", async (t) => {
+  const data = new Map([
+      ["profile7", { value: make({ goal: "habit" }), version: 1, queue: [{ key: "k", value: make({ goal: "habit" }) }] }],
+    ]),
+    memory = { read: (k) => data.get(k) ?? null, write: (k, v) => void data.set(k, v) },
+    store = profileStore(memory, owner, randomUUID),
+    api = account(2, make({ equipment: ["Polia"] }));
+  await store.drain(api.send, api.load);
+  assert.equal(store.read().conflict.version, 2);
+  assert.equal(api.version, 2);
+});
+test("profile: joining keeps a cleared answer and ignores selection order", () => {
+  const base = make({ goal: "habit", days: [1, 3], minutes: 45 });
+  const joined = merge({ ...base, goal: null, days: [3, 1] }, base, { ...base, minutes: 60 });
+  assert.equal(joined.clash, false);
+  assert.ok(same(joined.value, make({ days: [1, 3], minutes: 60 })));
+  assert.equal(merge({ ...base, minutes: 90 }, base, { ...base, minutes: 90 }).clash, false);
+  const clash = merge({ ...base, minutes: 30 }, base, { ...base, minutes: 90 });
+  assert.deepEqual([clash.clash, clash.value.minutes], [true, 30]);
 });
 test("profile: reconnecting during a stuck attempt sends again at once", async () => {
   let clock = 0,

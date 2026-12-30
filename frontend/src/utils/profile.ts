@@ -80,6 +80,27 @@ export const clean = (x: Profile): Profile => ({
 });
 export const same = (a: Profile, b: Profile) => JSON.stringify(clean(a)) === JSON.stringify(clean(b));
 
+// Joins changes made on both sides since "base". "clash" means both changed the same answer differently.
+export function merge(mine: Profile, base: Profile, theirs: Profile) {
+  const [m, b, t] = [clean(mine), clean(base), clean(theirs)];
+  const equal = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
+  let clash = false;
+  const pick = <K extends keyof Profile>(k: K): Profile[K] => {
+    if (equal(m[k], b[k])) return t[k];
+    if (!equal(t[k], b[k]) && !equal(m[k], t[k])) clash = true;
+    return m[k];
+  };
+  const value: Profile = {
+    goal: pick("goal"),
+    experience: pick("experience"),
+    days: pick("days"),
+    minutes: pick("minutes"),
+    places: pick("places"),
+    equipment: pick("equipment"),
+  };
+  return { value, clash };
+}
+
 export type Suggestion = {
   name: string;
   text: string;
@@ -149,12 +170,15 @@ export function oneAtATime(run: (pull: boolean) => Promise<void>, wait = 120000,
 }
 
 type Job = { key: string; value: Profile; sent?: boolean };
-type Book = { value: Profile; version: number; queue: Job[]; conflict?: Remote };
+// "base" is the last answer confirmed by the account. Books saved by older apps may not have it.
+type Book = { value: Profile; version: number; queue: Job[]; base?: Profile; conflict?: Remote };
 type Send = (body: Remote & { owner: string }, key: string) => Promise<{ version: number }>;
 
 export function profileStore(store: Pick<Training, "read" | "write">, owner: string, uuid: () => string) {
-  const read = (): Book =>
-    store.read<Book>("profile7") ?? { value: emptyProfile(), version: 0, queue: [] };
+  const read = (): Book => {
+    const book = store.read<Book>("profile7") ?? { value: emptyProfile(), version: 0, queue: [] };
+    return book.base || book.queue.length ? book : { ...book, base: book.value };
+  };
   const write = (book: Book) => store.write("profile7", book);
   function save(input: Profile) {
     const book = read(),
@@ -164,7 +188,12 @@ export function profileStore(store: Pick<Training, "read" | "write">, owner: str
     const queue = [...book.queue.filter((job) => job.sent), { key: uuid(), value }];
     write({ ...book, value, queue });
   }
-  const accept = ({ version, ...value }: Remote): Book => ({ value: clean(value), version, queue: [] });
+  const accept = ({ version, ...value }: Remote): Book => ({
+    value: clean(value),
+    base: clean(value),
+    version,
+    queue: [],
+  });
   async function drain(send: Send, load: () => Promise<Remote>) {
     for (let n = 0; n < 5; n++) {
       const book = read(),
@@ -180,13 +209,28 @@ export function profileStore(store: Pick<Training, "read" | "write">, owner: str
         const latest = read();
         if (latest.queue[0]?.key !== job.key) return;
         // Equal answers need no decision from the person.
-        write(same(remote, latest.value) ? accept(remote) : { ...latest, conflict: remote });
-        return;
+        if (same(remote, latest.value)) {
+          write(accept(remote));
+          return;
+        }
+        const joined = latest.base && merge(latest.value, latest.base, remote);
+        if (!joined || joined.clash) {
+          write({ ...latest, conflict: remote });
+          return;
+        }
+        // The refused request was not applied. Send the joined answers under a new key.
+        const next = accept(remote);
+        write(
+          same(joined.value, next.value)
+            ? next
+            : { ...next, value: joined.value, queue: [{ key: uuid(), value: joined.value }] },
+        );
+        continue;
       }
       if (ack.version !== book.version + 1) throw Error("Confirmação inválida.");
       const latest = read();
       if (latest.queue[0]?.key !== job.key) return;
-      write({ ...latest, version: ack.version, queue: latest.queue.slice(1) });
+      write({ ...latest, base: job.value, version: ack.version, queue: latest.queue.slice(1) });
     }
   }
   async function pull(load: () => Promise<Remote>) {
@@ -201,7 +245,7 @@ export function profileStore(store: Pick<Training, "read" | "write">, owner: str
     write(
       keep === "account"
         ? accept(conflict)
-        : { value, version: conflict.version, queue: [{ key: uuid(), value }] },
+        : { ...accept(conflict), value, queue: [{ key: uuid(), value }] },
     );
   }
   return { read, save, drain, pull, resolve };

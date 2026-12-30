@@ -11,6 +11,7 @@ import {
   equipmentNames,
   goals,
   levels,
+  merge,
   places,
   same,
   type Profile,
@@ -63,6 +64,14 @@ export function TrainingProfile({ db, close }: { db: TrainingService; close: () 
       fail("Alterações sem cópia local. Confira o espaço disponível.");
     }
   }
+  // Answers that arrive while editing must not be undone when the draft is saved.
+  const seen = useRef(book.value);
+  useEffect(() => {
+    const before = seen.current;
+    if (same(before, book.value)) return;
+    seen.current = book.value;
+    if (draft) keep(merge(draft, before, book.value).value);
+  });
   function set(patch: Partial<Profile>) {
     setSaved(false);
     keep({ ...form, ...patch });
