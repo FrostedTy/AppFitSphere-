@@ -198,8 +198,11 @@ export function totals(r: Run) {
 export function clock(start: number, mono: number) {
   let last = start;
   return (wall: number, tick: number) => {
-    const projected = start + Math.max(0, tick - mono);
-    const drift = Math.abs(projected - wall) > 60000;
+    // Android suspends the monotonic clock while the device sleeps, so a wall clock
+    // ahead of it is normal elapsed time. Only a wall clock moved back is untrusted.
+    const projected = last + Math.max(0, tick - mono);
+    mono = tick;
+    const drift = projected - wall > 60000;
     last = Math.max(last, drift ? projected : wall);
     return { now: last, drift };
   };

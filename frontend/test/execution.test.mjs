@@ -43,12 +43,31 @@ const make = () =>
     randomUUID(),
   );
 const run = () => begin(randomUUID(), "A", [make()], 1000);
+test("clock: device sleep counts as elapsed time while the monotonic clock is suspended", () => {
+  const read = clock(1000000, 0);
+  // A 90 s rest starts, then the phone sleeps for 80 of the next 90 seconds.
+  const rest = { start: 1000000, end: 1090000, held: 0, left: null, paused: null, item: "I", set: "S" };
+  const awake = read(1090000, 10000);
+  assert.deepEqual(awake, { now: 1090000, drift: false });
+  assert.equal(left(rest, awake.now), 0);
+  // The process survives overnight. A workout started from the wall clock must be finishable.
+  const started = 1090000 + 8 * 3600000;
+  assert.deepEqual(read(started, 20000), { now: started, drift: false });
+  assert.deepEqual(read(started + 5000, 25000), { now: started + 5000, drift: false });
+});
+test("clock: a wall clock moved back never rewinds the session and recovers when corrected", () => {
+  const read = clock(1000000, 0);
+  assert.deepEqual(read(1010000, 10000), { now: 1010000, drift: false });
+  assert.deepEqual(read(410000, 20000), { now: 1020000, drift: true });
+  assert.deepEqual(read(420000, 30000), { now: 1030000, drift: true });
+  assert.deepEqual(read(1040000, 40000), { now: 1040000, drift: false });
+});
 test("timers: restart, pauses, drift, rest adjustments and elapsed rest", () => {
   let r = pause(run(), 4000);
   assert.equal(elapsed(r, 9000).active, 3000);
   r = pause(JSON.parse(JSON.stringify(r)), 10000);
   assert.deepEqual(elapsed(r, 12000), { total: 11000, active: 5000 });
-  assert.deepEqual(clock(1000, 0)(500000, 1000), { now: 2000, drift: true });
+  assert.deepEqual(clock(500000, 0)(1000, 1000), { now: 501000, drift: true });
   let rest = { start: 1000, end: 61000, held: 0, left: null, paused: null, item: r.items[0].id, set: "S" };
   rest = hold(rest, 11000);
   assert.equal(left(rest, 20000), 50000);

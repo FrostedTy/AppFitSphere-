@@ -82,6 +82,7 @@ Os cenários P0-01 a P2-44 continuam vigentes. A rodada de correções acrescent
 | P1-53 | Alternar as cinco abas durante edição e usar Voltar no Android. | Retorna ao contexto esperado. Nenhum rascunho desaparece. | — | — | Pendente | Alta |
 | P1-54 | Deixar descanso seguir com tela bloqueada, pausar, ajustar e retomar. | Contagem e notificação correspondem ao prazo persistido. | — | — | Pendente | Alta |
 | P1-55 | Registrar 60 kg × 12 e 65 kg × 8 como aquecimento; encerrar com uma meta pendente. | Resumo de 1.240 kg; aquecimento excluído da evolução; série não realizada no encerramento. | — | — | Pendente | Alta |
+| P0-57 | Com a correção do relógio instalada, bloquear a tela por mais de 2 minutos durante um descanso. Depois manter o app em segundo plano por horas, iniciar outro treino e finalizar. | Descanso e duração conferem com um relógio externo. O treino finaliza sem pedir correção da hora. | — | — | Pendente | Crítica |
 | P2-56 | Revisar a ficha de um dia, uma semana, notas, navegação e telas vazias. | Plural, contraste e identidade consistentes em telas pequenas e grandes. | — | — | Pendente | Média |
 
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
