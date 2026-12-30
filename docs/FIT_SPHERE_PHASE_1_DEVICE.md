@@ -106,6 +106,26 @@ Build 1.0.0, versionCode 3, commit `7069d2c`. Relato do responsável, sem captur
 | P1-55 | Resumo informou os exercícios não realizados. | Repetir com os valores do roteiro e uma meta pendente. Conferir a exclusão do aquecimento em Evolução. |
 | P0-46 | Treino concluído offline foi enviado e apareceu na lista ao religar a rede, sem reiniciar o app. | Alternar Wi-Fi e dados móveis no meio da leitura e do envio. |
 
+### Ensaio no computador em 30/12/2026
+
+Mesmo código da Beta 3 (`7069d2c`), na versão web de desenvolvimento, com API e PostgreSQL locais e isolados e uma conta fictícia. A queda do servidor foi simulada. Este ensaio não usa Android e não aprova nenhum cenário físico.
+
+| Cenários | Resultado no computador | Falta no aparelho |
+|---|---|---|
+| P0-11 | Toque duplo criou um treino, com metas separadas dos resultados. | Repetir o toque. |
+| P0-47 | Nome, ordem e metas iguais aos da ficha. | Repetir com uma ficha real. |
+| P0-13, P0-14 | Série e rascunho voltaram após recarregar a página. Em 12 processos encerrados à força durante a gravação em SQLite, nada confirmado se perdeu. | Forçar a parada e reiniciar o celular, sem rede. |
+| P0-17 | Treino concluído ficou idêntico após mudar nome, exercício e metas da ficha pela API. | Repetir pela tela de edição. |
+| P0-46 | Confirmação perdida gerou reenvio com a mesma chave e uma única série no banco. Ao simular a volta da rede, o envio ocorreu em menos de 1 segundo. | Alternar Wi-Fi e dados móveis. |
+| P0-49 | Avulso com nome, série e rascunho criado sem servidor e recuperado com os valores corretos. A volta exigiu novo login, próprio da versão web. | Fechar e retomar em modo avião. |
+| P1-55 | Resumo de 1.240 kg em aquecimento, excluído da Evolução. | Repetir com uma meta pendente. |
+| P0-57 | Cálculo do relógio correto após 9 horas simuladas. | Deixar o app em segundo plano por horas. |
+
+Achados abertos:
+
+1. Finalizar com uma edição de série não salva não avisa sobre ela. A sessão fica bloqueada e os valores não entram no treino.
+2. Sem usar antes "Preparar para uso offline", o treino avulso abre sem rede, mas a busca de exercícios fica vazia e sem explicação.
+
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
 Exigir P0 aprovado antes de uso durante treinos. Para homologar a fase, exigir evidência por cenário aplicável, repetir falhas corrigidas, justificar indisponibilidades por modelo e obter revisão profissional e aceite do responsável. Manter pendente qualquer item sem evidência.
