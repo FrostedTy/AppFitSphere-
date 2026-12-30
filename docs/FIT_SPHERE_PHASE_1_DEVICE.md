@@ -1,6 +1,6 @@
 # Fase 1 • Homologação física da Etapa 6.1
 
-**Nenhum ensaio físico executado.** Este roteiro substitui o procedimento antigo com preview. Usar somente o perfil homologation e o pacote com.gabriel.fitsphereapp.beta após as autorizações do [plano operacional](FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md#plano-operacional). Preparar um Android intermediário e um segundo aparelho para conflitos. Usar contas descartáveis, dados sintéticos e imagens de objetos. Não usar fotos de participantes.
+**Nenhum cenário físico aprovado por completo.** Os ensaios parciais estão registrados abaixo. Este roteiro substitui o procedimento antigo com preview. Usar somente o perfil homologation e o pacote com.gabriel.fitsphereapp.beta após as autorizações do [plano operacional](FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md#plano-operacional). Preparar um Android intermediário e um segundo aparelho para conflitos. Usar contas descartáveis, dados sintéticos e imagens de objetos. Não usar fotos de participantes.
 
 ## Checklist executável
 
@@ -121,10 +121,10 @@ Mesmo código da Beta 3 (`7069d2c`), na versão web de desenvolvimento, com API 
 | P1-55 | Resumo de 1.240 kg em aquecimento, excluído da Evolução. | Repetir com uma meta pendente. |
 | P0-57 | Cálculo do relógio correto após 9 horas simuladas. | Deixar o app em segundo plano por horas. |
 
-Achados abertos:
+Achados corrigidos no código, ausentes da Beta 3 e a confirmar no próximo APK:
 
-1. Finalizar com uma edição de série não salva não avisa sobre ela. A sessão fica bloqueada e os valores não entram no treino.
-2. Sem usar antes "Preparar para uso offline", o treino avulso abre sem rede, mas a busca de exercícios fica vazia e sem explicação.
+1. Finalizar com uma edição de série não salva não avisava sobre ela. O resumo e a confirmação agora citam o exercício, em qualquer ponto do treino, com atalho para recuperar os valores.
+2. Sem usar antes "Preparar para uso offline", a busca de exercícios ficava vazia e sem explicação. A tela agora explica o motivo e permite preparar os dados ali mesmo.
 
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 

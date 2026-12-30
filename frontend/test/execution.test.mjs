@@ -18,6 +18,8 @@ import {
   stopRest,
   totals,
   remainingLabel,
+  inputKey,
+  unsavedInputs,
   complete,
 } from "../src/utils/execution.ts";
 const path = join(tmpdir(), "training-" + randomUUID() + ".db");
@@ -109,6 +111,23 @@ test("summary: exercises without prescribed sets are reported as not performed",
   assert.equal(remainingLabel({ missing: 1, untouched: 0 }, true), "1 série não realizada");
   assert.equal(remainingLabel({ missing: 0, untouched: 1 }, false), "1 exercício restante");
   assert.equal(remainingLabel({ missing: 0, untouched: 0 }, true), "0 séries não realizadas");
+});
+test("finish: typed values never saved are reported for every exercise of the session", () => {
+  const r = begin(randomUUID(), "A", Array.from({ length: 6 }, make), 1000);
+  const blank = { kind: "work", bodyweight: false };
+  const drafts = new Map(
+    [
+      { index: 0, planned: false, value: { ...blank, repetitions: "7", weightKg: "43" } },
+      { index: 0, planned: false, value: blank },
+      { index: 0, planned: false, value: { ...blank, repetitions: " ", notes: "" } },
+      { index: 0, planned: true, value: { ...blank, repetitions: "10" } },
+      null,
+      { index: 1, planned: false, value: { ...blank, weightKg: "0" } },
+    ].map((draft, i) => [inputKey(r, r.items[i]), draft]),
+  );
+  assert.deepEqual(unsavedInputs(r, (k) => drafts.get(k) ?? null), [0, 5]);
+  // Values of another session never leak into this one.
+  assert.deepEqual(unsavedInputs({ ...r, id: randomUUID() }, (k) => drafts.get(k) ?? null), []);
 });
 test("reconnect: sends once when the connection returns and ignores other updates", () => {
   let sent = 0;

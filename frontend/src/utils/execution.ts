@@ -211,6 +211,16 @@ export function remainingLabel(
   const plural = missing + untouched === 1 ? "" : "s";
   return names.join(" e ") + (ended ? " não realizad" + (untouched ? "o" : "a") : " restante") + plural;
 }
+export const inputKey = (run: Run, item: Exercise) => "input:" + run.id + ":" + item.id;
+// Positions of exercises holding typed set values that were never saved. Blank forms do not count.
+export function unsavedInputs(run: Run, read: (key: string) => unknown) {
+  return run.items.flatMap((item, index) => {
+    const draft = read(inputKey(run, item)) as { planned: boolean; value: Target } | null;
+    if (!draft || draft.planned) return [];
+    const { kind: _kind, bodyweight: _bodyweight, ...typed } = draft.value;
+    return Object.values(typed).some((v) => String(v ?? "").trim()) ? [index] : [];
+  });
+}
 export function clock(start: number, mono: number) {
   let last = start;
   return (wall: number, tick: number) => {

@@ -47,6 +47,8 @@ import {
   stopRest,
   totals,
   remainingLabel,
+  inputKey,
+  unsavedInputs,
   clock,
   swap,
   complete,
@@ -402,8 +404,13 @@ export function Execution({
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase();
+  const found = library
+    ? cache?.moves
+        .filter((x) => normalized(x.name + " " + x.muscleGroup).includes(normalized(search)))
+        .slice(0, 25)
+    : undefined;
   const selected = editor?.value;
-  const draftKey = item && r ? "input:" + r.id + ":" + item.id : "";
+  const draftKey = item && r ? inputKey(r, item) : "";
   useEffect(() => {
     if (!draftKey || !editor) return;
     try {
@@ -415,6 +422,10 @@ export function Execution({
   const draft = useMemo(
     () => (!editor && draftKey ? db.read<NonNullable<typeof editor>>(draftKey) : null),
     [draftKey, editor],
+  );
+  const unsaved = useMemo(
+    () => (r && summary && !r.ended ? unsavedInputs(r, db.read) : []),
+    [db, r, summary],
   );
 
   const setField = (patch: Partial<Target>) =>
@@ -686,6 +697,21 @@ export function Execution({
                       <Text style={s.muted}>Trocas temporárias · {stats.swaps}</Text>
                       <Text style={s.muted}>{r.notes || "Sem observações"}</Text>
                     </View>
+                    {unsaved.map((j) => (
+                      <View style={s.card} key={r.items[j].id}>
+                        <Text style={{ color: c.orange }}>
+                          Série não salva em {r.items[j].name}. Ela ainda não faz parte do treino.
+                        </Text>
+                        <Btn
+                          t="Ir para a série não salva"
+                          go={() => {
+                            review(false);
+                            setIndex(j);
+                            top();
+                          }}
+                        />
+                      </View>
+                    ))}
                     {!r.ended && (
                       <Btn
                         t="Finalizar sessão"
@@ -698,6 +724,11 @@ export function Execution({
                               (stats.count === 1 ? " série concluída?" : " séries concluídas?") +
                               (stats.missing || stats.untouched
                                 ? " Pendências: " + remainingLabel(stats, true) + "."
+                                : "") +
+                              (unsaved.length
+                                ? " Série não salva em " +
+                                  unsaved.map((j) => r.items[j].name).join(", ") +
+                                  " ficará fora do treino."
                                 : "") +
                               " O registro ficará bloqueado.",
                             go: finish,
@@ -931,14 +962,25 @@ export function Execution({
                           value={search}
                           change={find}
                         />
-                        {cache?.moves
-                          .filter((x) =>
-                            normalized(x.name + " " + x.muscleGroup).includes(normalized(search)),
-                          )
-                          .slice(0, 25)
-                          .map((x) => (
-                            <Btn key={x.id} t={x.name} go={() => safe(() => append([x]))} />
-                          ))}
+                        {found?.map((x) => (
+                          <Btn key={x.id} t={x.name} go={() => safe(() => append([x]))} />
+                        ))}
+                        {found?.length === 0 && (
+                          <Text style={s.muted}>Nenhum exercício baixado corresponde à pesquisa.</Text>
+                        )}
+                        {!cache && (
+                          <>
+                            <Text style={s.muted}>
+                              Nenhum exercício baixado neste aparelho. Conecte-se à internet e prepare os dados uma
+                              vez para pesquisar aqui sem conexão.
+                            </Text>
+                            <Btn
+                              t="Preparar para uso offline"
+                              off={busy}
+                              go={() => void task(async () => setCache(await db.download()))}
+                            />
+                          </>
+                        )}
                         <Btn t="Catálogo completo • online" go={() => pick(true)} />
                         <Btn t="Voltar" go={back} />
                       </View>
