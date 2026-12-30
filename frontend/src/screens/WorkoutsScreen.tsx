@@ -268,7 +268,7 @@ export function WorkoutsScreen({ token, onBack,training }: { training:import("..
       {execution!==null&&<Execution training={training} token={token} initial={execution||undefined} online={workouts} close={()=>{showExecution(null);void loadWorkouts()}}/>}
       {plans && <PlanEditor training={training} key={token} token={token} close={()=>setPlans(false)} start={(plan,w)=>{const current=training.list().find(x=>!x.run.ended);const active=current??training.record(fromPlan(plan,w));setPlans(false);showExecution(active.run.id)}}/>}
       {showExercisePicker ? (
-        <ExerciseCatalog token={token} onClose={() => setShowExercisePicker(false)} onAdd={selectedWorkout ? handleAddExercises : undefined} />
+        <ExerciseCatalog token={token} blocks={training.blocks} onClose={() => setShowExercisePicker(false)} onAdd={selectedWorkout ? handleAddExercises : undefined} />
       ) : null}
     </View>
   );

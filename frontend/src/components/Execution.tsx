@@ -130,6 +130,7 @@ export function Execution({
   const [error, fail] = useState(""),
     [busy, setBusy] = useState(false),
     [version, refresh] = useState(0);
+  const bans = db.blocks.read();
   const [confirm, ask] = useState<{ message: string; go: () => void }>(),
     [library, setLibrary] = useState(false),
     [picker, pick] = useState(false),
@@ -963,7 +964,18 @@ export function Execution({
                           change={find}
                         />
                         {found?.map((x) => (
-                          <Btn key={x.id} t={x.name} go={() => safe(() => append([x]))} />
+                          <Btn
+                            key={x.id}
+                            t={x.name + (bans.includes(x.id) ? " · Bloqueado" : "")}
+                            go={() =>
+                              bans.includes(x.id)
+                                ? ask({
+                                    message: "Você bloqueou " + x.name + ". Usar mesmo assim?",
+                                    go: () => safe(() => append([x])),
+                                  })
+                                : safe(() => append([x]))
+                            }
+                          />
                         ))}
                         {found?.length === 0 && (
                           <Text style={s.muted}>Nenhum exercício baixado corresponde à pesquisa.</Text>
@@ -1257,6 +1269,7 @@ export function Execution({
         {picker && (
           <ExerciseCatalog
             token={token}
+            blocks={db.blocks}
             onClose={() => pick(false)}
             onAdd={async (_, rows) => append(rows)}
           />

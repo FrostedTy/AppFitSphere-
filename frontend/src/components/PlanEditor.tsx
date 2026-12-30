@@ -238,8 +238,10 @@ export function PlanEditor({
   const [, refreshProfile] = useState(0);
   const profile = training.profile.read().value;
   useEffect(() => {
-    if (!preferencesFirst)
-      void Promise.resolve(training.profile.refresh()).then(() => refreshProfile((n) => n + 1));
+    if (preferencesFirst) return;
+    const show = () => refreshProfile((n) => n + 1);
+    void Promise.resolve(training.profile.refresh()).then(show);
+    void training.blocks.refresh().then(show, () => {});
   }, [training, preferencesFirst]);
   function clearDraft() {
     training.write("plan-draft", null);
@@ -381,6 +383,7 @@ export function PlanEditor({
           "PUT",
         );
         setPreferences({ ...pref, version: updated.version });
+        training.blocks.keep(pref.entries);
         setDirty(false);
         setNotice("Preferências salvas.");
         return;
@@ -504,6 +507,7 @@ export function PlanEditor({
       return (e as Error).message;
     }
   }
+  const bans = training.blocks.read();
   const lib = screen === "library",
     editable = ["editor", "block", "week", "sets", "prefs"].includes(screen);
   const assigned = plan.workouts.findIndex((x) => x.weekdays.includes(day));
@@ -856,6 +860,7 @@ export function PlanEditor({
                     <Text style={s.tag}>
                       {String(j + 1).padStart(2, "0")} /{" "}
                       {v.exercise.archivedAt ? "ARQUIVADO" : v.exercise.muscleGroup || "PERSONALIZADO"}
+                      {bans.includes(v.exercise.id) && <Text style={{ color: c.red }}> / BLOQUEADO</Text>}
                     </Text>
                     <Text style={s.h}>{v.exercise.name}</Text>
                     <Text style={s.muted}>
@@ -894,6 +899,25 @@ export function PlanEditor({
                         off={j === w.exercises.length - 1}
                         go={() => block({ exercises: move(w.exercises, j, 1) })}
                       />
+                      {!v.exercise.archivedAt && (
+                        <Btn
+                          t={bans.includes(v.exercise.id) ? "Desbloquear" : "Bloquear"}
+                          label={
+                            (bans.includes(v.exercise.id) ? "Desbloquear " : "Bloquear ") + v.exercise.name
+                          }
+                          go={() =>
+                            void task(async () => {
+                              const on = !bans.includes(v.exercise.id);
+                              await training.blocks.set(v.exercise, on);
+                              setNotice(
+                                on
+                                  ? "Bloqueado. Ele continua nesta ficha até você substituir ou remover."
+                                  : "Exercício desbloqueado.",
+                              );
+                            })
+                          }
+                        />
+                      )}
                       <Btn
                         danger
                         t="Remover"
@@ -1221,6 +1245,7 @@ export function PlanEditor({
                 ? "Revisar troca"
                 : "Adicionar ao treino"
           }
+          blocks={picker === "prefs" ? undefined : training.blocks}
           onClose={() => setPicker(undefined)}
           onAdd={async (_, rows) => select(rows.map(newItem))}
         />

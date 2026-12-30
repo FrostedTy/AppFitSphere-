@@ -6,10 +6,11 @@ import { apiRequest } from "./api";
 import { storage } from "./local";
 import { pages } from "./history";
 import { bodyStore } from "../utils/body";
+import { blockStore } from "../utils/blocks";
 import { oneAtATime, profileStore, type Remote } from "../utils/profile";
 import { onReconnect, training } from "../utils/local";
 import { restDeadline, type Run, type Cache } from "../utils/execution";
-import type { Plan } from "../utils/plans";
+import type { Plan, Pref } from "../utils/plans";
 import { loadCatalog } from "./catalog";
 
 export function connect(owner: string, token: string) {
@@ -111,6 +112,23 @@ export function connect(owner: string, token: string) {
     if (closed || (!pull && !profile.read().queue.length)) return;
     return attemptProfile(force, pull);
   }
+  const blocks = blockStore(store, {
+    async ready() {
+      await syncProfile(true);
+      return !closed && !profile.read().queue.length;
+    },
+    load: () => apiRequest<Pref>("/api/v1/plans/preferences", { token }),
+    async save(body) {
+      await apiRequest("/api/v1/plans/preferences/save", {
+        token,
+        body,
+        method: "PUT",
+        idempotencyKey: randomUUID(),
+      });
+      // Saving raised the version shared with the profile.
+      await syncProfile(true, true);
+    },
+  });
   const syncAll = (force = false) => {
     void syncProfile(force);
     return flush(force);
@@ -159,6 +177,7 @@ export function connect(owner: string, token: string) {
       },
       refresh: () => syncProfile(true, true),
     },
+    blocks,
     owner,
     resolve: (...args: Parameters<typeof store.resolve>) => {
       store.resolve(...args);

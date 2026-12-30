@@ -14,6 +14,7 @@ import {
   View,
 } from "react-native";
 import { colors as C } from "../theme";
+import type { TrainingService } from "../services/training";
 import {
   archivePrivate,
   loadCatalog,
@@ -40,6 +41,8 @@ type Props = {
   onClose: () => void;
   action?: string;
   onAdd?: (ids: string[], rows: Exercise[]) => Promise<void>;
+  // Without it the catalog neither marks nor changes blocked exercises.
+  blocks?: TrainingService["blocks"];
 };
 type Panel = "list" | "filters" | "detail" | "edit";
 const labels: Record<string, string> = {
@@ -61,7 +64,9 @@ function Action({
   active = false,
   disabled = false,
   primary = false,
+  icon = false,
 }: {
+  icon?: boolean;
   text: string;
   label?: string;
   onPress: () => void;
@@ -83,7 +88,13 @@ function Action({
         (pressed || disabled) && s.dim,
       ]}
     >
-      <Text style={[s.actionText, active && s.green, primary && s.dark]}>{text}</Text>
+      {icon ? (
+        <View style={[s.ban, active && s.banOn]}>
+          <View style={[s.slash, active && s.slashOn]} />
+        </View>
+      ) : (
+        <Text style={[s.actionText, active && s.green, primary && s.dark]}>{text}</Text>
+      )}
     </Pressable>
   );
 }
@@ -159,7 +170,22 @@ export function ExerciseCatalog(props: Props) {
   return <Picker key={props.token} {...props} />;
 }
 
-function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props) {
+function Picker({ token, onAdd, onClose, blocks, action = "Adicionar ao treino" }: Props) {
+  const [blocked, setBlocked] = useState<string[]>(() => blocks?.read() ?? []);
+  const [pending, setPending] = useState<string[]>();
+  useEffect(() => {
+    let active = true;
+    // Offline the last copy saved on the device stays on screen.
+    blocks
+      ?.refresh()
+      .then(() => {
+        if (active) setBlocked(blocks.read());
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [blocks]);
   const [panel, setPanel] = useState<Panel>("list");
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<Filters>({});
@@ -240,6 +266,10 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
   }
   function back() {
     if (lock.current) return;
+    if (pending) {
+      setPending(undefined);
+      return;
+    }
     if (panel === "list") {
       onClose();
       return;
@@ -281,6 +311,14 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
       if (filters.favorites) reload();
       else setItems((rows) => applyFavorite(rows, item.id, result.favorite));
       setNotice(result.favorite ? "Adicionado aos favoritos" : "Removido dos favoritos");
+    });
+  const toggleBlock = (item: Exercise) =>
+    perform(async () => {
+      if (!blocks) return;
+      const on = !blocked.includes(item.id);
+      await blocks.set(item, on);
+      setBlocked(blocks.read());
+      setNotice(on ? "Bloqueado: " + item.name : "Desbloqueado: " + item.name);
     });
   function choose(id: string) {
     if (selected.length >= 30 && !selected.includes(id)) {
@@ -324,13 +362,17 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
     detail: "Detalhes",
     edit: detail ? "Editar exercício" : "Novo exercício",
   };
-  const add = (ids: string[]) =>
-    onAdd && perform(() =>
-      onAdd(
-        ids,
-        ids.map((id) => (detail?.id === id ? detail : chosen.current.get(id)!)),
-      ),
-    );
+  const rowsOf = (ids: string[]) =>
+    ids.map((id) => (detail?.id === id ? detail : chosen.current.get(id)!));
+  const add = (ids: string[], sure = false) => {
+    if (!onAdd) return;
+    if (!sure && ids.some((id) => blocked.includes(id))) {
+      setPending(ids);
+      return;
+    }
+    setPending(undefined);
+    void perform(() => onAdd(ids, rowsOf(ids)));
+  };
   return (
     <Modal visible animationType="slide" onRequestClose={back}>
       <SafeAreaProvider><SafeAreaView style={s.safe}>
@@ -359,7 +401,20 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
                 {notice}
               </Text>
             )}
-            {panel === "list" ? (
+            {pending ? (
+              <View style={s.body}>
+                <Text accessibilityRole="alert" style={s.name}>
+                  Você bloqueou:{" "}
+                  {rowsOf(pending.filter((id) => blocked.includes(id)))
+                    .map((x) => x.name)
+                    .join(", ")}
+                  . Usar mesmo assim?
+                </Text>
+                <Text style={s.muted}>O bloqueio continua valendo para as próximas escolhas.</Text>
+                <Action text="Cancelar" onPress={() => setPending(undefined)} />
+                <Action primary text="Usar mesmo assim" onPress={() => add(pending, true)} />
+              </View>
+            ) : panel === "list" ? (
               <>
                 <View style={s.row}>
                   <TextInput
@@ -418,7 +473,7 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
                   initialNumToRender={9}
                   windowSize={7}
                   keyExtractor={(item) => item.id}
-                  extraData={selected}
+                  extraData={[selected, blocked, busy]}
                   ListEmptyComponent={
                     state === "empty" ? (
                       <View style={s.placeholder}>
@@ -435,7 +490,8 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
                     ) : null
                   }
                   renderItem={({ item }) => {
-                    const order = selected.indexOf(item.id);
+                    const order = selected.indexOf(item.id),
+                      off = blocked.includes(item.id);
                     return (
                       <View style={[s.card, order >= 0 && s.active]}>
                         <Pressable
@@ -451,7 +507,8 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
                           }
                         >
                           {!item.official && <Text style={s.kicker}>PERSONALIZADO</Text>}
-                          <Text style={s.name}>{item.name}</Text>
+                          {off && <Text style={s.tag}>BLOQUEADO</Text>}
+                          <Text style={[s.name, off && s.dim]}>{item.name}</Text>
                           <Text style={s.muted}>
                             {[item.muscleGroup, ...item.equipment].filter(Boolean).join(" · ") ||
                               "Sem classificação"}
@@ -464,6 +521,14 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
                           active={item.favorite}
                           onPress={() => favorite(item)}
                         />
+                        {blocks && <Action
+                          icon
+                          disabled={busy}
+                          text={off ? "Desbloquear" : "Bloquear"}
+                          label={(off ? "Desbloquear " : "Bloquear ") + item.name}
+                          onPress={() => toggleBlock(item)}
+                          active={off}
+                        />}
                         {onAdd && <Action
                           disabled={busy}
                           text={order < 0 ? "+" : String(order + 1)}
@@ -509,6 +574,18 @@ function Picker({ token, onAdd, onClose, action = "Adicionar ao treino" }: Props
                         disabled={busy}
                         onPress={() => favorite(detail)}
                       />
+                      {blocks && (
+                        <>
+                          <Action
+                            text={blocked.includes(detail.id) ? "Desbloquear exercício" : "Bloquear exercício"}
+                            disabled={busy}
+                            onPress={() => toggleBlock(detail)}
+                          />
+                          <Text style={s.muted}>
+                            Exercício bloqueado sai das sugestões e pede confirmação antes de entrar no treino.
+                          </Text>
+                        </>
+                      )}
                       {onAdd && <Action
                         text={selected.includes(detail.id) ? "Retirar da seleção" : "Selecionar e continuar"}
                         disabled={busy}
@@ -692,4 +769,17 @@ const s = StyleSheet.create({
   primary: { backgroundColor: C.green, borderColor: C.green, minHeight: 54 },
   active: { borderColor: C.green, backgroundColor: "#21301B" },
   dim: { opacity: 0.55 },
+  tag: { fontSize: 11, color: C.red, letterSpacing: 1.5, fontWeight: "800" },
+  ban: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: C.muted,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  banOn: { borderColor: C.red },
+  slash: { width: 17, height: 2, backgroundColor: C.muted, transform: [{ rotate: "45deg" }] },
+  slashOn: { backgroundColor: C.red },
 });
