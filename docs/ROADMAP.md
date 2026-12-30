@@ -1,6 +1,6 @@
 # Fit Sphere • Cronograma oficial de 30 etapas
 
-Este plano substitui a sequência anterior de 24 etapas. A Etapa 6 foi aprovada localmente com ressalvas. A [Etapa 6.1](FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md) cobre a preparação local da homologação física e mantém a numeração oficial. A Etapa 7 e a geração de APK aguardam autorização. Builds intermediários exigem autorização específica e ambiente isolado. A expansão após o lançamento depende de validação técnica e comercial.
+Este plano substitui a sequência anterior de 24 etapas. Situação em 30/12/2026: as Etapas 1 a 6 estão implementadas e testadas localmente, sem aceite físico. As subetapas 6.1 a 6.4 entregaram a preparação, a infraestrutura Beta, dois APKs internos e as [correções da homologação](FIT_SPHERE_STAGE_6_4_REPORT.md), sem alterar a numeração oficial. Os 57 cenários do [roteiro físico](FIT_SPHERE_PHASE_1_DEVICE.md) estão pendentes. A correção do cronômetro após repouso do aparelho está na develop e depende de um terceiro APK. A Etapa 7 e novos APKs aguardam autorização. Builds intermediários exigem autorização específica e ambiente isolado. A expansão após o lançamento depende de validação técnica e comercial.
 
 ## Fase 1 — Treinamento profissional
 
