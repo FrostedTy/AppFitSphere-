@@ -128,6 +128,30 @@ export async function smoke(origin, log = console.log) {
     await api("medidas", "/progress/body", a, "PUT", op);
     expect((await api("leitura", "/progress/body", a)).items[0].id === op.id, "medida");
     expect(!(await api("medida privada", "/progress/body", b)).items.length, "privacidade");
+    const profile = {
+      owner: a.user.id,
+      version: (await api("perfil vazio", "/plans/profile", a)).version,
+      goal: "strength",
+      experience: "Iniciante",
+      days: [1, 5],
+      minutes: 60,
+      places: ["gym"],
+      equipment: ["Halteres"],
+    };
+    const save = (label, data, status, key) =>
+      api(label, "/plans/profile/save", a, "PUT", data, status, key);
+    const profileKey = randomUUID();
+    const saved = await save("perfil", profile, 200, profileKey);
+    const again = await save("perfil repetido", profile, 200, profileKey);
+    expect(saved.version === profile.version + 1 && again.version === saved.version, "perfil idempotente");
+    await save("perfil antigo", { ...profile, goal: "habit" }, 409);
+    // Beta 3 returns this document unchanged. The profile must survive.
+    const shared = await api("preferências", "/plans/preferences", a);
+    expect(!("profile" in shared) && shared.equipment.join() === "Halteres", "fonte única");
+    await api("preferências salvas", "/plans/preferences/save", a, "PUT", shared);
+    const kept = await api("perfil preservado", "/plans/profile", a);
+    expect(kept.goal === "strength" && kept.minutes === 60 && kept.days.join() === "1,5", "perfil");
+    expect((await api("perfil privado", "/plans/profile", b)).goal === null, "perfil isolado");
   } finally {
     try {
       await logout(a);
