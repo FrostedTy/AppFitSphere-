@@ -148,7 +148,7 @@ Build 1.0.0, versionCode 4, commit `0914099`. O responsável instalou o APK e re
 | P0-11 | Toque duplo em modo avião abre um treino só. | Modelo do aparelho. |
 | P0-13 | Parada forçada com uma série salva e outra em edição, reabertura em modo avião e recuperação das duas. | Modelo do aparelho. |
 | P0-14 | Reinício do celular em modo avião, treino retomado, finalizado e enviado uma vez. | Modelo do aparelho. |
-| P0-57 | Treino em segundo plano por 01:47:40 e finalizado. | Confirmar se a duração exibida bateu com o relógio. Modelo do aparelho. |
+| P0-57 | Treino em segundo plano por 01:47:40 e finalizado, com duração igual à do relógio. O descanso com a tela bloqueada foi conferido na Beta 3. | Modelo do aparelho. |
 | Sem ID próprio | Perfil de treino salvo em modo avião e enviado depois. Aviso de série não salva ao finalizar, com recuperação dos valores. | Modelo do aparelho. |
 
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
