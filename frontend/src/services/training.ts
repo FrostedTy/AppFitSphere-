@@ -5,7 +5,7 @@ import NetInfo from "@react-native-community/netinfo";
 import { apiRequest } from "./api";
 import { storage } from "./local";
 import { pages } from "./history";
-import { bodyStore } from "../utils/body";
+import { bodyStore, isDecision } from "../utils/body";
 import { blockStore } from "../utils/blocks";
 import { oneAtATime, profileStore, type Remote } from "../utils/profile";
 import { onReconnect, training } from "../utils/local";
@@ -56,7 +56,7 @@ export function connect(owner: string, token: string) {
           await body.drain(async (data, idempotencyKey) => {
             if (closed) throw Error("Conta encerrada.");
             try {
-              return await apiRequest<{ id: string; action: string }>("/api/v1/progress/body", {
+              return await apiRequest<{ id: string; action: string }>(isDecision(data) ? "/api/v1/consents" : "/api/v1/progress/body", {
                 token,
                 body: data,
                 method: "PUT",

@@ -2,6 +2,7 @@ import { z } from "zod";
 import prisma from "../lib/prisma.js";
 import { asyncHandler, parseOrThrow, HttpError, uuidSchema } from "../lib/http.js";
 import { mutation, found } from "./workouts.controller.js";
+import { requireConsent } from "./consents.js";
 
 const query = z
   .object({
@@ -164,6 +165,7 @@ export const changeBody = mutation(
     } else {
       if (data.weightKg == null && !Object.keys(data.measurements).length)
         throw new HttpError(400, "Inclua uma medida.");
+      await requireConsent(tx, userId, "body");
       await tx.bodyWeightEntry.create({ data: { ...data, userId, id } });
     }
     return { id, action };

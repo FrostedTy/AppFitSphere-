@@ -5,6 +5,7 @@ export class HttpError extends Error {
     super(message, options);
     this.name = "HttpError";
     this.statusCode = statusCode;
+    this.publicCode = options.code;
   }
 }
 

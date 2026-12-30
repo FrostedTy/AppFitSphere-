@@ -1,5 +1,6 @@
 import { z } from "zod";
 import prisma from "../lib/prisma.js";
+import { requireConsent } from "./consents.js";
 import { asyncHandler, HttpError, parseOrThrow, uuidSchema } from "../lib/http.js";
 
 const listQuerySchema = z.object({
@@ -39,6 +40,7 @@ export const createBodyWeight = asyncHandler(async (req, res) => {
   const data = parseOrThrow(createSchema, req.body);
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
   if (!user) throw new HttpError(404, "Usuário não encontrado.");
+  await requireConsent(prisma, userId, "body");
 
   const entry = await prisma.bodyWeightEntry.create({
     data: {

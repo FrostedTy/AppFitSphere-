@@ -3,6 +3,7 @@ import { rateLimit } from "express-rate-limit";
 import { HttpError } from "../lib/http.js";
 import multer from "multer";
 import { env } from "../config/env.js";
+import { consentFor } from "../controllers/consents.js";
 import { analyzeMeal, getDailyMealHistory } from "../controllers/nutrition.controller.js";
 
 const router = Router();
@@ -45,6 +46,7 @@ router.post(
     keyGenerator: (req) => req.auth.userId,
     message: { error: "RATE_LIMIT", message: "Limite de análises atingido." },
   }),
+  consentFor("meal_ai"),
   upload.single("image"),
   (req, res, next) => {
     if (!req.file) return next();

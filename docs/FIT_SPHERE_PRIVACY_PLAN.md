@@ -1,6 +1,6 @@
 # Privacidade • Plano para aprovação
 
-Situação em 30/12/2026: a entrega 1 foi aprovada e está pronta só no código, com exclusão imediata. As entregas 2 a 4 continuam como proposta. Não substitui revisão jurídica.
+Situação em 30/12/2026: as entregas 1 e 2 foram aprovadas e estão prontas só no código. As entregas 3 e 4 continuam como proposta. Não substitui revisão jurídica.
 
 ## Recomendação
 
@@ -74,6 +74,20 @@ Os servidores da API ficam nos Estados Unidos, no Render. A região dos bancos n
 - Retirar o aceite das medidas pergunta se a pessoa quer apagar as já salvas. Retirar o da IA impede novos envios.
 - Quem já registrou medidas verá o pedido na próxima abertura da tela. Recusar não bloqueia treinos.
 - O servidor também confere o aceite, não só a tela. Versões antigas do app continuam funcionando até o próximo APK; a data de corte será definida com o responsável.
+
+**Como ficou (só no código)**
+
+- Tabela `consents`, criada pela migração `20261230120000_consents`: finalidade, versão do texto, data do aceite, data de registro e data de retirada. Cada aceite é uma linha, e a retirada não apaga a prova. A exclusão da conta apaga tudo; se for preciso guardar alguma prova depois disso, a revisão jurídica deve dizer.
+- Os textos de cada versão ficam em `backend/src/consents/texts.js`. Um teste exige que o app mostre exatamente o texto arquivado. Depois do lançamento, um texto não é editado: cria-se a versão seguinte, e o app pede novo aceite.
+- `GET /api/v1/consents` lista os aceites ativos. `PUT /api/v1/consents` registra aceite ou retirada, com `Idempotency-Key`.
+- Medidas: aceite e retirada funcionam sem internet e seguem na mesma fila das medidas, na ordem em que foram feitos. Ao retirar, a pessoa escolhe apagar ou manter as medidas salvas. Ver e excluir continuam liberados sem aceite.
+- Se a autorização foi retirada em outro aparelho, a medida feita sem internet espera uma nova decisão ou pode ser excluída. Um aceite antigo que chega atrasado não desfaz uma retirada mais recente.
+- IA de refeições: o botão de análise só libera depois do aceite, e o servidor confere antes de receber a foto.
+- Fotos corporais: o aceite fica no aparelho, com data. Retirar apaga as fotos guardadas no app.
+- Versões antigas do app não têm como pedir o aceite. Com `CONSENT_REQUIRED=false`, o padrão, o servidor só recusa quem retirou a autorização. Ligar essa opção faz o servidor recusar também quem nunca aceitou. **Ligar antes de abrir o app ao público**, depois que as Betas 1 a 4 saírem de uso.
+- Publicação: aplicar a migração antes da API nova, e a API antes do APK.
+- Evidência: backend 55 testes em PostgreSQL isolado, frontend 80 testes, TypeScript e exportações Android e web. Na versão web: aceite e medida sem servidor, envio posterior, retirada com exclusão e bloqueio da análise. Fotos e reinício faltam em Android real.
+- Os textos precisam de revisão jurídica antes do lançamento.
 
 ## Entrega 3: baixar e apagar
 

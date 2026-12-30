@@ -3,6 +3,9 @@ import { View, Text, ScrollView, BackHandler } from "react-native";
 import { randomUUID } from "expo-crypto";
 import { Btn, Field, s } from "../components/PlanEditor";
 import { PrivatePhotos } from "../components/PrivatePhotos";
+import { ConsentCard } from "../components/ConsentCard";
+import { loadConsent } from "../services/consents";
+import { granted } from "../utils/consents";
 import { Chart, fmt } from "../components/ProgressChart";
 import { pages } from "../services/history";
 import type { TrainingService } from "../services/training";
@@ -28,8 +31,8 @@ export function BodyScreen({ db, token, back }: { db: TrainingService; token: st
     [error, fail] = useState(""),
     [confirm, ask] = useState<string>();
   const [ids, choose] = useState<string[]>([]),
-    [limit, more] = useState(10),
-    [consent, allow] = useState(false);
+    [limit, more] = useState(10);
+  const allowed = granted("body", book.consent);
   const scroll = useRef<ScrollView>(null),
     syncing = useRef(false);
   const reload = () => set(db.body.read());
@@ -40,7 +43,10 @@ export function BodyScreen({ db, token, back }: { db: TrainingService; token: st
     fail("");
     try {
       await db.flush(true);
-      await db.body.pull(() => pages<BodyRow>("body", token));
+      await db.body.pull(
+        () => pages<BodyRow>("body", token),
+        () => loadConsent("body", token),
+      );
       reload();
     } catch {
       fail("Atualização indisponível. Exibindo a cópia local.");
@@ -78,7 +84,6 @@ export function BodyScreen({ db, token, back }: { db: TrainingService; token: st
       reload();
       fill({});
       note("");
-      allow(false);
       select(keys.find((k) => reading(row, k) != null)!);
       choose([]);
       route("Evolução");
@@ -86,6 +91,18 @@ export function BodyScreen({ db, token, back }: { db: TrainingService; token: st
     } catch (e) {
       fail((e as Error).message);
       scroll.current?.scrollTo({ y: 0 });
+    }
+  }
+  function decide(change: () => void) {
+    try {
+      change();
+      reload();
+      ask(undefined);
+      choose([]);
+      scroll.current?.scrollTo({ y: 0, animated: false });
+      void refresh();
+    } catch {
+      fail("Não foi possível salvar neste aparelho. Confira o espaço disponível.");
     }
   }
   const data = book.rows.filter((x) => reading(x, metric) != null).reverse();
@@ -128,13 +145,20 @@ export function BodyScreen({ db, token, back }: { db: TrainingService; token: st
         )}
         {!!book.queue.length && (
           <Text style={s.muted}>
-            {book.queue.length} alterações salvas neste aparelho aguardam sincronização.
+            {book.queue.length} alterações salvas neste aparelho aguardam{" "}
+            {book.refused ? "sua autorização" : "sincronização"}.
           </Text>
         )}
       </View>
       <ScrollView ref={scroll} contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
         {tab === "Fotos" ? (
           <PrivatePhotos db={db} />
+        ) : tab === "Medir" && !allowed ? (
+          <ConsentCard
+            purpose="body"
+            go={() => decide(db.body.accept)}
+            note="Sem autorizar, você continua usando os treinos normalmente."
+          />
         ) : tab === "Medir" ? (
           <>
             <Text style={s.h}>Novo registro</Text>
@@ -155,19 +179,36 @@ export function BodyScreen({ db, token, back }: { db: TrainingService; token: st
               ))}
             </View>
             <Field label="Observações opcionais" value={notes} max={500} change={note} />
-            <Text style={s.muted}>
-              As medidas e notas são salvas localmente e enviadas à API da sua conta para sincronização. Não
-              são enviadas à IA. Evite informações desnecessárias.
-            </Text>
-            <Btn
-              t={consent ? "✓ Autorizado · cancelar" : "Autorizo salvar e sincronizar"}
-              on={consent}
-              go={() => allow(!consent)}
-            />
-            <Btn t="Salvar medidas" on off={!consent || busy} go={save} />
+            <Btn t="Salvar medidas" on off={busy} go={save} />
+            <View style={s.card}>
+              <Text style={s.tag}>SUA AUTORIZAÇÃO</Text>
+              <Text style={s.muted}>
+                Dada em {localTime(new Date(book.consent!.at))}. As medidas ficam no aparelho e na sua conta e
+                não vão para a IA.
+              </Text>
+              {confirm === "revoke" ? (
+                <>
+                  <Text style={s.text}>
+                    O app deixa de aceitar novas medidas. O que fazer com as medidas já salvas?
+                  </Text>
+                  <Btn t="Retirar e apagar medidas" danger go={() => decide(() => db.body.revoke(true))} />
+                  <Btn t="Retirar e manter medidas" go={() => decide(() => db.body.revoke(false))} />
+                  <Btn t="Cancelar" on go={() => ask(undefined)} />
+                </>
+              ) : (
+                <Btn t="Retirar autorização" go={() => ask("revoke")} />
+              )}
+            </View>
           </>
         ) : (
           <>
+            {!allowed && !!book.rows.length && (
+              <ConsentCard
+                purpose="body"
+                go={() => decide(db.body.accept)}
+                note="Sem autorizar, você ainda pode ver e excluir as medidas já salvas."
+              />
+            )}
             <Text style={s.tag}>MEDIDAS REGISTRADAS</Text>
             <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
               {keys

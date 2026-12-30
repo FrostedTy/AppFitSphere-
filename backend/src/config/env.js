@@ -27,6 +27,11 @@ const envSchema = z
         return seconds > 0 && seconds <= 1800;
       }),
     CORS_ORIGIN: z.string().default(""),
+    // Turn on once app versions that cannot ask for consent are retired.
+    CONSENT_REQUIRED: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((x) => x === "true"),
     MAX_IMAGE_SIZE_BYTES: z.coerce
       .number()
       .int()

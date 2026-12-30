@@ -32,6 +32,7 @@ model User {
   privateExercises  Exercise[]
   sessions          AuthSession[]
   receipts          MutationReceipt[]
+  consents          Consent[]
   meals             Meal[]
   workouts          Workout[]
   bodyWeightEntries BodyWeightEntry[]
@@ -297,6 +298,21 @@ model RefreshToken {
 
   @@index([sessionId])
   @@map("refresh_tokens")
+}
+
+// One row per acceptance. The accepted text of each version is archived in src/consents/texts.js.
+model Consent {
+  id         String    @id @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose    String
+  version    Int
+  acceptedAt DateTime  @map("accepted_at")
+  recordedAt DateTime  @default(now()) @map("recorded_at")
+  revokedAt  DateTime? @map("revoked_at")
+
+  @@index([userId, purpose, recordedAt])
+  @@map("consents")
 }
 
 model MutationReceipt {

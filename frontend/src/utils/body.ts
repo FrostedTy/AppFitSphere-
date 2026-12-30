@@ -1,4 +1,5 @@
 import type { Training } from "./local";
+import { consents, granted, type Consent } from "./consents.ts";
 export const measures = {
   weightKg: "Peso",
   waist: "Cintura",
@@ -72,14 +73,60 @@ export function measurement(
     throw Error("Preencha ao menos uma medida.");
   return row;
 }
-type Operation = ({ action: "add" } & BodyRow) | { action: "remove"; id: string };
-type Book = { rows: BodyRow[]; queue: { op: Operation; key: string; sent?: boolean }[]; version: number };
+// Decisions share the queue with measurements: the server must receive them in the order they were made.
+type Decision = { id: string; purpose: "body"; at: string } & (
+  | { action: "accept"; version: number }
+  | { action: "revoke"; erase: boolean }
+);
+type Operation = ({ action: "add" } & BodyRow) | { action: "remove"; id: string } | Decision;
+type Book = {
+  rows: BodyRow[];
+  queue: { op: Operation; key: string; sent?: boolean }[];
+  version: number;
+  consent?: Consent | null;
+  // The server refused a measurement. It waits here until the person authorizes or deletes it.
+  refused?: boolean;
+};
+export const isDecision = (op: Operation): op is Decision => op.action === "accept" || op.action === "revoke";
 const sorted = (rows: BodyRow[]) =>
   rows.sort((a, b) => b.measuredAt.localeCompare(a.measuredAt) || b.id.localeCompare(a.id));
 export function bodyStore(store: Pick<Training, "read" | "write">, owner: string, uuid: () => string) {
   const read = (): Book => store.read<Book>("body6") ?? { rows: [], queue: [], version: 0 };
   const save = (book: Book) => store.write("body6", { ...book, version: book.version + 1 });
-  function record(op: Operation) {
+  function accept() {
+    const book = read();
+    if (granted("body", book.consent)) return;
+    const at = new Date().toISOString(),
+      { version } = consents.body;
+    const job = { key: uuid(), op: { id: uuid(), purpose: "body" as const, at, action: "accept" as const, version } };
+    // Goes ahead of measurements waiting for it, but never ahead of an earlier decision.
+    const place = book.queue.findLastIndex((j) => isDecision(j.op)) + 1;
+    book.queue.splice(place, 0, job);
+    save({ ...book, consent: { version, at }, refused: false });
+  }
+  function revoke(erase: boolean) {
+    const book = read();
+    const at = new Date().toISOString();
+    // What was sent but not confirmed stays queued, so the erasure reaches it too.
+    if (erase) {
+      book.rows = [];
+      book.queue = book.queue.filter((j) => j.op.action !== "add" || j.sent);
+    }
+    book.queue.push({ key: uuid(), op: { id: uuid(), purpose: "body", at, action: "revoke", erase } });
+    save({ ...book, consent: null });
+  }
+  function refuse(key: string) {
+    const book = read();
+    const job = book.queue.find((j) => j.key === key);
+    if (!job) return;
+    job.sent = false;
+    const removal = book.queue.find((j) => j.op.action === "remove" && j.op.id === job.op.id);
+    if (removal) book.queue = book.queue.filter((j) => j !== job && j !== removal);
+    const decisions = book.queue.filter((j) => isDecision(j.op));
+    book.queue = [...decisions, ...book.queue.filter((j) => !isDecision(j.op))];
+    save(decisions.length ? book : { ...book, consent: null, refused: true });
+  }
+  function record(op: Exclude<Operation, Decision>) {
     const book = read();
     if (op.action === "add") {
       const { action, ...row } = op;
@@ -105,12 +152,19 @@ export function bodyStore(store: Pick<Training, "read" | "write">, owner: string
     for (let i = 0; i < 25; i++) {
       const first = read();
       const job = first.queue[0];
-      if (!job) return;
+      if (!job || (first.refused && job.op.action === "add")) return;
       if (!job.sent) {
         job.sent = true;
         save(first);
       }
-      const ack = await send({ ...job.op, owner }, job.key);
+      let ack: { id: string; action: string };
+      try {
+        ack = await send({ ...job.op, owner }, job.key);
+      } catch (e) {
+        if (job.op.action !== "add" || (e as { code?: string }).code !== "CONSENT_REQUIRED") throw e;
+        refuse(job.key);
+        continue;
+      }
       if (ack.id !== job.op.id || ack.action !== job.op.action) throw Error("Confirmação inválida.");
       const book = read();
       if (book.queue[0]?.key !== job.key) return;
@@ -118,12 +172,13 @@ export function bodyStore(store: Pick<Training, "read" | "write">, owner: string
       save(book);
     }
   }
-  async function pull(load: () => Promise<BodyRow[]>) {
+  async function pull(load: () => Promise<BodyRow[]>, loadConsent?: () => Promise<Consent | null>) {
     const current = read();
     if (current.queue.length) return;
     const rows = await load();
+    const consent = loadConsent ? await loadConsent() : current.consent;
     if (read().version === current.version)
-      save({ ...current, rows: sorted([...new Map(rows.map((x) => [x.id, x])).values()]) });
+      save({ ...current, consent, refused: false, rows: sorted([...new Map(rows.map((x) => [x.id, x])).values()]) });
   }
-  return { read, record, drain, pull };
+  return { read, record, accept, revoke, drain, pull };
 }

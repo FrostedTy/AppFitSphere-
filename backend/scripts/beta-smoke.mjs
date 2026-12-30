@@ -125,6 +125,10 @@ export async function smoke(origin, log = console.log) {
       notes: null,
     };
     await api("entrada inválida", "/progress/body", a, "PUT", { ...op, measurements: { waist: 0 } }, 400);
+    const at = new Date().toISOString();
+    const consent = { id: randomUUID(), owner: a.user.id, purpose: "body", at };
+    await api("aceite", "/consents", a, "PUT", { ...consent, action: "accept", version: 1 });
+    expect((await api("aceite salvo", "/consents", a)).items[0].version === 1, "aceite");
     await api("medidas", "/progress/body", a, "PUT", op);
     expect((await api("leitura", "/progress/body", a)).items[0].id === op.id, "medida");
     expect(!(await api("medida privada", "/progress/body", b)).items.length, "privacidade");

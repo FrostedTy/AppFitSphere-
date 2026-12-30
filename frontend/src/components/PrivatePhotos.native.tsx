@@ -81,7 +81,10 @@ async function pick(camera: boolean) {
 }
 export function PrivatePhotos({ db }: { db: TrainingService }) {
   const storage = useMemo(() => privateStore(db), [db]);
+  // Kept with the photos, only on this device. Opening them still takes a tap each time.
+  const [accepted, accept] = useState(() => db.read<{ version: number; at: string }>("photos-consent"));
   const [allowed, allow] = useState(false),
+    [leaving, leave] = useState(false),
     [photos, set] = useState<Omit<Photo, "image">[]>([]),
     [selected, select] = useState<Photo[]>([]),
     [error, fail] = useState(""),
@@ -146,11 +149,18 @@ export function PrivatePhotos({ db }: { db: TrainingService }) {
       )}
       {!allowed ? (
         <Btn
-          t="Concordo e quero abrir minhas fotos"
-          go={() => {
-            allow(true);
-            void task(list);
-          }}
+          t={accepted ? "Abrir minhas fotos" : "Concordo e quero abrir minhas fotos"}
+          go={() =>
+            void task(async () => {
+              if (!accepted) {
+                const value = { version: 1, at: new Date().toISOString() };
+                db.write("photos-consent", value);
+                accept(value);
+              }
+              allow(true);
+              await list();
+            })
+          }
         />
       ) : (
         <>
@@ -255,6 +265,30 @@ export function PrivatePhotos({ db }: { db: TrainingService }) {
                 )}
               </View>
             ))}
+            {leaving ? (
+              <>
+                <Text style={s.text}>Retirar a autorização apaga todas as fotos guardadas aqui.</Text>
+                <Btn
+                  t="Retirar e apagar fotos"
+                  danger
+                  go={() =>
+                    void task(async () => {
+                      await storage.destroy();
+                      db.write("photos-consent", null);
+                      select([]);
+                      preview(undefined);
+                      set([]);
+                      leave(false);
+                      accept(null);
+                      allow(false);
+                    })
+                  }
+                />
+                <Btn t="Cancelar" go={() => leave(false)} />
+              </>
+            ) : (
+              <Btn t="Retirar autorização" go={() => leave(true)} />
+            )}
           </View>
         </>
       )}

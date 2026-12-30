@@ -9,6 +9,7 @@ import authRoutes from "./routes/auth.routes.js";
 import nutritionRoutes from "./routes/nutrition.routes.js";
 import workoutRoutes from "./routes/workouts.routes.js";
 import progressRoutes from "./routes/progress.routes.js";
+import { changeConsent, listConsents } from "./controllers/consents.js";
 
 const app = express();
 const allowedOrigins = env.CORS_ORIGIN.split(",")
@@ -64,6 +65,7 @@ app.use("/api/v1/auth", authRoutes);
 
 // Toda API funcional exige Bearer JWT: nutrição, catálogo, treinos e progressão.
 app.use("/api/v1", requireAuth);
+app.route("/api/v1/consents").get(listConsents).put(changeConsent);
 app.use("/api/v1/nutrition", nutritionRoutes);
 app.use("/api/v1", workoutRoutes);
 app.use("/api/v1/progress", progressRoutes);
@@ -97,7 +99,7 @@ app.use((error, _req, res, _next) => {
           : (prismaStatuses[error.code] ?? 500);
 
   const response = {
-    error: statusCode >= 500 ? "SERVER_ERROR" : "REQUEST_ERROR",
+    error: statusCode >= 500 ? "SERVER_ERROR" : (error.publicCode ?? "REQUEST_ERROR"),
     message:
       error instanceof HttpError && statusCode < 500
         ? error.message

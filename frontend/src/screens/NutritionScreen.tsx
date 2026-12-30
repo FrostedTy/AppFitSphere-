@@ -17,8 +17,12 @@ import { analyzeNutrition, getDailyMealHistory, type MealPhoto } from "../servic
 import type { DailyMealHistory, MealHistoryItem } from "../types/nutrition";
 
 import {colors as C} from "../theme";
+import { ConsentCard } from "../components/ConsentCard";
+import { Btn } from "../components/PlanEditor";
+import { decideMealAi, loadConsent } from "../services/consents";
+import { granted, type Consent } from "../utils/consents";
 
-export function NutritionScreen({ token, onBack }: { token: string; onBack: () => void }) {
+export function NutritionScreen({ owner, token, onBack }: { owner: string; token: string; onBack: () => void }) {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const today = dateKeyAt(new Date(), timeZone);
   const [description, setDescription] = useState("");
@@ -31,6 +35,24 @@ export function NutritionScreen({ token, onBack }: { token: string; onBack: () =
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState("");
   const [historyReload, setHistoryReload] = useState(0);
+  // undefined: not known yet, because the answer comes from the account.
+  const [consent, setConsent] = useState<Consent | null>();
+  const [consentBusy, setConsentBusy] = useState(false);
+  const [consentError, setConsentError] = useState("");
+  const allowed = granted("meal_ai", consent);
+
+  const updateConsent = async (action: () => Promise<Consent | null>) => {
+    setConsentBusy(true);
+    setConsentError("");
+    try {
+      setConsent(await action());
+    } catch (cause) {
+      setConsentError(cause instanceof Error ? cause.message : "Não foi possível conferir sua autorização.");
+    } finally {
+      setConsentBusy(false);
+    }
+  };
+  useEffect(() => { void updateConsent(() => loadConsent("meal_ai", token)); }, [token]);
 
   useEffect(() => {
     let active = true;
@@ -93,6 +115,7 @@ export function NutritionScreen({ token, onBack }: { token: string; onBack: () =
       setSelectedDate(today);
       setHistoryReload((revision) => revision + 1);
     } catch (cause) {
+      if ((cause as { code?: string }).code === "CONSENT_REQUIRED") setConsent(null);
       setError(cause instanceof Error ? cause.message : "Não foi possível analisar essa refeição.");
     } finally {
       setBusy(false);
@@ -191,17 +214,33 @@ export function NutritionScreen({ token, onBack }: { token: string; onBack: () =
 
               {error ? <InlineError message={error} /> : null}
 
+              {consentError ? (
+                <>
+                  <InlineError message={consentError} />
+                  <Btn t="Tentar novamente" off={consentBusy} go={() => void updateConsent(() => loadConsent("meal_ai", token))} />
+                </>
+              ) : null}
+              {consent !== undefined && !allowed ? (
+                <ConsentCard purpose="meal_ai" off={consentBusy} go={() => void updateConsent(() => decideMealAi(true, owner, token))} />
+              ) : null}
+
               <Pressable
                 onPress={() => void runAnalysis()}
-                disabled={busy}
-                style={({ pressed }) => [styles.analyzeButton, pressed && !busy && styles.buttonPressed, busy && styles.buttonDisabled]}
+                disabled={busy || !allowed}
+                accessibilityState={{ disabled: busy || !allowed }}
+                style={({ pressed }) => [styles.analyzeButton, pressed && !busy && styles.buttonPressed, (busy || !allowed) && styles.buttonDisabled]}
                 accessibilityRole="button"
               >
                 {busy ? <ActivityIndicator color={C.background} /> : (
                   <><Text style={styles.sparkle}>✦</Text><Text style={styles.analyzeButtonText}>Analisar refeição</Text><Text style={styles.buttonArrow}>↗</Text></>
                 )}
               </Pressable>
-              <Text style={styles.privacyNote}>A foto é enviada ao backend; somente no modo Gemini segue para análise do modelo. O servidor não armazena o arquivo.</Text>
+              {allowed ? (
+                <>
+                  <Text style={styles.privacyNote}>A descrição e a foto vão para a IA do Google. O Fit Sphere não guarda a foto. Você autorizou em {new Date(consent!.at).toLocaleDateString("pt-BR")}.</Text>
+                  <Btn t="Retirar autorização" off={consentBusy || busy} go={() => void updateConsent(() => decideMealAi(false, owner, token))} />
+                </>
+              ) : null}
             </>
           ) : (
             <ResultCard result={result} onAgain={startOver} />

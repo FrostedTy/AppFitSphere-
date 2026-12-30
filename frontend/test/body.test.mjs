@@ -259,3 +259,43 @@ test("erasing an account removes its rows, file traces and photos, and ignores l
   assert.deepEqual(open().read("photos6"), null);
   assert.equal(open(other).read("cache"), "keep");
 });
+
+const refusal = async () => {
+  throw Object.assign(Error("consent"), { status: 403, code: "CONSENT_REQUIRED" });
+};
+const entry = () => ({ ...measurement(randomUUID(), stamp, { neck: "38" }, ""), action: "add" });
+const actions = (store) => store.read().queue.map((j) => j.op.action);
+test("consent decisions survive restart offline and keep their order", (t) => {
+  const { open } = fixture(t);
+  let store = bodyStore(open(), owner, randomUUID);
+  store.accept();
+  store.record(entry());
+  store.revoke(false);
+  store.accept();
+  store = bodyStore(open(), owner, randomUUID);
+  assert.deepEqual(actions(store), ["accept", "add", "revoke", "accept"]);
+  assert.ok(store.read().consent.at);
+  store.revoke(true);
+  assert.equal(store.read().rows.length, 0);
+  assert.deepEqual(actions(store), ["accept", "revoke", "accept", "revoke"]);
+});
+test("a refused measurement stays on the device, can be deleted and stops being resent", async (t) => {
+  const store = bodyStore(fixture(t).open(), owner, randomUUID);
+  const op = entry();
+  store.record(op);
+  await store.drain(refusal);
+  assert.ok(store.read().refused && store.read().rows.length === 1);
+  await store.drain(() => assert.fail("resent"));
+  store.record({ action: "remove", id: op.id });
+  assert.deepEqual(actions(store), []);
+});
+test("deleting a measurement whose answer was lost cannot save it later", async (t) => {
+  const store = bodyStore(fixture(t).open(), owner, randomUUID);
+  const op = entry();
+  store.record(op);
+  await assert.rejects(store.drain(async () => { throw Error("lost"); }), /lost/);
+  store.record({ action: "remove", id: op.id });
+  await store.drain(refusal);
+  store.accept();
+  assert.deepEqual(actions(store), ["accept"]);
+});

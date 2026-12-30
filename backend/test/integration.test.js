@@ -1151,11 +1151,18 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
   const userId = c.user.id;
   await prisma.meal.create({ data: { userId, source: "TEXT", calories: 1, proteinGrams: 1, carbohydratesGrams: 1, fatGrams: 1 } });
   await prisma.bodyWeightEntry.create({ data: { userId, weightKg: 70, measuredAt: new Date() } });
+  await put4(
+    c,
+    "/consents",
+    { id: randomUUID(), owner: userId, purpose: "body", at: new Date().toISOString(), action: "accept", version: 1 },
+    200,
+    randomUUID(),
+  );
   const full = await count();
   for (const table of [
     "users", "exercises", "workouts", "workout_exercises", "workout_sets", "workout_templates", "template_exercises",
     "training_plans", "exercise_favorites", "meals", "body_weight_entries", "auth_sessions", "refresh_tokens",
-    "mutation_receipts",
+    "mutation_receipts", "consents",
   ])
     assert.ok(full[table] > before[table], table);
 
@@ -1189,4 +1196,168 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
   for (let i = 0; i < 5; i++) await remove(again, "wrong-password", 403);
   await remove(again, person.password, 429);
   await get(again, "/auth/me");
+});
+
+const measure = (user) => ({
+  action: "add",
+  id: randomUUID(),
+  owner: user.user.id,
+  weightKg: 70,
+  measurements: {},
+  measuredAt: new Date().toISOString(),
+  notes: null,
+});
+const decision = (user, action, extra = {}) => ({
+  id: randomUUID(),
+  owner: user.user.id,
+  purpose: "body",
+  at: new Date().toISOString(),
+  action,
+  ...(action === "accept" ? { version: 1 } : { erase: false }),
+  ...extra,
+});
+const decide = (user, op, status = 200, key = randomUUID()) => put4(user, "/consents", op, status, key);
+const bodies = async (user) => (await get(user, "/progress/body")).items.length;
+test("consents: texts shown match the archive", async () => {
+  const { consentTexts } = await import("../src/consents/texts.js");
+  const { consents } = await import("../../frontend/src/utils/consents.ts");
+  assert.deepEqual(Object.keys(consents), Object.keys(consentTexts));
+  for (const [purpose, { version, text }] of Object.entries(consents)) {
+    assert.equal(text, consentTexts[purpose][version]);
+    assert.equal(version, Math.max(...Object.keys(consentTexts[purpose])));
+  }
+});
+test("consents: proof, replay, withdrawal, erasure, order of decisions and isolation", async () => {
+  // Fresh HTTP instance, as in the plans suite. The real 300/minute limiter stays enabled.
+  await new Promise((resolve) => server.close(resolve));
+  server = (await import("../src/app.js?consents")).default.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  base = "http://127.0.0.1:" + server.address().port + "/api/v1";
+  const kept = await bodies(b);
+  const add = (user, status = 200) => put4(user, "/progress/body", measure(user), status, randomUUID());
+  // Earlier apps keep working until the switch is turned on.
+  await add(b);
+  const { env } = await import("../src/config/env.js");
+  env.CONSENT_REQUIRED = true;
+  try {
+    assert.equal((await add(b, 403)).error, "CONSENT_REQUIRED");
+    await post(b, "/progress/body-weight", { weightKg: 75 }, 403);
+    assert.equal((await post(b, "/nutrition/analyze", { description: "rice" }, 403)).error, "CONSENT_REQUIRED");
+  } finally {
+    env.CONSENT_REQUIRED = false;
+  }
+  const yes = decision(b, "accept"),
+    key = randomUUID();
+  await decide(a, yes, 403);
+  await decide(b, { ...yes, version: 99 }, 400);
+  await decide(b, { ...yes, purpose: "other" }, 400);
+  await decide(b, { ...yes, text: "x" }, 400);
+  await put4(b, "/consents", yes, 400);
+  await decide(b, yes, 200, key);
+  await decide(b, yes, 200, key);
+  await decide(b, decision(b, "accept"));
+  const { items } = await get(b, "/consents");
+  assert.deepEqual(items, [{ purpose: "body", version: 1, acceptedAt: yes.at }]);
+  assert.ok(!(await get(a, "/consents")).items.length);
+  await add(b);
+  assert.equal(await bodies(b), kept + 2);
+
+  await decide(b, decision(b, "revoke"));
+  assert.deepEqual((await get(b, "/consents")).items, []);
+  assert.equal(await bodies(b), kept + 2);
+  await add(b, 403);
+  // Accepted before the withdrawal, but only sent now by a device that was offline.
+  await decide(b, decision(b, "accept", { at: yes.at }));
+  assert.deepEqual((await get(b, "/consents")).items, []);
+  const removable = (await get(b, "/progress/body")).items[0].id;
+  await put4(b, "/progress/body", { action: "remove", id: removable, owner: b.user.id }, 200, randomUUID());
+
+  const before = new Date().toISOString();
+  await new Promise((r) => setTimeout(r, 5));
+  await decide(b, decision(b, "accept"));
+  await add(b);
+  // A withdrawal older than the current authorization erases only what came before it.
+  await decide(b, decision(b, "revoke", { at: before, erase: true }));
+  assert.equal(await bodies(b), 1);
+  assert.equal((await get(b, "/consents")).items.length, 1);
+  const others = await bodies(a);
+  await decide(b, decision(b, "revoke", { erase: true }));
+  assert.equal(await bodies(b), 0);
+  assert.equal(await bodies(a), others);
+  const proof = await prisma.consent.findMany({ where: { userId: b.user.id } });
+  assert.ok(proof.length === 2 && proof.every((x) => x.revokedAt >= x.acceptedAt));
+
+  const ai = { purpose: "meal_ai" };
+  await decide(b, decision(b, "revoke", { ...ai, erase: true }), 400);
+  await decide(b, decision(b, "accept", ai));
+  await post(b, "/nutrition/analyze", { description: "rice" }, 503);
+  await decide(b, decision(b, "revoke", ai));
+  await post(b, "/nutrition/analyze", { description: "rice" }, 403);
+});
+test("two devices: offline measurement after a remote withdrawal waits for a new decision", async (t) => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const { training, sqlite } = await import("../../frontend/src/utils/local.ts");
+  const { bodyStore, isDecision } = await import("../../frontend/src/utils/body.ts");
+  function device() {
+    const db = new DatabaseSync(":memory:");
+    t.after(() => db.close());
+    const kv = sqlite({
+      execSync: (q) => db.exec(q),
+      getFirstSync: (q, ...args) => db.prepare(q).get(...args),
+      getAllSync: (q, ...args) => db.prepare(q).all(...args),
+      runSync: (q, ...args) => db.prepare(q).run(...args),
+    });
+    return bodyStore(training(kv, b.user.id, randomUUID), b.user.id, randomUUID);
+  }
+  async function send(op, key) {
+    const response = await fetch(base + (isDecision(op) ? "/consents" : "/progress/body"), {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + b.accessToken,
+        "Idempotency-Key": key,
+      },
+      body: JSON.stringify(op),
+    });
+    const value = await response.json();
+    if (!response.ok) throw Object.assign(Error(value.message), { status: response.status, code: value.error });
+    return value;
+  }
+  const load = async () => (await get(b, "/progress/body")).items;
+  const consent = async () => {
+    const row = (await get(b, "/consents")).items.find((x) => x.purpose === "body");
+    return row ? { version: row.version, at: row.acceptedAt } : null;
+  };
+  const row = (minute) => {
+    const { owner, ...op } = measure(b);
+    return { ...op, measuredAt: "2026-01-01T10:0" + minute + ":00.000Z" };
+  };
+  const first = device(),
+    second = device();
+  first.accept();
+  first.accept();
+  first.record(row(1));
+  assert.deepEqual(first.read().queue.map((j) => j.op.action), ["accept", "add"]);
+  await first.drain(send);
+  await second.pull(load, consent);
+  assert.equal(second.read().consent.version, 1);
+  second.record(row(2));
+  second.record(row(3));
+  await new Promise((r) => setTimeout(r, 5));
+  first.revoke(true);
+  assert.equal(first.read().rows.length, 0);
+  await first.drain(send);
+  await second.drain(send);
+  assert.ok(second.read().refused && second.read().consent === null);
+  assert.equal(second.read().queue.length, 2);
+  assert.equal(await bodies(b), 0);
+  // A refused measurement can be discarded without ever leaving the device.
+  second.record({ action: "remove", id: second.read().queue[0].op.id });
+  assert.equal(second.read().queue.length, 1);
+  second.accept();
+  await second.drain(send);
+  assert.equal(second.read().queue.length, 0);
+  assert.equal(await bodies(b), 1);
+  await second.pull(load, consent);
+  assert.ok(second.read().consent && !second.read().refused);
 });
