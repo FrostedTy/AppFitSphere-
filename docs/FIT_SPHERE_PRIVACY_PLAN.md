@@ -88,7 +88,7 @@ Os servidores da API ficam nos Estados Unidos, no Render. A região dos bancos n
 - Publicação: aplicar a migração antes da API nova, e a API antes do APK.
 - Evidência: backend 55 testes em PostgreSQL isolado, frontend 80 testes, TypeScript e exportações Android e web. Na versão web: aceite e medida sem servidor, envio posterior, retirada com exclusão e bloqueio da análise. Fotos e reinício faltam em Android real.
 - Os textos precisam de revisão jurídica antes do lançamento.
-- **Falha encontrada depois:** "Registrar pesagem", na tela inicial, grava o peso sem mostrar o pedido de autorização. Correção proposta na entrega 0 do [plano de nutrição](FIT_SPHERE_NUTRITION_PLAN.md), antes do próximo APK.
+- **Falha encontrada depois e corrigida no código:** "Registrar pesagem", na tela inicial, gravava o peso sem mostrar o pedido de autorização. Detalhes na entrega 0 do [plano de nutrição](FIT_SPHERE_NUTRITION_PLAN.md).
 
 ## Entrega 3: baixar e apagar
 

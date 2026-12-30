@@ -26,6 +26,8 @@ Todas as rotas exigem `Authorization: Bearer <accessToken>`. O backend usa o sub
 
 ## Registrar pesagem
 
+Rota mantida para as versões já instaladas do app. O app atual registra o peso por `PUT /api/v1/progress/body`, descrito adiante.
+
 `POST /api/v1/progress/body-weight`
 
 ```json

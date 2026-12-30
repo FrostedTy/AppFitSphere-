@@ -4,10 +4,8 @@ import { randomUUID } from "expo-crypto";
 import { Btn, Field, s } from "../components/PlanEditor";
 import { PrivatePhotos } from "../components/PrivatePhotos";
 import { ConsentCard } from "../components/ConsentCard";
-import { loadConsent } from "../services/consents";
 import { granted } from "../utils/consents";
 import { Chart, fmt } from "../components/ProgressChart";
-import { pages } from "../services/history";
 import type { TrainingService } from "../services/training";
 import {
   keys,
@@ -16,11 +14,10 @@ import {
   measures,
   reading,
   unit,
-  type BodyRow,
   type Metric,
 } from "../utils/body";
 import { delta } from "../utils/analysis";
-export function BodyScreen({ db, token, back }: { db: TrainingService; token: string; back: () => void }) {
+export function BodyScreen({ db, back }: { db: TrainingService; back: () => void }) {
   const [book, set] = useState(() => db.body.read()),
     [tab, go] = useState("Evolução"),
     [metric, select] = useState<Metric>("weightKg"),
@@ -42,11 +39,7 @@ export function BodyScreen({ db, token, back }: { db: TrainingService; token: st
     lock(true);
     fail("");
     try {
-      await db.flush(true);
-      await db.body.pull(
-        () => pages<BodyRow>("body", token),
-        () => loadConsent("body", token),
-      );
+      await db.refreshBody();
       reload();
     } catch {
       fail("Atualização indisponível. Exibindo a cópia local.");

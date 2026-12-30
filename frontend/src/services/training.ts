@@ -5,7 +5,8 @@ import NetInfo from "@react-native-community/netinfo";
 import { apiRequest } from "./api";
 import { storage } from "./local";
 import { pages } from "./history";
-import { bodyStore, isDecision } from "../utils/body";
+import { bodyStore, isDecision, type BodyRow } from "../utils/body";
+import { loadConsent } from "./consents";
 import { blockStore } from "../utils/blocks";
 import { oneAtATime, profileStore, type Remote } from "../utils/profile";
 import { onReconnect, training } from "../utils/local";
@@ -133,6 +134,15 @@ export function connect(owner: string, token: string) {
     void syncProfile(force);
     return flush(force);
   };
+  // Used by the home screen and Fit Sphere Body: send what is waiting, then read the account.
+  const refreshBody = async () => {
+    await syncAll(true);
+    await body.pull(
+      () => pages<BodyRow>("body", token),
+      () => loadConsent("body", token),
+    );
+    publish();
+  };
   let timer: ReturnType<typeof setTimeout>;
   const record = (run: Run) => {
     const result = store.record(run);
@@ -163,6 +173,7 @@ export function connect(owner: string, token: string) {
   return {
     ...store,
     body,
+    refreshBody,
     profile: {
       read: profile.read,
       save(value: Parameters<typeof profile.save>[0]) {

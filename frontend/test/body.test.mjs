@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { readFileSync, writeFileSync, unlinkSync, existsSync } from "node:fs";
 import { sqlite, training } from "../src/utils/local.ts";
-import { measurement, bodyStore, keys, reading, instant } from "../src/utils/body.ts";
+import { measurement, bodyStore, keys, reading, instant, weighNow, weighings } from "../src/utils/body.ts";
 import { vault } from "../src/utils/vault.ts";
 const owner = randomUUID(),
   stamp = "2025-05-19 08:20";
@@ -278,6 +278,22 @@ test("consent decisions survive restart offline and keep their order", (t) => {
   store.revoke(true);
   assert.equal(store.read().rows.length, 0);
   assert.deepEqual(actions(store), ["accept", "revoke", "accept", "revoke"]);
+});
+test("home screen weighing: comma, limits, same-minute entries and offline queue after consent", (t) => {
+  const { open } = fixture(t);
+  let store = bodyStore(open(), owner, randomUUID);
+  for (const bad of ["", " ", "19,99", "500,01", "78,456", "7,8,4"])
+    assert.throws(() => weighNow(randomUUID(), bad));
+  store.accept();
+  const row = weighNow(randomUUID(), "78,4");
+  assert.ok(Math.abs(Date.now() - Date.parse(row.measuredAt)) < 5000);
+  store.record({ ...row, action: "add" });
+  store.record({ ...row, id: randomUUID(), weightKg: 79, measuredAt: new Date(Date.parse(row.measuredAt) + 1).toISOString(), action: "add" });
+  store.record(entry());
+  store = bodyStore(open(), owner, randomUUID);
+  assert.deepEqual(actions(store), ["accept", "add", "add", "add"]);
+  assert.deepEqual(weighings(store.read().rows).map((x) => x.weightKg), [78.4, 79]);
+  assert.deepEqual(weighings(store.read().rows, 1).map((x) => x.weightKg), [79]);
 });
 test("a refused measurement stays on the device, can be deleted and stops being resent", async (t) => {
   const store = bodyStore(fixture(t).open(), owner, randomUUID);

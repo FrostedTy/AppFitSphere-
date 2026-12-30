@@ -217,7 +217,7 @@ function Member({token,user,training,screen,go,logout,remove,eraseLocal}:{remove
     case "workouts":return <WorkoutsScreen token={token} training={training} onBack={home}/>;
     case "nutrition":return <NutritionScreen owner={user.id} token={token} onBack={home}/>;
     case "progress":return <ProgressScreen token={token} db={training} back={home} body={()=>go("body")}/>;
-    case "body":return <BodyScreen token={token} db={training} back={()=>go("progress")}/>;
+    case "body":return <BodyScreen db={training} back={()=>go("progress")}/>;
     case "reminders":return <RemindersScreen userId={user.id} onBack={()=>go("profile")}/>;
     case "profile":return <Profile user={user} token={token} db={training} logout={logout} remove={remove} eraseLocal={eraseLocal} reminders={()=>go("reminders")} body={()=>go("body")}/>;
   }

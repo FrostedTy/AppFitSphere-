@@ -37,7 +37,7 @@ No cabeçalho do Dashboard, **Lembretes** permite habilitar horários diários p
 
 Para executar em um banco vazio, crie o banco PostgreSQL e aplique a migração inicial versionada com `cd backend && npx prisma migrate dev`. Se já havia tabelas criadas manualmente ou banco usado anteriormente, faça baseline da migration em vez de tentar recriar a estrutura.
 
-Arquivos principais: `App.tsx`, `src/screens/DashboardScreen.tsx`, `src/screens/RemindersScreen.tsx`, `src/screens/NutritionScreen.tsx`, `src/screens/WorkoutsScreen.tsx`, `src/services/reminders.ts`, `src/services/progress.ts`, `src/services/nutrition.ts`, `src/services/workouts.ts`, `src/services/api.ts`, `src/services/auth.ts` e `src/services/token-storage.ts`.
+Arquivos principais: `App.tsx`, `src/screens/DashboardScreen.tsx`, `src/screens/RemindersScreen.tsx`, `src/screens/NutritionScreen.tsx`, `src/screens/WorkoutsScreen.tsx`, `src/services/reminders.ts`, `src/services/nutrition.ts`, `src/services/workouts.ts`, `src/services/api.ts`, `src/services/auth.ts` e `src/services/token-storage.ts`.
 
 
 ## Persistência e retomada na Etapa 5

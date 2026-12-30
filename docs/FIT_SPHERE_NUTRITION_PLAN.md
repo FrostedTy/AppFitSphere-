@@ -1,6 +1,6 @@
 # Etapa 8 • Nutrição e hidratação, plano para aprovação
 
-Situação em 30/12/2026: proposta, sem código. Não substitui revisão de nutricionista nem jurídica.
+Situação em 30/12/2026: entrega 0 feita só no código. As demais são proposta, sem código. Não substitui revisão de nutricionista nem jurídica.
 
 ## Recomendação
 
@@ -8,14 +8,14 @@ Fazer o diário funcionar **sem IA** primeiro. Hoje, a única forma de registrar
 
 | Entrega | O que a pessoa ganha | Banco | Depende de você |
 | --- | --- | --- | --- |
-| 0. Ajuste do peso na tela inicial | A autorização das medidas vale também ali | Não muda | Não |
+| 0. Ajuste do peso na tela inicial (feita só no código) | A autorização das medidas vale também ali | Não muda | Não |
 | 1. Diário manual | Registrar, corrigir e repetir refeições, também sem internet | Migração | Não |
 | 2. Metas e água | Definir as próprias metas e registrar água | Migração | Não |
 | 3. Busca de alimentos | Escolher o alimento e a porção, e o app calcula | A definir na entrega | Fonte da tabela |
 | 4. Código de barras | Ler a embalagem e conferir os valores | A definir na entrega | Fonte, e-mail de contato e celular |
 | 5. IA com revisão e voz | Corrigir a estimativa antes de salvar e ditar a refeição | A definir na entrega | Cota da IA |
 
-**Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e os testes da Beta 4 no celular ainda faltam. A entrega 0 é correção e pode ser feita já. Da entrega 1 em diante, só depois desses testes ou com uma decisão expressa do responsável de adiantar.
+**Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e os testes da Beta 4 no celular ainda faltam. A entrega 0 é correção e já foi feita. Da entrega 1 em diante, só depois desses testes ou com uma decisão expressa do responsável de adiantar.
 
 As entregas 1 e 2 não têm impedimento técnico. Cada uma é aprovada, testada e enviada em separado. Nenhuma gera APK: ele continua no fim da Fase 2.
 
@@ -33,13 +33,19 @@ As entregas 1 e 2 não têm impedimento técnico. Cada uma é aprovada, testada 
 
 ## Entrega 0: peso na tela inicial
 
-Ao preparar este plano, encontrei uma falha na entrega de aceite. A tela inicial tem um campo "Registrar pesagem" que não mostra o pedido de autorização:
+A entrega de aceite deixou uma falha. O campo "Registrar pesagem" da tela inicial não mostrava o pedido de autorização:
 
-- quem nunca autorizou consegue gravar o peso sem ver o texto;
-- quem retirou a autorização recebe só um aviso de recusa, sem saber onde autorizar;
-- a pesagem feita ali não funciona sem internet, diferente da feita em Fit Sphere Body.
+- quem nunca autorizou conseguia gravar o peso sem ver o texto;
+- quem retirou a autorização recebia só um aviso de recusa, sem saber onde autorizar;
+- a pesagem feita ali não funcionava sem internet, diferente da feita em Fit Sphere Body.
 
-Correção: usar o mesmo pedido de autorização e a mesma fila sem internet de Fit Sphere Body. Não chegou a nenhum celular, porque o aceite ainda não está em APK.
+**Como ficou (só no código)**
+
+- Sem autorização, a tela mostra um botão para ler o texto e decidir. O campo de peso só aparece depois do aceite. Recusar não bloqueia o resto do app.
+- O peso, o gráfico e o aceite usam os mesmos dados locais e a mesma fila de Fit Sphere Body. A tela informa o que ainda aguarda envio.
+- Se a autorização foi retirada em outro aparelho, a pesagem espera no celular uma nova decisão.
+- API e banco não mudaram. `POST /api/v1/progress/body-weight` continua no ar para as versões já instaladas.
+- Evidência: frontend 81 testes, TypeScript e exportações Android e web. Na versão web: aceite e pesagem sem servidor, envio posterior, peso inválido e retirada em outro aparelho. Falta conferir em celular.
 
 ## Entrega 1: diário manual
 

@@ -73,6 +73,18 @@ export function measurement(
     throw Error("Preencha ao menos uma medida.");
   return row;
 }
+// Quick entry on the home screen: weight only, at this exact moment.
+export function weighNow(id: string, weight: string): BodyRow {
+  if (!weight.trim()) throw Error("Informe seu peso.");
+  return { ...measurement(id, localTime(), { weightKg: weight }, ""), measuredAt: new Date().toISOString() };
+}
+export type Weighing = Pick<BodyRow, "id" | "measuredAt"> & { weightKg: number };
+// Rows are kept newest first. The chart reads the latest ones in chronological order.
+export const weighings = (rows: BodyRow[], limit = 30): Weighing[] =>
+  rows
+    .flatMap(({ id, measuredAt, weightKg }) => (weightKg == null ? [] : [{ id, measuredAt, weightKg }]))
+    .slice(0, limit)
+    .reverse();
 // Decisions share the queue with measurements: the server must receive them in the order they were made.
 type Decision = { id: string; purpose: "body"; at: string } & (
   | { action: "accept"; version: number }

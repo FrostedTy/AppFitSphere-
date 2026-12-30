@@ -1,6 +1,7 @@
 import { TrainToday } from "../components/TrainToday";
 import { Image } from "react-native";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { randomUUID } from "expo-crypto";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -14,10 +15,12 @@ import {
   View
 } from "react-native";
 import { getDailyMealHistory } from "../services/nutrition";
-import { createBodyWeightEntry, getBodyWeightHistory } from "../services/progress";
+import { ConsentCard } from "../components/ConsentCard";
+import { Btn } from "../components/PlanEditor";
+import { weighings, weighNow, type Weighing } from "../utils/body";
+import { granted } from "../utils/consents";
 import type { AuthUser } from "../types/auth";
 import type { DailyMealHistory, NutritionResult } from "../types/nutrition";
-import type { BodyWeightEntry } from "../types/progress";
 
 import {colors as C} from "../theme";
 
@@ -42,13 +45,16 @@ export function DashboardScreen({
   const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", []);
   const today = useMemo(() => dateKeyAt(new Date(), timeZone), [timeZone]);
   const [daily, setDaily] = useState<DailyMealHistory | null>(null);
-  const [weightEntries, setWeightEntries] = useState<BodyWeightEntry[]>([]);
+  const [book, setBook] = useState(() => training.body.read());
+  const weightEntries = useMemo(() => weighings(book.rows), [book]);
+  const canWeigh = granted("body", book.consent);
   const [dailyLoading, setDailyLoading] = useState(true);
   const [weightLoading, setWeightLoading] = useState(true);
   const [dailyError, setDailyError] = useState("");
   const [weightError, setWeightError] = useState("");
   const [weightInput, setWeightInput] = useState("");
-  const [savingWeight, setSavingWeight] = useState(false);
+  const [showConsent, setShowConsent] = useState(false);
+  const weightSyncing = useRef(false);
   const [weightMessage, setWeightMessage] = useState("");
 
   const loadDaily = useCallback(async () => {
@@ -65,41 +71,47 @@ export function DashboardScreen({
   }, [token, today, timeZone]);
 
   const loadWeight = useCallback(async () => {
+    if (weightSyncing.current) return;
+    weightSyncing.current = true;
     setWeightLoading(true);
     setWeightError("");
     try {
-      const history = await getBodyWeightHistory(token, 30);
-      setWeightEntries(history.entries);
-    } catch (cause) {
-      setWeightError(cause instanceof Error ? cause.message : "Não foi possível carregar o histórico de peso.");
+      await training.refreshBody();
+    } catch {
+      setWeightError("Atualização indisponível. Exibindo a cópia deste aparelho.");
     } finally {
+      weightSyncing.current = false;
       setWeightLoading(false);
     }
-  }, [token]);
+  }, [training]);
 
   useEffect(() => {
     void loadDaily();
     void loadWeight();
-  }, [loadDaily, loadWeight]);
+    return training.listen(() => setBook(training.body.read()));
+  }, [loadDaily, loadWeight, training]);
 
-  const handleSaveWeight = async () => {
-    const weightKg = parseWeight(weightInput);
-    if (weightKg === null || weightKg < 20 || weightKg > 500) {
-      setWeightMessage("Informe um peso entre 20 e 500 kg, com até duas casas decimais.");
-      return;
-    }
-    setSavingWeight(true);
-    setWeightMessage("");
-    setWeightError("");
+  const handleSaveWeight = () => {
     try {
-      const created = await createBodyWeightEntry(token, weightKg);
-      setWeightEntries((current) => [...current, created].sort((a, b) => Date.parse(a.measuredAt) - Date.parse(b.measuredAt)).slice(-30));
+      training.body.record({ ...weighNow(randomUUID(), weightInput), action: "add" });
+      setBook(training.body.read());
       setWeightInput("");
-      setWeightMessage("Pesagem salva no seu histórico.");
+      setWeightMessage("Pesagem salva.");
+      void loadWeight();
     } catch (cause) {
       setWeightMessage(cause instanceof Error ? cause.message : "Não foi possível salvar sua pesagem.");
-    } finally {
-      setSavingWeight(false);
+    }
+  };
+
+  const handleAuthorize = () => {
+    try {
+      training.body.accept();
+      setBook(training.body.read());
+      setShowConsent(false);
+      setWeightMessage("");
+      void loadWeight();
+    } catch {
+      setWeightMessage("Não foi possível salvar neste aparelho. Confira o espaço disponível.");
     }
   };
 
@@ -174,7 +186,7 @@ export function DashboardScreen({
           </View>
           {weightError ? <ErrorPanel message={weightError} onRetry={() => void loadWeight()} /> : null}
           <View style={styles.weightCard}>
-            {weightLoading ? <View style={styles.weightLoading}><ActivityIndicator color={C.green} /><Text style={styles.sectionSub}>Carregando seu histórico...</Text></View> : weightEntries.length === 0 ? (
+            {weightLoading && !weightEntries.length ? <View style={styles.weightLoading}><ActivityIndicator color={C.green} /><Text style={styles.sectionSub}>Carregando seu histórico...</Text></View> : weightEntries.length === 0 ? (
               <View style={styles.noWeightData}>
                 <View style={styles.scaleIcon}><Text style={styles.scaleIconText}>↗</Text></View>
                 <Text style={styles.noWeightTitle}>Seu gráfico começa na primeira pesagem</Text>
@@ -193,8 +205,8 @@ export function DashboardScreen({
           </View>
 
           <View style={styles.addWeightCard}>
-            <View style={styles.addWeightCopy}><Text style={styles.addWeightTitle}>Registrar pesagem</Text><Text style={styles.addWeightSub}>Use uma condição parecida a cada medição.</Text></View>
-            <View style={styles.weightInputRow}>
+            <View style={styles.addWeightCopy}><Text style={styles.addWeightTitle}>Registrar pesagem</Text><Text style={styles.addWeightSub}>{canWeigh ? "Use uma condição parecida a cada medição." : "Para guardar seu peso, o app precisa da sua autorização."}</Text></View>
+            {canWeigh ? <View style={styles.weightInputRow}>
               <View style={styles.weightInputWrap}><TextInput
                 value={weightInput}
                 onChangeText={(value) => { setWeightInput(value.replace(/[^\d.,]/g, "")); setWeightMessage(""); }}
@@ -203,14 +215,17 @@ export function DashboardScreen({
                 keyboardType="decimal-pad"
                 returnKeyType="done"
                 maxLength={6}
-                editable={!savingWeight}
                 style={styles.weightInput}
                 accessibilityLabel="Peso em quilogramas"
               /><Text style={styles.weightInputUnit}>kg</Text></View>
-              <Pressable onPress={() => void handleSaveWeight()} disabled={savingWeight} style={({ pressed }) => [styles.saveWeightButton, pressed && styles.pressed, savingWeight && styles.disabled]} accessibilityRole="button">
-                {savingWeight ? <ActivityIndicator color={C.background} size="small" /> : <Text style={styles.saveWeightText}>Salvar pesagem</Text>}
+              <Pressable onPress={handleSaveWeight} disabled={!weightInput} style={({ pressed }) => [styles.saveWeightButton, pressed && styles.pressed, !weightInput && styles.disabled]} accessibilityRole="button">
+                <Text style={styles.saveWeightText}>Salvar pesagem</Text>
               </Pressable>
-            </View>
+            </View> : showConsent ? <View style={styles.consentArea}>
+              <ConsentCard purpose="body" go={handleAuthorize} note="Sem autorizar, você continua usando os treinos normalmente." />
+              <Btn t="Agora não" go={() => setShowConsent(false)} />
+            </View> : <Btn t="Ler e decidir" on off={weightLoading} go={() => setShowConsent(true)} />}
+            {!!book.queue.length && <Text style={[styles.weightMessage, styles.pendingMessage]}>{book.queue.length === 1 ? "1 alteração salva neste aparelho aguarda" : `${book.queue.length} alterações salvas neste aparelho aguardam`} {book.refused ? "sua autorização" : "sincronização"}.</Text>}
             {weightMessage ? <Text style={[styles.weightMessage, weightMessage.startsWith("Pesagem salva") ? styles.successMessage : styles.errorMessage]}>{weightMessage}</Text> : null}
           </View>
 
@@ -250,13 +265,13 @@ function MacroCard({ label, value, goal, accent }: { label: string; value: numbe
   );
 }
 
-function WeightDelta({ entries }: { entries: BodyWeightEntry[] }) {
+function WeightDelta({ entries }: { entries: Weighing[] }) {
   if (entries.length < 2) return <View style={styles.deltaPill}><Text style={styles.deltaPillText}>1ª PESAGEM</Text></View>;
   const delta = entries[entries.length - 1].weightKg - entries[0].weightKg;
   return <View style={[styles.deltaPill, delta < 0 && styles.deltaPillDown]}><Text style={[styles.deltaPillText, delta < 0 && styles.deltaTextDown]}>{delta > 0 ? "+" : ""}{formatWeight(delta)} kg</Text><Text style={styles.deltaCaption}>VS. 1ª MEDIÇÃO</Text></View>;
 }
 
-function WeightBarChart({ entries }: { entries: BodyWeightEntry[] }) {
+function WeightBarChart({ entries }: { entries: Weighing[] }) {
   const weights = entries.map((entry) => entry.weightKg);
   const min = Math.min(...weights);
   const max = Math.max(...weights);
@@ -292,13 +307,6 @@ function numericGoal(value: number | string | null | undefined): number | null {
   if (value === null || value === undefined) return null;
   const number = Number(value);
   return Number.isFinite(number) && number > 0 ? number : null;
-}
-
-function parseWeight(value: string): number | null {
-  const normalized = value.trim().replace(",", ".");
-  if (!/^\d{1,3}(\.\d{1,2})?$/.test(normalized)) return null;
-  const weight = Number(normalized);
-  return Number.isFinite(weight) ? weight : null;
 }
 
 function dateKeyAt(date: Date, timeZone: string) {
@@ -419,6 +427,7 @@ const styles = StyleSheet.create({
   chartDateLatest: { color: C.green, fontWeight: "900" },
   chartCaption: { color: C.muted, fontSize: 9, fontWeight: "800", letterSpacing: 0.5, textAlign: "center", marginTop: 6 },
   addWeightCard: { padding: 16, backgroundColor: C.surface, borderRadius: 14, borderWidth: 1, borderColor: C.border, marginTop: 12, marginBottom: 24 },
+  consentArea: { gap: 10 },
   addWeightCopy: { marginBottom: 12 },
   addWeightTitle: { color: C.text, fontSize: 14, fontWeight: "900" },
   addWeightSub: { color: C.muted, fontSize: 12, marginTop: 3 },
@@ -430,6 +439,7 @@ const styles = StyleSheet.create({
   saveWeightText: { color: C.background, fontSize: 12, fontWeight: "900" },
   weightMessage: { fontSize: 11, lineHeight: 16, marginTop: 8 },
   successMessage: { color: C.green },
+  pendingMessage: { color: C.muted },
   errorMessage: { color: C.red },
   errorPanel: { padding: 12, borderRadius: 10, borderWidth: 1, borderColor: "#663936", backgroundColor: "#321D1D", marginBottom: 10 },
   errorPanelText: { color: "#FFC2BD", fontSize: 11, lineHeight: 16 },
