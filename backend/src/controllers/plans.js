@@ -316,13 +316,57 @@ const settings = z
       .refine((xs) => unique(xs.map((x) => x.exerciseId))),
   })
   .strict();
-async function prefs(db, userId) {
-  const { trainingOptions } = await db.user.findUniqueOrThrow({
+const profileFields = {
+  goal: z.enum(["hypertrophy", "strength", "endurance", "conditioning", "habit"]).nullable(),
+  days,
+  minutes: z.number().int().min(10).max(240).nullable(),
+  places: z.array(z.enum(["gym", "home", "outdoor"])).max(3).refine(unique),
+};
+const profileInput = z
+  .object({
+    owner: uuid,
+    version: z.number().int().nonnegative(),
+    ...profileFields,
+    experience: settings.shape.experience,
+    equipment: settings.shape.equipment,
+  })
+  .strict();
+const emptyProfile = { goal: null, days: [], minutes: null, places: [] };
+// One versioned document per account, so both screens edit the same equipment and experience.
+async function trainingOptions(db, userId) {
+  const row = await db.user.findUniqueOrThrow({
     where: { id: userId },
     select: { trainingOptions: true },
   });
-  return trainingOptions ?? { version: 0, equipment: null, experience: null, entries: [] };
+  return row.trainingOptions ?? { version: 0, equipment: null, experience: null, entries: [] };
 }
+const saveOptions = (db, id, data) =>
+  db.user.update({ where: { id }, data: { trainingOptions: data }, select: { id: true } });
+// Older apps send this response back to a strict endpoint, so the profile stays out of it.
+async function prefs(db, userId) {
+  const { profile: _profile, ...p } = await trainingOptions(db, userId);
+  return p;
+}
+get("/profile", async (db, u) => {
+  const { version, equipment, experience, profile } = await trainingOptions(db, u);
+  return { version, ...emptyProfile, ...profile, experience, equipment };
+});
+r.put(
+  "/profile/save",
+  mutation(
+    200,
+    async (db, userId, req) => {
+      const { owner, version, equipment, experience, ...profile } = parseOrThrow(profileInput, req.body);
+      if (!req.get("Idempotency-Key")) invalid("Operação sem chave.");
+      if (owner !== userId) throw new HttpError(403, "Conta divergente.");
+      const current = await trainingOptions(db, userId);
+      if (version !== current.version) conflict("Perfil alterado em outro lugar. Escolha qual versão manter.");
+      await saveOptions(db, userId, { ...current, version: version + 1, equipment, experience, profile });
+      return { version: version + 1 };
+    },
+    true,
+  ),
+);
 get("/preferences", async (db, u) => {
   const p = await prefs(db, u);
   const rows = await db.exercise.findMany({
@@ -341,7 +385,8 @@ r.put(
   "/preferences/save",
   mutation(200, async (db, userId, req) => {
     const p = parseOrThrow(settings, req.body);
-    if (p.version !== (await prefs(db, userId)).version)
+    const { version: current, profile } = await trainingOptions(db, userId);
+    if (p.version !== current)
       conflict("Preferências alteradas. Reabra para atualizar.");
     if (
       (await db.exercise.count({
@@ -350,7 +395,7 @@ r.put(
     )
       throw new HttpError(404, "Exercício indisponível.");
     p.version++;
-    await db.user.update({ where: { id: userId }, data: { trainingOptions: p }, select: { id: true } });
+    await saveOptions(db, userId, profile ? { ...p, profile } : p);
     return p;
   }),
 );

@@ -6,6 +6,7 @@ import { apiRequest } from "./api";
 import { storage } from "./local";
 import { pages } from "./history";
 import { bodyStore } from "../utils/body";
+import { profileStore, type Remote } from "../utils/profile";
 import { onReconnect, training } from "../utils/local";
 import { restDeadline, type Run, type Cache } from "../utils/execution";
 import type { Plan } from "../utils/plans";
@@ -14,6 +15,7 @@ import { loadCatalog } from "./catalog";
 export function connect(owner: string, token: string) {
   const store = training(storage, owner, randomUUID);
   const body = bodyStore(store, owner, randomUUID);
+  const profile = profileStore(store, owner, randomUUID);
   const listeners = new Set<() => void>();
   const publish = () => listeners.forEach((l) => l());
   let planRevision = 0;
@@ -89,6 +91,37 @@ export function connect(owner: string, token: string) {
       });
     return running;
   };
+  // Separate from workouts: a profile failure must never delay sending sets.
+  let profileRunning: Promise<void> | undefined,
+    profileAgain = 0;
+  const loadProfile = () => apiRequest<Remote>("/api/v1/plans/profile", { token });
+  function syncProfile(force = false, pull = false) {
+    if (closed || profileRunning) return profileRunning;
+    if (!force && Date.now() < profileAgain) return;
+    if (!pull && !profile.read().queue.length) return;
+    profileRunning = (async () => {
+      await profile.drain(
+        (body, idempotencyKey) =>
+          apiRequest("/api/v1/plans/profile/save", { token, body, method: "PUT", idempotencyKey }),
+        loadProfile,
+      );
+      if (pull) await profile.pull(loadProfile);
+      profileAgain = 0;
+    })()
+      .catch(() => {
+        // The screen shows the pending state. Local answers stay available.
+        profileAgain = Date.now() + 120000;
+      })
+      .finally(() => {
+        profileRunning = undefined;
+        publish();
+      });
+    return profileRunning;
+  }
+  const syncAll = (force = false) => {
+    void syncProfile(force);
+    return flush(force);
+  };
   let timer: ReturnType<typeof setTimeout>;
   const record = (run: Run) => {
     const result = store.record(run);
@@ -119,6 +152,20 @@ export function connect(owner: string, token: string) {
   return {
     ...store,
     body,
+    profile: {
+      read: profile.read,
+      save(value: Parameters<typeof profile.save>[0]) {
+        profile.save(value);
+        publish();
+        void syncProfile(true);
+      },
+      resolve(keep: Parameters<typeof profile.resolve>[0]) {
+        profile.resolve(keep);
+        publish();
+        void syncProfile(true);
+      },
+      refresh: () => syncProfile(true, true),
+    },
     owner,
     resolve: (...args: Parameters<typeof store.resolve>) => {
       store.resolve(...args);
@@ -133,7 +180,7 @@ export function connect(owner: string, token: string) {
       planRevision++;
       publish();
     },
-    flush,
+    flush: syncAll,
     status: () => message,
     listen(fn: () => void) {
       listeners.add(fn);
@@ -144,17 +191,17 @@ export function connect(owner: string, token: string) {
     watch() {
       closed = false;
       restoreAlert();
-      void flush();
-      const tick = setInterval(() => void flush(), 20000);
+      void syncAll();
+      const tick = setInterval(() => void syncAll(), 20000);
       const sub = AppState.addEventListener("change", (s) => {
-        if (s === "active") void flush(true);
+        if (s === "active") void syncAll(true);
       });
       const network = NetInfo.addEventListener(
         onReconnect(() => {
           // Wait for an attempt already failing offline, then send without its accumulated delay.
           void Promise.resolve(running).then(() => {
             attempts = 0;
-            return flush(true);
+            return syncAll(true);
           });
         }),
       );

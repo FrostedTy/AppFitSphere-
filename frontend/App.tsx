@@ -1,5 +1,6 @@
 import {PlanEditor,Btn,s} from "./src/components/PlanEditor";
 import {Execution,fromPlan} from "./src/components/Execution";
+import {TrainingProfile,profileLines,profileState} from "./src/components/TrainingProfile";
 import {SafeAreaProvider,SafeAreaView} from "react-native-safe-area-context";
 import {Activity, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -103,9 +104,9 @@ function Root() {
   };
 
   const handleLogout = async () => {
-    if(training && (training.list().some(x=>x.pending.length||!x.run.ended)||training.body.read().queue.length)){
-      const warning="Há treinos ou medidas locais em andamento ou sem confirmação. Os dados ficarão neste aparelho e só poderão sincronizar quando você voltar à mesma conta.";
-      const leave=Platform.OS==="web"?window.confirm(warning+" Sair mesmo assim?"):await new Promise<boolean>(resolve=>Alert.alert("Sair com treinos locais?",warning,[{text:"Continuar na conta",onPress:()=>resolve(false)},{text:"Sair e preservar",onPress:()=>resolve(true)}]));
+    if(training && (training.list().some(x=>x.pending.length||!x.run.ended)||training.body.read().queue.length||training.profile.read().queue.length)){
+      const warning="Há treinos, medidas ou perfil locais em andamento ou sem confirmação. Os dados ficarão neste aparelho e só poderão sincronizar quando você voltar à mesma conta.";
+      const leave=Platform.OS==="web"?window.confirm(warning+" Sair mesmo assim?"):await new Promise<boolean>(resolve=>Alert.alert("Sair com dados locais?",warning,[{text:"Continuar na conta",onPress:()=>resolve(false)},{text:"Sair e preservar",onPress:()=>resolve(true)}]));
       if(!leave)return;
     }
     await notify().catch(()=>{});
@@ -168,8 +169,16 @@ function Member({token,user,training,screen,go,logout}:{token:string;user:AuthUs
  </View></View>
 }
 function Profile({user,token,db,logout,reminders,body}:{user:AuthUser;token:string;db:ReturnType<typeof connect>;logout:()=>void;reminders:()=>void;body:()=>void}){
- const [prefs,show]=useState(false),[run,open]=useState<string>();
+ const [prefs,show]=useState(false),[run,open]=useState<string>(),[editing,edit]=useState(false),[,refresh]=useState(0);
+ useEffect(()=>db.listen(()=>refresh(n=>n+1)),[db]);
+ useEffect(()=>{void db.profile.refresh()},[db]);
+ const lines=profileLines(db.profile.read().value),state=profileState(db);
  return <ScrollView contentContainerStyle={s.body}><Text style={s.tag}>FIT SPHERE</Text><Text style={s.title}>Perfil</Text><Text style={s.h}>{user.name}</Text><Text style={s.muted}>{user.email}</Text>
+ <View style={s.card}><Text style={s.tag}>PERFIL DE TREINO</Text>
+ {lines.length?lines.map(x=><Text key={x} style={s.text}>{x}</Text>):<Text style={s.muted}>Conte seu objetivo, sua rotina e seus equipamentos.</Text>}
+ {!!state&&<Text style={{color:C.orange}}>{state}</Text>}
+ <Btn t={lines.length?"Editar perfil de treino":"Criar perfil de treino"} on={!lines.length} go={()=>edit(true)}/></View>
+ {editing&&<TrainingProfile db={db} close={()=>edit(false)}/>}
  <Btn t="Preferências de treinamento" go={()=>show(true)}/><Btn t="Lembretes" go={reminders}/><Btn t="Fit Sphere Body" go={body}/>
  <Text style={s.muted}>{db.status()||"Dados locais desta conta"}</Text>
  <Btn t="Dados offline e sincronização" go={()=>open("")}/>

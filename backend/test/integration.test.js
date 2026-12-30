@@ -661,6 +661,62 @@ test("plans: persistent preferences, restrictions override favorites, temporary 
   assert.deepEqual(await alternatives("missing", ["Peso corporal"]), []);
   await put4(a, path + "/save", { ...preferences, version: preferences.version + 1 });
 });
+test("profile: validation, isolation, replay, stale writes and older clients", async () => {
+  const { equipmentNames, levels } = await import("../../frontend/src/utils/profile.ts");
+  const { options } = await import("../src/catalog/data.js");
+  assert.deepEqual([...equipmentNames].sort(), [...options.equipment].sort());
+  assert.deepEqual(levels, options.difficulty);
+  const path = "/plans/profile",
+    prefsPath = "/plans/preferences";
+  const others = await get(b, path);
+  const before = await get(a, prefsPath);
+  const { version, ...start } = await get(a, path);
+  assert.deepEqual([start.goal, start.days, start.minutes, start.places], [null, [], null, []]);
+  assert.equal(version, before.version);
+  const answers = {
+    owner: a.user.id,
+    version,
+    goal: "strength",
+    experience: "Intermediário",
+    days: [1, 3, 5],
+    minutes: 60,
+    places: ["gym"],
+    equipment: ["Halteres", "Banco reto"],
+  };
+  await get(null, path, 401);
+  for (const bad of [
+    { goal: "cure" },
+    { days: [1, 1] },
+    { days: [8] },
+    { minutes: 5 },
+    { places: ["moon"] },
+    { equipment: ["Foguete"] },
+    { condition: "x" },
+  ])
+    await put4(a, path + "/save", { ...answers, ...bad }, 400, randomUUID());
+  await put4(a, path + "/save", answers, 400);
+  await put4(b, path + "/save", answers, 403, randomUUID());
+  const key = randomUUID();
+  const first = await put4(a, path + "/save", answers, 200, key);
+  assert.deepEqual(first, { version: version + 1 });
+  assert.deepEqual(await put4(a, path + "/save", answers, 200, key), first);
+  await put4(a, path + "/save", { ...answers, goal: "habit" }, 409, randomUUID());
+  const { owner: _owner, ...expected } = answers;
+  assert.deepEqual(await get(a, path), { ...expected, version: version + 1 });
+  assert.deepEqual(await get(b, path), others);
+  // Beta 3 reads and returns only its own fields. That must neither fail nor erase the profile.
+  const shared = await get(a, prefsPath);
+  assert.deepEqual(Object.keys(shared).sort(), ["entries", "equipment", "experience", "version"]);
+  assert.deepEqual(shared.equipment, answers.equipment);
+  assert.deepEqual(shared.entries, before.entries);
+  const old = await put4(a, prefsPath + "/save", { ...shared, equipment: ["Polia"] });
+  assert.ok(!("profile" in old));
+  const after = await get(a, path);
+  assert.deepEqual([after.goal, after.days, after.equipment], ["strength", [1, 3, 5], ["Polia"]]);
+  const reset = { ...answers, ...start, equipment: null, experience: null, version: after.version };
+  await put4(a, path + "/save", reset, 200, randomUUID());
+  assert.equal((await get(a, path)).goal, null);
+});
 test("plans: persisted substitution clears the old targets but preserves the original session", async () => {
   const [bar, dumb] = catalog;
   const p = await create4([block4(bar.id, [{ weightKg: 32.5, repetitions: 8 }])]);
