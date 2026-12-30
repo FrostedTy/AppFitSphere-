@@ -151,6 +151,19 @@ Build 1.0.0, versionCode 4, commit `0914099`. O responsável instalou o APK e re
 | P0-57 | Treino em segundo plano por 01:47:40 e finalizado, com duração igual à do relógio. O descanso com a tela bloqueada foi conferido na Beta 3. | Aprovado. |
 | Sem ID próprio | Perfil de treino salvo em modo avião e enviado depois. Aviso de série não salva ao finalizar, com recuperação dos valores. | Confirmado, fora da contagem dos 57. |
 
+### Segunda rodada no computador em 30/12/2026
+
+Código atual da develop (`48701f2`), posterior à Beta 4, na versão web de desenvolvimento, com API e PostgreSQL locais e isolados e duas contas fictícias. Dois endereços locais, com armazenamento separado, fizeram o papel de dois aparelhos. Nenhum cenário físico é aprovado por este ensaio.
+
+| Cenários | Resultado no computador | Falta no aparelho |
+|---|---|---|
+| P0-9 | Sair com treino pendente mostrou o aviso, e recusar manteve a conta aberta. A conta B não viu fichas, treinos nem refeições da conta A, e nada foi enviado durante o acesso dela. Após recarregar a página e voltar à conta A, o treino foi recuperado e enviado uma vez. | Repetir com as duas contas, incluindo alerta e foto. |
+| P0-16 | Com o primeiro aparelho sem rede, o segundo finalizou o mesmo treino. Ao reconectar, o primeiro mostrou o conflito e a comparação. O treino finalizado no servidor não mudou, e a cópia local ficou arquivada e legível. | Repetir com dois Android. |
+| P1-33 | Comando digitado no lugar da fala: "Doze repetições com sessenta quilos" preencheu 12 e 60 sem concluir a série. A frase incompleta foi recusada. | Microfone, com silêncio, ruído e modo avião. |
+| P1-35 | Sem reconhecimento de voz no ambiente, o app avisou e manteve a digitação. | Negar o microfone no Android. |
+| P0-18, P0-20, P0-21 | Só testes automáticos do cofre: arquivo cifrado, separação por conta, recusa de arquivo adulterado, exclusão e recuperação após gravação interrompida. A tela de fotos não existe na versão web. | Todo o fluxo de fotos, com câmera e galeria. |
+
+Achado, ainda sem correção e sem perda de dados: se há um treino aberto em outro aparelho, o Início não o mostra e permite começar outro. O servidor ficou com dois treinos em andamento. O treino do outro aparelho só é baixado ao abrir a aba Treinos.
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
 Exigir P0 aprovado antes de uso durante treinos. Para homologar a fase, exigir evidência por cenário aplicável, repetir falhas corrigidas, justificar indisponibilidades por modelo e obter revisão profissional e aceite do responsável. Manter pendente qualquer item sem evidência.
