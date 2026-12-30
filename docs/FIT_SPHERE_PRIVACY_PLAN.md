@@ -115,6 +115,10 @@ A política precisa dizer, em linguagem simples: quem é o responsável, contato
 - Quem esqueceu a senha usa o contato do responsável, que confirma a identidade antes de apagar.
 - As páginas podem ficar na própria API, sem contratar outro serviço.
 
+**Situação:** há um [rascunho da política](FIT_SPHERE_PRIVACY_POLICY_DRAFT.md), com lacunas para o responsável e perguntas para a revisão jurídica. Nada foi publicado, e a página web não existe.
+
+Ao escrever o rascunho, a leitura do código mostrou que a foto da refeição pode levar ao servidor e ao Google os metadados da imagem original, como data, modelo do aparelho e localização. Corrigir antes de ligar a IA no lançamento. As fotos corporais não saem do aparelho.
+
 ## Atenção: IA de refeições
 
 Os [termos da API Gemini](https://aistudio.google.com/docs/terms), em vigor desde 23/03/2026 e conferidos em 30/12/2026, trazem três pontos que afetam o app:
