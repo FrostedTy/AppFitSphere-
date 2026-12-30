@@ -126,6 +126,19 @@ Achados corrigidos no código, ausentes da Beta 3 e a confirmar na Beta 4 (versi
 1. Finalizar com uma edição de série não salva não avisava sobre ela. O resumo e a confirmação agora citam o exercício, em qualquer ponto do treino, com atalho para recuperar os valores.
 2. Sem usar antes "Preparar para uso offline", a busca de exercícios ficava vazia e sem explicação. A tela agora explica o motivo e permite preparar os dados ali mesmo.
 
+### Ensaio da Beta 4 no computador em 30/12/2026
+
+Código exato da Beta 4 (`0914099`), na versão web de desenvolvimento, com API e PostgreSQL locais e isolados e uma conta fictícia. O APK não foi executado. Nenhum cenário físico é aprovado por este ensaio.
+
+| Item | Resultado no computador | Falta no aparelho |
+|---|---|---|
+| Perfil de treino | Criado, enviado e refletido em Preferências de treinamento. Sem servidor, ficou pendente. Ao simular a volta da rede, saiu em menos de 1 segundo. As duas escolhas de conflito foram conferidas na tela. | Repetir em modo avião. |
+| Sair com perfil pendente | Aviso exibido antes da saída. | Repetir a saída. |
+| Série não salva | Após fechar no meio da edição, o resumo avisou, levou ao exercício e recuperou 8 repetições com 45 kg. Ao tentar voltar com a série aberta, o app pergunta se deve descartar. | Forçar a parada durante a edição. |
+| Encerramento forçado | 12 processos encerrados durante a gravação do perfil e 12 durante a do treino, sem perda de dado confirmado. | Forçar a parada pelo Android. |
+
+Achado aberto, sem perda de dados: se a rede volta enquanto uma tentativa de envio do perfil ainda está presa, o reenvio não é imediato e pode levar cerca de 2 minutos. O perfil chegou à conta na abertura seguinte. O envio de treinos não tem esse problema.
+
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
 Exigir P0 aprovado antes de uso durante treinos. Para homologar a fase, exigir evidência por cenário aplicável, repetir falhas corrigidas, justificar indisponibilidades por modelo e obter revisão profissional e aceite do responsável. Manter pendente qualquer item sem evidência.
