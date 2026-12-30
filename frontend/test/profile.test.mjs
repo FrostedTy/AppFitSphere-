@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { sqlite, training } from "../src/utils/local.ts";
-import { emptyProfile, profileStore, same } from "../src/utils/profile.ts";
+import { emptyProfile, oneAtATime, profileStore, same } from "../src/utils/profile.ts";
 
 const owner = randomUUID();
 function fixture(t) {
@@ -112,6 +112,44 @@ test("profile: a change made elsewhere is never replaced without a decision", as
   store.save(make({ goal: "habit" }));
   await store.drain(api.send, api.load);
   assert.deepEqual([store.read().conflict, store.read().version, store.read().queue.length], [undefined, 3, 0]);
+});
+test("profile: reconnecting during a stuck attempt sends again at once", async () => {
+  let clock = 0,
+    active = 0;
+  const calls = [];
+  const sync = oneAtATime(
+    (pull) =>
+      new Promise((resolve, reject) => {
+        assert.equal(++active, 1);
+        const end = (fn) => () => (active--, fn());
+        calls.push({ pull, ok: end(resolve), fail: end(() => reject(Error("offline"))) });
+      }),
+    120000,
+    () => clock,
+  );
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  sync(true);
+  sync();
+  calls[0].fail();
+  await settle();
+  // Without a forced request the delay holds.
+  assert.equal(calls.length, 1);
+  sync();
+  assert.equal(calls.length, 1);
+  clock = 120000;
+  sync();
+  assert.equal(calls.length, 2);
+  // Repeated requests during the stuck attempt become a single new one.
+  sync(true);
+  sync(true);
+  calls[1].fail();
+  await settle();
+  assert.equal(calls.length, 3);
+  calls[2].ok();
+  await settle();
+  assert.equal(calls.length, 3);
+  sync(false, true);
+  assert.equal(calls[3].pull, true);
 });
 test("profile: a late download never overwrites a newer local answer", async (t) => {
   const store = fixture(t)(),

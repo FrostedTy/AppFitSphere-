@@ -6,7 +6,7 @@ import { apiRequest } from "./api";
 import { storage } from "./local";
 import { pages } from "./history";
 import { bodyStore } from "../utils/body";
-import { profileStore, type Remote } from "../utils/profile";
+import { oneAtATime, profileStore, type Remote } from "../utils/profile";
 import { onReconnect, training } from "../utils/local";
 import { restDeadline, type Run, type Cache } from "../utils/execution";
 import type { Plan } from "../utils/plans";
@@ -92,31 +92,24 @@ export function connect(owner: string, token: string) {
     return running;
   };
   // Separate from workouts: a profile failure must never delay sending sets.
-  let profileRunning: Promise<void> | undefined,
-    profileAgain = 0;
   const loadProfile = () => apiRequest<Remote>("/api/v1/plans/profile", { token });
-  function syncProfile(force = false, pull = false) {
-    if (closed || profileRunning) return profileRunning;
-    if (!force && Date.now() < profileAgain) return;
-    if (!pull && !profile.read().queue.length) return;
-    profileRunning = (async () => {
+  const attemptProfile = oneAtATime(async (pull) => {
+    if (closed) return;
+    try {
       await profile.drain(
         (body, idempotencyKey) =>
           apiRequest("/api/v1/plans/profile/save", { token, body, method: "PUT", idempotencyKey }),
         loadProfile,
       );
       if (pull) await profile.pull(loadProfile);
-      profileAgain = 0;
-    })()
-      .catch(() => {
-        // The screen shows the pending state. Local answers stay available.
-        profileAgain = Date.now() + 120000;
-      })
-      .finally(() => {
-        profileRunning = undefined;
-        publish();
-      });
-    return profileRunning;
+    } finally {
+      // After a failure the screen shows the pending state. Local answers stay available.
+      publish();
+    }
+  });
+  function syncProfile(force = false, pull = false) {
+    if (closed || (!pull && !profile.read().queue.length)) return;
+    return attemptProfile(force, pull);
   }
   const syncAll = (force = false) => {
     void syncProfile(force);
@@ -198,10 +191,11 @@ export function connect(owner: string, token: string) {
       });
       const network = NetInfo.addEventListener(
         onReconnect(() => {
+          void syncProfile(true);
           // Wait for an attempt already failing offline, then send without its accumulated delay.
           void Promise.resolve(running).then(() => {
             attempts = 0;
-            return syncAll(true);
+            return flush(true);
           });
         }),
       );

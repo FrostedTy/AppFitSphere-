@@ -79,6 +79,32 @@ export const clean = (x: Profile): Profile => ({
 });
 export const same = (a: Profile, b: Profile) => JSON.stringify(clean(a)) === JSON.stringify(clean(b));
 
+// One attempt at a time. A forced request made meanwhile runs right after it, without the retry delay.
+export function oneAtATime(run: (pull: boolean) => Promise<void>, wait = 120000, now = Date.now) {
+  let running: Promise<void> | undefined,
+    next = false,
+    again = 0;
+  return function sync(force = false, pull = false): Promise<void> | undefined {
+    if (running) {
+      next ||= force;
+      return running;
+    }
+    if (!force && now() < again) return;
+    running = run(pull)
+      .then(
+        () => void (again = 0),
+        () => void (again = now() + wait),
+      )
+      .then(() => {
+        running = undefined;
+        if (!next) return;
+        next = false;
+        return sync(true);
+      });
+    return running;
+  };
+}
+
 type Job = { key: string; value: Profile; sent?: boolean };
 type Book = { value: Profile; version: number; queue: Job[]; conflict?: Remote };
 type Send = (body: Remote & { owner: string }, key: string) => Promise<{ version: number }>;

@@ -137,7 +137,7 @@ Código exato da Beta 4 (`0914099`), na versão web de desenvolvimento, com API 
 | Série não salva | Após fechar no meio da edição, o resumo avisou, levou ao exercício e recuperou 8 repetições com 45 kg. Ao tentar voltar com a série aberta, o app pergunta se deve descartar. | Forçar a parada durante a edição. |
 | Encerramento forçado | 12 processos encerrados durante a gravação do perfil e 12 durante a do treino, sem perda de dado confirmado. | Forçar a parada pelo Android. |
 
-Achado aberto, sem perda de dados: se a rede volta enquanto uma tentativa de envio do perfil ainda está presa, o reenvio não é imediato e pode levar cerca de 2 minutos. O perfil chegou à conta na abertura seguinte. O envio de treinos não tem esse problema.
+Achado corrigido no código, presente na Beta 4 e sem perda de dados: se a rede volta enquanto uma tentativa de envio do perfil ainda está presa, o reenvio não é imediato e pode levar cerca de 2 minutos. O envio de treinos não tem esse problema. Após a correção, o app reenvia assim que a tentativa presa termina. No mesmo ensaio, o envio que seguia pendente após 20 segundos saiu em 3,2 segundos. Confirmar no próximo APK.
 
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
