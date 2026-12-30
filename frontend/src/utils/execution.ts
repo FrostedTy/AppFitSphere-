@@ -1,4 +1,5 @@
 import { external } from "./external-volume.ts";
+import { countLabel } from "./launch.ts";
 import type { Metric, Target, Move, Plan, Block, numbers } from "./plans";
 export type Data = Partial<Record<Metric, number>> & {
   kind: Target["kind"];
@@ -172,14 +173,18 @@ export function totals(r: Run) {
   let exercises = 0,
     count = 0,
     missing = 0,
+    untouched = 0,
     reps = 0,
     volume: number | null = null,
     workVolume: number | null = null,
     warmupVolume: number | null = null,
     swaps = 0;
+  const replaced = new Set(r.items.map((item) => item.replaces));
   for (const item of r.items) {
     const done = item.sets.filter((s) => s.done);
     if (done.length) exercises++;
+    // A replaced exercise is represented by its substitute.
+    else if (!replaced.has(item.id)) untouched++;
     if (item.replaces) swaps++;
     count += done.length;
     missing += Math.max(item.targets.length, item.sets.length) - done.length;
@@ -193,7 +198,18 @@ export function totals(r: Run) {
       }
     }
   }
-  return { exercises, count, missing, reps, volume, workVolume, warmupVolume, swaps };
+  return { exercises, count, missing, untouched, reps, volume, workVolume, warmupVolume, swaps };
+}
+// Plans may list exercises without prescribed sets, so a set count alone can hide unfinished work.
+export function remainingLabel(
+  { missing, untouched }: { missing: number; untouched: number },
+  ended: boolean,
+) {
+  const names: string[] = [];
+  if (missing || !untouched) names.push(countLabel(missing, "série"));
+  if (untouched) names.push(countLabel(untouched, "exercício"));
+  const plural = missing + untouched === 1 ? "" : "s";
+  return names.join(" e ") + (ended ? " não realizad" + (untouched ? "o" : "a") : " restante") + plural;
 }
 export function clock(start: number, mono: number) {
   let last = start;

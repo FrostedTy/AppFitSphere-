@@ -1,4 +1,3 @@
-import { countLabel } from "../utils/launch";
 import { analyze, combine, type Session } from "../utils/analysis";
 import {SafeAreaProvider,SafeAreaView} from "react-native-safe-area-context";
 import { Voice } from "./Voice";
@@ -47,6 +46,7 @@ import {
   pause,
   stopRest,
   totals,
+  remainingLabel,
   clock,
   swap,
   complete,
@@ -444,7 +444,7 @@ export function Execution({
                     ? "Salvo aqui · envio pendente"
                     : "Sincronizado"}{" "}
                 · {stats?.count} {stats?.count === 1 ? "série concluída" : "séries concluídas"} ·{" "}
-                {countLabel(stats?.missing ?? 0, r.ended ? "série não realizada" : "série restante", r.ended ? "séries não realizadas" : "séries restantes")}
+                {stats && remainingLabel(stats, !!r.ended)}
               </Text>
             )}
             {!!error && (
@@ -672,7 +672,7 @@ export function Execution({
                         {stats.count} {stats.count === 1 ? "série" : "séries"}
                       </Text>
                       <Text style={s.text}>
-                        Não realizadas · {stats.missing} / Repetições · {stats.reps}
+                        {remainingLabel(stats, true)} / Repetições · {stats.reps}
                       </Text>
                       <Text style={s.text}>
                         Volume externo total (inclui aquecimento) ·{" "}
@@ -695,9 +695,10 @@ export function Execution({
                             message:
                               "Encerrar com " +
                               stats.count +
-                              (stats.count === 1 ? " série concluída e " : " séries concluídas e ") +
-                              stats.missing +
-                              (stats.missing === 1 ? " não realizada?" : " não realizadas?") +
+                              (stats.count === 1 ? " série concluída?" : " séries concluídas?") +
+                              (stats.missing || stats.untouched
+                                ? " Pendências: " + remainingLabel(stats, true) + "."
+                                : "") +
                               " O registro ficará bloqueado.",
                             go: finish,
                           })
