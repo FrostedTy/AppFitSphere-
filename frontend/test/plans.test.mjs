@@ -8,11 +8,11 @@ import {
   numbers,
   payload,
   retryKeys,
-  suggestedDays,
   summary,
   timeNote,
   workoutSeconds,
 } from "../src/utils/plans.ts";
+import { emptyProfile, suggestions } from "../src/utils/profile.ts";
 const moveA = {
   id: "a",
   name: "Supino",
@@ -45,18 +45,34 @@ test("schedule reuses blocks and distinguishes rest from unassigned availability
   assert.deepEqual(p.available, [3]);
   assert.equal(summary(p).days, 0);
 });
-test("profile days are offered only to a new plan without its own schedule", () => {
-  const wanted = [5, 1, 3];
-  assert.deepEqual(suggestedDays(blank(), wanted), [1, 3, 5]);
-  assert.deepEqual(wanted, [5, 1, 3]);
-  assert.deepEqual(suggestedDays(blank(), []), []);
-  assert.deepEqual(suggestedDays({ ...blank(), id: "saved" }, wanted), []);
-  assert.deepEqual(suggestedDays({ ...blank(), available: [2] }, wanted), []);
-  assert.deepEqual(suggestedDays(dayChange(draft, 2, 0), wanted), []);
-  // Accepted days stay free until the person assigns a workout, and reach the API unchanged.
-  const accepted = { ...draft, available: suggestedDays(draft, wanted) };
+test("a new plan offers profile answers without replacing what was filled in", () => {
+  const profile = { ...emptyProfile(), days: [5, 1, 3], goal: "strength", places: ["outdoor", "gym"] };
+  const states = (plan, p = profile) => suggestions(plan, p).map((x) => x.state);
+  assert.deepEqual(suggestions(blank(), emptyProfile()), []);
+  assert.deepEqual(suggestions({ ...blank(), id: "saved" }, profile), []);
+  const offered = suggestions(draft, profile);
+  assert.deepEqual(
+    offered.map((x) => [x.name, x.text, x.state]),
+    [
+      ["Dias", "Seg, Qua, Sex", "free"],
+      ["Objetivo", "Ganhar força", "free"],
+      ["Local", "Academia, Ao ar livre", "free"],
+    ],
+  );
+  assert.deepEqual(profile.days, [5, 1, 3]);
+  // Accepted days stay free until the person assigns a workout, and everything reaches the API.
+  const accepted = Object.assign({}, draft, ...offered.map((x) => x.patch));
   assert.equal(summary(accepted).days, 0);
-  assert.deepEqual(payload(accepted).available, [1, 3, 5]);
+  const body = payload(accepted);
+  assert.deepEqual(
+    [body.available, body.goal, body.description],
+    [[1, 3, 5], "Ganhar força", "Local de treino: Academia, Ao ar livre"],
+  );
+  assert.deepEqual(states(accepted), ["used", "used", "used"]);
+  assert.deepEqual(states(dayChange(accepted, 1, 0)), ["used", "used", "used"]);
+  const own = { ...dayChange(draft, 2, 0), goal: "Correr", description: "Minha" };
+  assert.deepEqual(states(own), ["filled", "filled", "filled"]);
+  assert.deepEqual(states({ ...blank(), goal: "  " }), ["free", "free", "free"]);
 });
 test("profile time is compared only when every set has data", () => {
   assert.equal(workoutSeconds(block), 90);

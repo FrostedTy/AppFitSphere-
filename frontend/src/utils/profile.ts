@@ -1,4 +1,5 @@
 import type { Training } from "./local";
+import { days, type Plan } from "./plans.ts";
 
 export const goals = {
   hypertrophy: "Ganhar massa muscular",
@@ -78,6 +79,48 @@ export const clean = (x: Profile): Profile => ({
   equipment: x.equipment && [...x.equipment].sort(),
 });
 export const same = (a: Profile, b: Profile) => JSON.stringify(clean(a)) === JSON.stringify(clean(b));
+
+export type Suggestion = {
+  name: string;
+  text: string;
+  patch: Partial<Plan>;
+  // "free" can be applied. "used" already matches. "filled" holds the person's own answer.
+  state: "free" | "used" | "filled";
+};
+// Offered only while creating a plan. Nothing here replaces what the person already filled in.
+export function suggestions(plan: Plan, profile: Profile): Suggestion[] {
+  if (plan.id) return [];
+  const list: Suggestion[] = [],
+    wanted = clean(profile).days;
+  const text = (name: string, value: string, field: "goal" | "description", content: string) =>
+    list.push({
+      name,
+      text: value,
+      patch: { [field]: content },
+      state: plan[field] === content ? "used" : plan[field].trim() ? "filled" : "free",
+    });
+  if (wanted.length)
+    list.push({
+      name: "Dias",
+      text: wanted.map((d) => days[d - 1]).join(", "),
+      patch: { available: wanted },
+      state:
+        [...plan.available].sort().join() === wanted.join()
+          ? "used"
+          : plan.available.length || plan.workouts.some((w) => w.weekdays.length)
+            ? "filled"
+            : "free",
+    });
+  if (profile.goal) text("Objetivo", goals[profile.goal], "goal", goals[profile.goal]);
+  if (profile.places.length) {
+    const where = (Object.keys(places) as (keyof typeof places)[])
+      .filter((k) => profile.places.includes(k))
+      .map((k) => places[k])
+      .join(", ");
+    text("Local", where, "description", "Local de treino: " + where);
+  }
+  return list;
+}
 
 // One attempt at a time. A forced request made meanwhile runs right after it, without the retry delay.
 export function oneAtATime(run: (pull: boolean) => Promise<void>, wait = 120000, now = Date.now) {

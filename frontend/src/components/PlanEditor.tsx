@@ -20,6 +20,7 @@ import { loadDetail, loadFilters } from "../services/catalog";
 import type { Workout } from "../types/workouts";
 import { ExerciseCatalog } from "./ExerciseCatalog";
 import { colors as c } from "../theme";
+import { suggestions } from "../utils/profile";
 import {
   blank,
   days,
@@ -33,7 +34,6 @@ import {
   numbers,
   payload,
   retryKeys,
-  suggestedDays,
   timeNote,
   type Plan,
   type Block,
@@ -508,7 +508,8 @@ export function PlanEditor({
     editable = ["editor", "block", "week", "sets", "prefs"].includes(screen);
   const assigned = plan.workouts.findIndex((x) => x.weekdays.includes(day));
   const view = list.filter((x) => !!x.archivedAt === archived);
-  const offered = suggestedDays(plan, profile.days),
+  const offered = suggestions(plan, profile),
+    unused = offered.filter((x) => x.state === "free"),
     dayNames = (list: number[]) => list.map((d) => days[d - 1]).join(", "),
     free = plan.available.filter((d) => !plan.workouts.some((x) => x.weekdays.includes(d)));
   return (
@@ -658,14 +659,35 @@ export function PlanEditor({
                 {!!offered.length && (
                   <View style={s.card}>
                     <Text style={s.tag}>SUGESTÃO DO SEU PERFIL</Text>
-                    <Text style={s.text}>
-                      Dias · {dayNames(offered)}
-                      {profile.minutes ? "\nTempo por treino · " + profile.minutes + " min" : ""}
-                    </Text>
+                    {offered.map((x) => (
+                      <View key={x.name} style={s.row}>
+                        <Text style={[s.text, s.grow]}>
+                          {x.name} · {x.text}
+                        </Text>
+                        <Btn
+                          t={x.state === "used" ? "Na ficha" : x.state === "filled" ? "Já preenchido" : "Usar"}
+                          label={
+                            x.state === "used"
+                              ? x.name + " do perfil na ficha"
+                              : x.state === "filled"
+                                ? x.name + " já preenchido"
+                                : "Usar " + x.name.toLowerCase() + " do perfil"
+                          }
+                          off={x.state !== "free"}
+                          go={() => change(x.patch)}
+                        />
+                      </View>
+                    ))}
                     <Text style={s.muted}>
-                      Os dias entram como livres. Você escolhe o treino de cada um e pode mudar tudo depois.
+                      Os dias entram como livres e o local vai para a descrição. Você pode mudar tudo depois.
                     </Text>
-                    <Btn t="Usar estes dias" go={() => change({ available: offered })} />
+                    {offered.length > 1 && (
+                      <Btn
+                        t="Usar tudo"
+                        off={!unused.length}
+                        go={() => change(Object.assign({}, ...unused.map((x) => x.patch)))}
+                      />
+                    )}
                   </View>
                 )}
                 <View style={s.card}>

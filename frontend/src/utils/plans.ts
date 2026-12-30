@@ -186,9 +186,6 @@ export function workoutSeconds(w: Block) {
   }
   return total;
 }
-// Profile days are offered only while a new plan has no schedule of its own.
-export const suggestedDays = (p: Plan, wanted: number[]) =>
-  p.id || p.available.length || p.workouts.some((w) => w.weekdays.length) ? [] : [...wanted].sort();
 export function timeNote(w: Block, minutes: number | null) {
   if (!minutes) return "";
   const own = "Seu perfil reserva " + minutes + " min por treino.";
