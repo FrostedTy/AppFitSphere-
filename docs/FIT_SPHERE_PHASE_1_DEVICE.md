@@ -1,6 +1,6 @@
 # Fase 1 • Homologação física da Etapa 6.1
 
-**Nenhum cenário físico aprovado por completo.** Os ensaios parciais estão registrados abaixo. Este roteiro substitui o procedimento antigo com preview. Usar somente o perfil homologation e o pacote com.gabriel.fitsphereapp.beta após as autorizações do [plano operacional](FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md#plano-operacional). Preparar um Android intermediário e um segundo aparelho para conflitos. Usar contas descartáveis, dados sintéticos e imagens de objetos. Não usar fotos de participantes.
+**Quatro de 57 cenários físicos aprovados, pelo relato do responsável na Beta 4:** P0-11, P0-13, P0-14 e P0-57. Os ensaios parciais estão registrados abaixo. Este roteiro substitui o procedimento antigo com preview. Usar somente o perfil homologation e o pacote com.gabriel.fitsphereapp.beta após as autorizações do [plano operacional](FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md#plano-operacional). Preparar um Android intermediário e um segundo aparelho para conflitos. Usar contas descartáveis, dados sintéticos e imagens de objetos. Não usar fotos de participantes.
 
 ## Checklist executável
 
@@ -20,10 +20,10 @@ Preencher uma cópia por tentativa com data, responsável, aparelho, Android, ve
 | P0-8 | Expirar acesso, reabrir, depois revogar renovação e reconectar | Renova quando permitido, exige login ao confirmar revogação, fila preservada | — | — | Pendente | Crítica |
 | P0-9 | Sair com pendências de A, abrir B, encerrar app e voltar a A | Aviso antes da saída, sem rascunho, arquivo, alerta, imagem ou envio cruzado | — | — | Pendente | Crítica |
 | P0-10 | Baixar ficha e catálogo, ligar modo avião e reabrir | Base salva acessível, ausência de dados explícita quando sem cache | — | — | Pendente | Crítica |
-| P0-11 | Iniciar treino por ficha com toque duplo | Uma sessão local e metas separadas dos resultados | — | — | Pendente | Crítica |
+| P0-11 | Iniciar treino por ficha com toque duplo | Uma sessão local e metas separadas dos resultados | Um treino só, em modo avião | [Relato na Beta 4](#reteste-na-beta-4-em-30122026) | Aprovado | Crítica |
 | P0-12 | Registrar offline trabalho, aquecimento, RIR, RPE, tempo, assistência e distância nas modalidades correspondentes | Campos compatíveis, correções apenas na sessão aberta | — | — | Pendente | Crítica |
-| P0-13 | Forçar parada após salvar séries e rascunho, reabrir offline | Recuperação fiel de séries, rascunho e fila | — | — | Pendente | Crítica |
-| P0-14 | Reiniciar celular sem rede com treino em andamento | Mesmo treino recuperável e pendências visíveis | — | — | Pendente | Crítica |
+| P0-13 | Forçar parada após salvar séries e rascunho, reabrir offline | Recuperação fiel de séries, rascunho e fila | Série salva e edição recuperadas em modo avião | [Relato na Beta 4](#reteste-na-beta-4-em-30122026) | Aprovado | Crítica |
+| P0-14 | Reiniciar celular sem rede com treino em andamento | Mesmo treino recuperável e pendências visíveis | Treino retomado, finalizado e enviado uma vez | [Relato na Beta 4](#reteste-na-beta-4-em-30122026) | Aprovado | Crítica |
 | P0-15 | Concluir offline, reconectar e interromper a resposta após envio | Repetição idempotente, uma sessão remota e baixa só após confirmação | — | — | Pendente | Crítica |
 | P0-16 | Em dois aparelhos editar a mesma sessão e encerrar em um deles | Conflito visível no outro, comparação e arquivo local antes do aceite, histórico remoto intacto | — | — | Pendente | Crítica |
 | P0-17 | Editar ficha e substituir exercício após treino concluído | Sessão anterior permanece idêntica | — | — | Pendente | Crítica |
@@ -82,7 +82,7 @@ Os cenários P0-01 a P2-44 continuam vigentes. A rodada de correções acrescent
 | P1-53 | Alternar as cinco abas durante edição e usar Voltar no Android. | Retorna ao contexto esperado. Nenhum rascunho desaparece. | — | — | Pendente | Alta |
 | P1-54 | Deixar descanso seguir com tela bloqueada, pausar, ajustar e retomar. | Contagem e notificação correspondem ao prazo persistido. | — | — | Pendente | Alta |
 | P1-55 | Registrar 60 kg × 12 e 65 kg × 8 como aquecimento; encerrar com uma meta pendente. | Resumo de 1.240 kg; aquecimento excluído da evolução; série não realizada no encerramento. | — | — | Pendente | Alta |
-| P0-57 | Com a correção do relógio instalada, bloquear a tela por mais de 2 minutos durante um descanso. Depois manter o app em segundo plano por horas, iniciar outro treino e finalizar. | Descanso e duração conferem com um relógio externo. O treino finaliza sem pedir correção da hora. | — | — | Pendente | Crítica |
+| P0-57 | Com a correção do relógio instalada, bloquear a tela por mais de 2 minutos durante um descanso. Depois manter o app em segundo plano por horas, iniciar outro treino e finalizar. | Descanso e duração conferem com um relógio externo. O treino finaliza sem pedir correção da hora. | 01:47:40 em segundo plano, duração igual à do relógio | [Relato na Beta 4](#reteste-na-beta-4-em-30122026) | Aprovado | Crítica |
 | P2-56 | Revisar a ficha de um dia, uma semana, notas, navegação e telas vazias. | Plural, contraste e identidade consistentes em telas pequenas e grandes. | — | — | Pendente | Média |
 
 ### Ensaio parcial de 30/12/2026
@@ -141,15 +141,15 @@ Achado corrigido no código, presente na Beta 4 e sem perda de dados: se a rede 
 
 ### Reteste na Beta 4 em 30/12/2026
 
-Build 1.0.0, versionCode 4, commit `0914099`. O responsável instalou o APK e relatou que "tudo funcionou" após receber um roteiro de seis testes. O relato é geral, sem resultado por teste, capturas ou medidas. Depois, informou Android 17 e 01:47:40 com o app em segundo plano. Modelo do aparelho a confirmar. Por isso, nenhum cenário passa a aprovado.
+Build 1.0.0, versionCode 4, commit `0914099`. O responsável instalou o APK e relatou que "tudo funcionou" após receber um roteiro de seis testes. O relato é geral, sem resultado por teste, capturas ou medidas. Depois, informou Android 17 e 01:47:40 com o app em segundo plano. O aparelho é um POCO X8 Pro. Com isso, P0-11, P0-13, P0-14 e P0-57 passam a aprovados, com base nesse relato.
 
-| Cenários | Coberto pelo roteiro | Falta para aprovar |
+| Cenários | Coberto pelo roteiro | Situação |
 |---|---|---|
-| P0-11 | Toque duplo em modo avião abre um treino só. | Modelo do aparelho. |
-| P0-13 | Parada forçada com uma série salva e outra em edição, reabertura em modo avião e recuperação das duas. | Modelo do aparelho. |
-| P0-14 | Reinício do celular em modo avião, treino retomado, finalizado e enviado uma vez. | Modelo do aparelho. |
-| P0-57 | Treino em segundo plano por 01:47:40 e finalizado, com duração igual à do relógio. O descanso com a tela bloqueada foi conferido na Beta 3. | Modelo do aparelho. |
-| Sem ID próprio | Perfil de treino salvo em modo avião e enviado depois. Aviso de série não salva ao finalizar, com recuperação dos valores. | Modelo do aparelho. |
+| P0-11 | Toque duplo em modo avião abre um treino só. | Aprovado. |
+| P0-13 | Parada forçada com uma série salva e outra em edição, reabertura em modo avião e recuperação das duas. | Aprovado. |
+| P0-14 | Reinício do celular em modo avião, treino retomado, finalizado e enviado uma vez. | Aprovado. |
+| P0-57 | Treino em segundo plano por 01:47:40 e finalizado, com duração igual à do relógio. O descanso com a tela bloqueada foi conferido na Beta 3. | Aprovado. |
+| Sem ID próprio | Perfil de treino salvo em modo avião e enviado depois. Aviso de série não salva ao finalizar, com recuperação dos valores. | Confirmado, fora da contagem dos 57. |
 
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
