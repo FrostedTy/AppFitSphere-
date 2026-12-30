@@ -1,6 +1,6 @@
 # Privacidade • Plano para aprovação
 
-Situação em 30/12/2026: proposta. Nenhum código escrito. Não substitui revisão jurídica.
+Situação em 30/12/2026: a entrega 1 foi aprovada e está pronta só no código, com exclusão imediata. As entregas 2 a 4 continuam como proposta. Não substitui revisão jurídica.
 
 ## Recomendação
 
@@ -55,6 +55,16 @@ Os servidores da API ficam nos Estados Unidos, no Render. A região dos bancos n
 
 - Outro celular com a mesma conta perde o acesso, mas a cópia local fica nele até ser apagada. Por isso, a tela de saída também terá "Apagar dados deste aparelho".
 - Cópias de segurança do banco duram até o fim do prazo de retenção do Neon. Conferir esse prazo antes de escrever o texto.
+
+**Como ficou (só no código)**
+
+- `POST /api/v1/auth/delete` com a senha. Responde 204 ao excluir, 403 para senha errada e 429 depois de cinco tentativas em 15 minutos por conta. Não há migração de banco.
+- Uma conta excluída passa a responder 401 com `ACCOUNT_DELETED`, inclusive para um acesso já vencido. Assim o app confirma a exclusão mesmo quando a resposta se perde.
+- Outro aparelho da mesma conta, ao se conectar, avisa que ela foi excluída e pergunta se deve apagar a cópia local. Nada é apagado nele sem toque.
+- Perfil ganhou "Sair e apagar dados deste aparelho", que avisa quando há dados não enviados.
+- O arquivo local é reconstruído depois de apagar, para não sobrarem trechos em espaço livre.
+- Evidência: backend 52 testes em PostgreSQL isolado, frontend 77 testes, TypeScript e exportações Android e web. Na versão web: senha errada, resposta perdida, saída com limpeza e conta excluída por outro acesso.
+- Falta conferir em Android real: fotos corporais, chaves, lembretes, notificações e reinício. A API precisa ser publicada antes do APK que traz essa tela.
 
 ## Entrega 2: registro do aceite
 

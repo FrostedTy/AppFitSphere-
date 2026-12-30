@@ -26,6 +26,10 @@ export function login(input: LoginInput) {
   });
 }
 
+export function deleteAccount(token: string, password: string) {
+  return apiRequest<void>("/api/v1/auth/delete", { method: "POST", body: { password }, token });
+}
+
 export function getCurrentUser(token: string) {
   return apiRequest<CurrentUserResponse>("/api/v1/auth/me", { token });
 }

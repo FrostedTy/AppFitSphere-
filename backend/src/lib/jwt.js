@@ -19,8 +19,9 @@ export function createAccessToken(user, sessionId) {
   );
 }
 
-export function verifyAccessToken(token) {
+export function verifyAccessToken(token, options = {}) {
   return jwt.verify(token, env.JWT_SECRET, {
+    ...options,
     algorithms: [JWT_ALGORITHM],
     issuer: JWT_ISSUER
   });

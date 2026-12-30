@@ -31,7 +31,7 @@ function fixture(t) {
     db.close();
     unlinkSync(path);
   });
-  return { open, fail: () => db.exec("PRAGMA query_only=ON") };
+  return { path, open, fail: () => db.exec("PRAGMA query_only=ON") };
 }
 test("15 optional measurements, units, decimal comma, invalid dates and absent weight", () => {
   assert.equal(keys.length, 15);
@@ -233,4 +233,29 @@ test("photo recovery preserves committed saves and retries interrupted deletion 
     erased,
     [orphan, deleted].map((id) => "body-" + owner + "-" + id),
   );
+});
+
+test("erasing an account removes its rows, file traces and photos, and ignores late writes", async (t) => {
+  const { open, path } = fixture(t);
+  const other = randomUUID(),
+    [saved, orphan] = [randomUUID(), randomUUID()];
+  open(other).write("cache", "keep");
+  const db = open();
+  db.write("cache", "trace-of-private-content".repeat(500));
+  db.write("photos6", [saved]);
+  db.write("photos6-pending", { [orphan]: "save" });
+  const names = [];
+  const io = { erase: async (name) => void names.push(name) };
+  await vault(db, owner, io).destroy();
+  assert.deepEqual(
+    names,
+    [saved, orphan].map((id) => "body-" + owner + "-" + id),
+  );
+  db.erase();
+  db.write("cache", "late");
+  for (const file of [path, path + "-wal"])
+    if (existsSync(file)) assert.ok(!readFileSync(file).includes("trace-of-private-content"));
+  assert.equal(open().read("cache"), null);
+  assert.deepEqual(open().read("photos6"), null);
+  assert.equal(open(other).read("cache"), "keep");
 });

@@ -134,4 +134,12 @@ export function syncReminders(userId?:string) {
   return synchronization;
 }
 
+export function forgetReminders(userId:string) {
+  synchronization = synchronization.catch(()=>{}).then(async()=>{
+    if(Platform.OS!=="web") await cancelAppReminders();
+    await AsyncStorage.removeItem(keyFor(userId));
+  });
+  return synchronization;
+}
+
 export { buildReminderPlan, validateReminderSettings };

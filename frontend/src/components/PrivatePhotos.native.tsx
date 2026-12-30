@@ -51,6 +51,7 @@ function privateStore(db: TrainingService) {
     },
   });
 }
+export const erasePhotos = (db: TrainingService) => privateStore(db).destroy();
 async function pick(camera: boolean) {
   if (camera && !(await Picker.requestCameraPermissionsAsync()).granted)
     throw Error("Câmera não autorizada.");

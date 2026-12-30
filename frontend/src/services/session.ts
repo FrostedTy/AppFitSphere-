@@ -25,17 +25,18 @@ export function createSessionStore(deps: Dependencies) {
   let handle: string | null = null;
   let pending: Promise<void> | undefined;
   let writing = Promise.resolve();
-  let expired = () => {};
+  let expired: (code?: string, user?: AuthUser) => void = () => {};
   const persist = (value: Tokens | null) => {
     writing = writing.catch(() => {}).then(() => deps.write(value));
     return writing;
   };
   const invalid = () => new ApiError(401, "SESSION_REVOKED", "Sessão encerrada. Entre novamente.");
-  async function clear() {
+  async function clear(code?: string) {
+    const user = current?.user;
     current = null;
     handle = null;
     pending = undefined;
-    expired();
+    expired(code, user);
     await persist(null);
   }
   async function rotate(previous: Tokens) {
@@ -56,7 +57,7 @@ export function createSessionStore(deps: Dependencies) {
     }
   }
   return {
-    onExpired(listener: () => void) {
+    onExpired(listener: (code?: string, user?: AuthUser) => void) {
       expired = listener;
     },
     async restore() {
@@ -77,6 +78,8 @@ export function createSessionStore(deps: Dependencies) {
       handle = accessToken;
       pending = undefined;
     },
+    // The account no longer exists on the server, so there is nothing to revoke.
+    forget: () => clear(),
     async logout() {
       const old = current;
       await Promise.all([clear(), old ? deps.revoke(old.refreshToken) : Promise.resolve()]);
@@ -90,8 +93,8 @@ export function createSessionStore(deps: Dependencies) {
         if (!(error instanceof ApiError) || error.status !== 401 || key !== handle) throw error;
         if (previous === current) {
           if (error.code !== "TOKEN_EXPIRED") {
-            await clear();
-            throw invalid();
+            await clear(error.code);
+            throw error.code === "ACCOUNT_DELETED" ? error : invalid();
           }
           if (!pending) {
             const job = rotate(previous).finally(() => {
@@ -107,7 +110,7 @@ export function createSessionStore(deps: Dependencies) {
           return await send(retried.accessToken);
         } catch (retryError) {
           if (current === retried && retryError instanceof ApiError && retryError.status === 401)
-            await clear();
+            await clear(retryError.code);
           throw retryError;
         }
       }

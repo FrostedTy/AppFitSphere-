@@ -81,3 +81,34 @@ test("logout prevents delayed renewal from restoring old account", async () => {
   await assert.rejects(request);
   assert.equal(state.saved.accessToken, "other");
 });
+
+for (const retried of [false, true])
+  test("confirmed account deletion keeps its code and tells who left, retried " + retried, async () => {
+    const { store, state } = fixture();
+    const user = { id: "u" };
+    let seen;
+    store.onExpired((...args) => {
+      seen = args;
+    });
+    await store.login("old", "initial", user);
+    await assert.rejects(
+      store.request("old", async (access) => {
+        if (retried && access === "old") throw expired;
+        throw new ApiError(401, "ACCOUNT_DELETED", "deleted");
+      }),
+      { code: "ACCOUNT_DELETED" },
+    );
+    assert.deepEqual(seen, ["ACCOUNT_DELETED", user]);
+    assert.equal(state.saved, null);
+  });
+test("a wrong password keeps the session open", async () => {
+  const { store, state } = fixture();
+  await store.login("old", "initial");
+  const wrong = async () => {
+    throw new ApiError(403, "INVALID_PASSWORD", "wrong");
+  };
+  await assert.rejects(store.request("old", wrong), { code: "INVALID_PASSWORD" });
+  assert.equal(state.saved.accessToken, "old");
+  await store.forget();
+  assert.equal(state.saved, null);
+});

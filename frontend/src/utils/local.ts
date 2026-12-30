@@ -3,6 +3,7 @@ export type KV = {
   read: (k: string) => string | null;
   write: (k: string, v: string) => void;
   keys: (prefix: string) => string[];
+  remove: (prefix: string) => void;
 };
 export type Sql = {
   execSync: (sql: string) => unknown;
@@ -25,6 +26,12 @@ export function sqlite(db: Sql): KV {
           k: string;
         }[]
       ).map((row) => row.k),
+    remove: (prefix) => {
+      db.runSync("DELETE FROM training WHERE substr(k,1,length(?))=?", prefix, prefix);
+      // Rebuild the file and empty the journal: earlier edits leave copies of the content in free space.
+      db.execSync("VACUUM");
+      db.execSync("PRAGMA wal_checkpoint(TRUNCATE)");
+    },
   };
 }
 // Fires once when a connection returns after being lost, not on every network update.
@@ -46,7 +53,15 @@ export function training(db: KV, owner: string, uuid: () => string) {
     const raw = db.read(prefix + k);
     return raw === null ? null : JSON.parse(raw);
   }
-  const write = (k: string, v: unknown) => db.write(prefix + k, JSON.stringify(v));
+  let erased = false;
+  const write = (k: string, v: unknown) => {
+    // A late response or draft must not bring erased data back.
+    if (!erased) db.write(prefix + k, JSON.stringify(v));
+  };
+  function erase() {
+    erased = true;
+    db.remove(prefix);
+  }
   const get = (id: string) => read<Local>("run:" + id);
   const list = () =>
     db
@@ -127,6 +142,6 @@ export function training(db: KV, owner: string, uuid: () => string) {
   function archives() {
     return db.keys(prefix + "archive:").map((k) => read<Local>(k.slice(prefix.length))!);
   }
-  return { read, write, get, list, record, receive, drain, resolve, archives };
+  return { read, write, get, list, record, receive, drain, resolve, archives, erase };
 }
 export type Training = ReturnType<typeof training>;

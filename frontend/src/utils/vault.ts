@@ -62,6 +62,13 @@ export function vault(store: Pick<Training, "read" | "write">, owner: string, io
       if (p.id !== id) throw Error("Foto inconsistente.");
       return p;
     },
+    // Includes interrupted operations, whose file or key may still exist.
+    async destroy() {
+      for (const id of new Set([...ids(), ...Object.keys(pending())])) {
+        mark(id, "remove");
+        await settle(id, "remove");
+      }
+    },
     async remove(id: string) {
       check(id);
       mark(id, "remove");

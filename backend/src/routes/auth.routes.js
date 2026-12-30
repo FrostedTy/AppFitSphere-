@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
-import { getCurrentUser, login, register, refresh, logout } from "../controllers/auth.controller.js";
+import { deleteAccount, getCurrentUser, login, register, refresh, logout } from "../controllers/auth.controller.js";
 import { requireAuth } from "../middleware/require-auth.js";
 
 const router = Router();
@@ -27,5 +27,14 @@ const sessionLimit = rateLimit({
 router.post("/refresh", sessionLimit, refresh);
 router.post("/logout", sessionLimit, logout);
 router.get("/me", requireAuth, getCurrentUser);
+// Counted per account, after authentication, so attempts cannot be spread across addresses.
+const deletionLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.auth.userId,
+  message: { error: "RATE_LIMIT", message: "Muitas tentativas. Aguarde 15 minutos. Nada foi apagado." },
+});
+router.post("/delete", requireAuth, deletionLimit, deleteAccount);
 
 export default router;

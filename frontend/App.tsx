@@ -2,7 +2,7 @@ import {PlanEditor,Btn,s} from "./src/components/PlanEditor";
 import {Execution,fromPlan} from "./src/components/Execution";
 import {TrainingProfile,profileLines,profileState} from "./src/components/TrainingProfile";
 import {SafeAreaProvider,SafeAreaView} from "react-native-safe-area-context";
-import {Activity, useEffect, useMemo, useState, type ReactNode } from "react";
+import {Activity, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator, Alert, BackHandler,
   Image,
@@ -17,7 +17,8 @@ import {
   View,
   type TextInputProps
 } from "react-native";
-import { getCurrentUser, login, register } from "./src/services/auth";
+import { AccountExit, eraseDevice } from "./src/components/AccountExit";
+import { deleteAccount, getCurrentUser, login, register } from "./src/services/auth";
 import { syncReminders } from "./src/services/reminders";
 import {connect,notify} from "./src/services/training";
 import { sessions } from "./src/services/api";
@@ -67,10 +68,22 @@ function Root() {
 
   const training=useMemo(()=>session?connect(session.user.id,session.token):null,[session]);
   useEffect(()=>training?.watch(),[training]);
+  const lastTraining=useRef(training),leaving=useRef(false),confirmed=useRef(false);
+  if(training)lastTraining.current=training;
+  const [notice,setNotice]=useState("");
+  const [orphan,setOrphan]=useState<ReturnType<typeof connect>|null>(null);
   const [retry, setRetry] = useState(0);
   const [restoreError,setRestoreError] = useState("");
   useEffect(() => {
-    sessions.onExpired(()=>{void notify().catch(()=>{});setSession(null);setActiveScreen("dashboard");});
+    sessions.onExpired((code,user)=>{
+      void notify().catch(()=>{});
+      if(code==="ACCOUNT_DELETED"){
+        confirmed.current=true;
+        // Deleted on another device, or a deletion whose response never arrived here.
+        if(!leaving.current&&user)setOrphan(lastTraining.current?.owner===user.id?lastTraining.current:connect(user.id,""));
+      }
+      setSession(null);setActiveScreen("dashboard");
+    });
     return () => sessions.onExpired(()=>{});
   },[]);
   useEffect(() => {
@@ -99,6 +112,7 @@ function Root() {
 
   const handleAuthenticated = async (response: AuthResponse) => {
     await sessions.login(response.accessToken,response.refreshToken,response.user);
+    setNotice("");
     setSession({ token: response.accessToken, user: response.user });
     setActiveScreen("dashboard");
   };
@@ -114,6 +128,42 @@ function Root() {
     setSession(null);
     setActiveScreen("dashboard");
     setMode("login");
+  };
+
+  // Leaves the screens first, so nothing on them keeps using what is being erased.
+  async function erase(db:ReturnType<typeof connect>,done:string) {
+    setSession(null);
+    setActiveScreen("dashboard");
+    setMode("login");
+    const complete=await eraseDevice(db);
+    setNotice(done+(complete?"":" Uma parte dos dados deste aparelho não pôde ser apagada. Para removê-la, limpe os dados do Fit Sphere nas configurações do Android ou desinstale o app."));
+  }
+  const handleDelete = async (password:string) => {
+    if(!session||!training||leaving.current)return;
+    leaving.current=true;
+    confirmed.current=false;
+    try {
+      try { await deleteAccount(session.token,password); }
+      catch(error) {
+        // A background request may have received the confirmation before this one.
+        if(!confirmed.current) {
+          if(error instanceof ApiError&&error.status===401)
+            setNotice("Sua sessão terminou e a conta não foi excluída. Entre novamente para excluir.");
+          throw error;
+        }
+      }
+      await sessions.forget().catch(()=>{});
+      await erase(training,"Conta excluída.");
+    } finally { leaving.current=false; }
+  };
+  const handleEraseDevice = async () => {
+    if(!training||leaving.current)return;
+    leaving.current=true;
+    try {
+      // Without internet the server learns later; erasing here must not wait for it.
+      void sessions.logout().catch(()=>{});
+      await erase(training,"Você saiu e os dados deste aparelho foram apagados. Sua conta continua existindo.");
+    } finally { leaving.current=false; }
   };
 
   useEffect(() => {
@@ -139,14 +189,24 @@ function Root() {
       <Text style={{color:C.muted,padding:16}}>Sair da conta</Text>
     </Pressable>
   </View>;
-  if (session && training) return <Member key={session.user.id} token={session.token} user={session.user} training={training} screen={activeScreen} go={setActiveScreen} logout={handleLogout}/>;
-  return <AuthScreen mode={mode} onModeChange={setMode} onAuthenticated={handleAuthenticated} />;
+  if (orphan) return <DeletedAccount keep={()=>setOrphan(null)} erase={async()=>{await erase(orphan,"Os dados deste aparelho foram apagados.");setOrphan(null);}}/>;
+  if (session && training) return <Member remove={handleDelete} eraseLocal={handleEraseDevice} key={session.user.id} token={session.token} user={session.user} training={training} screen={activeScreen} go={setActiveScreen} logout={handleLogout}/>;
+  return <AuthScreen notice={notice} mode={mode} onModeChange={setMode} onAuthenticated={handleAuthenticated} />;
 }
 
 
+function DeletedAccount({keep,erase}:{keep:()=>void;erase:()=>Promise<void>}) {
+  const [busy,lock]=useState(false);
+  return <ScrollView contentContainerStyle={s.body}><Text style={s.tag}>FIT SPHERE</Text><Text accessibilityRole="header" style={s.title}>Esta conta foi excluída</Text>
+  <Text style={s.text}>Ainda há dados dela neste aparelho, como treinos e fotos corporais. Eles não podem mais ser enviados nem abertos no app.</Text>
+  <Btn t={busy?"Apagando…":"Apagar deste aparelho"} on off={busy} go={()=>{lock(true);void erase();}}/>
+  <Btn t="Manter por enquanto" off={busy} go={keep}/>
+  <Text style={s.muted}>Se mantiver, só será possível removê-los limpando os dados do app ou desinstalando.</Text></ScrollView>;
+}
+
 type Screen = "dashboard" | "workouts" | "nutrition" | "progress" | "profile" | "body" | "reminders";
 const tabs = [["dashboard","Início","⌂"],["workouts","Treinos","↔"],["nutrition","Nutrição","◒"],["progress","Evolução","↗"],["profile","Perfil","◎"]] as const;
-function Member({token,user,training,screen,go,logout}:{token:string;user:AuthUser;training:ReturnType<typeof connect>;screen:Screen;go:(s:Screen)=>void;logout:()=>void}) {
+function Member({token,user,training,screen,go,logout,remove,eraseLocal}:{remove:(password:string)=>Promise<void>;eraseLocal:()=>Promise<void>;token:string;user:AuthUser;training:ReturnType<typeof connect>;screen:Screen;go:(s:Screen)=>void;logout:()=>void}) {
  const [visited,visit]=useState<Screen[]>([screen]);
  useEffect(()=>{visit(v=>v.includes(screen)?v:[...v,screen])},[screen]);
  const home=()=>go("dashboard");
@@ -158,7 +218,7 @@ function Member({token,user,training,screen,go,logout}:{token:string;user:AuthUs
     case "progress":return <ProgressScreen token={token} db={training} back={home} body={()=>go("body")}/>;
     case "body":return <BodyScreen token={token} db={training} back={()=>go("progress")}/>;
     case "reminders":return <RemindersScreen userId={user.id} onBack={()=>go("profile")}/>;
-    case "profile":return <Profile user={user} token={token} db={training} logout={logout} reminders={()=>go("reminders")} body={()=>go("body")}/>;
+    case "profile":return <Profile user={user} token={token} db={training} logout={logout} remove={remove} eraseLocal={eraseLocal} reminders={()=>go("reminders")} body={()=>go("body")}/>;
   }
  }
  const active=screen==="body"?"progress":screen==="reminders"?"profile":screen;
@@ -168,8 +228,8 @@ function Member({token,user,training,screen,go,logout}:{token:string;user:AuthUs
  {tabs.map(([id,label,icon])=><Pressable key={id} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{selected:active===id}} style={{flex:1,minHeight:52,alignItems:"center",justifyContent:"center",paddingVertical:3}} onPress={()=>go(id)}><Text style={{color:active===id?C.green:C.muted,fontSize:19}}>{icon}</Text><Text style={{color:active===id?C.text:C.muted,fontSize:12,fontWeight:active===id?"800":"500"}}>{label}</Text></Pressable>)}
  </View></View>
 }
-function Profile({user,token,db,logout,reminders,body}:{user:AuthUser;token:string;db:ReturnType<typeof connect>;logout:()=>void;reminders:()=>void;body:()=>void}){
- const [prefs,show]=useState(false),[run,open]=useState<string>(),[editing,edit]=useState(false),[,refresh]=useState(0);
+function Profile({user,token,db,logout,reminders,body,remove,eraseLocal}:{remove:(password:string)=>Promise<void>;eraseLocal:()=>Promise<void>;user:AuthUser;token:string;db:ReturnType<typeof connect>;logout:()=>void;reminders:()=>void;body:()=>void}){
+ const [prefs,show]=useState(false),[run,open]=useState<string>(),[editing,edit]=useState(false),[exit,leave]=useState<"device"|"account">(),[,refresh]=useState(0);
  useEffect(()=>db.listen(()=>refresh(n=>n+1)),[db]);
  useEffect(()=>{void db.profile.refresh()},[db]);
  const lines=profileLines(db.profile.read().value),state=profileState(db);
@@ -183,6 +243,9 @@ function Profile({user,token,db,logout,reminders,body}:{user:AuthUser;token:stri
  <Text style={s.muted}>{db.status()||"Dados locais desta conta"}</Text>
  <Btn t="Dados offline e sincronização" go={()=>open("")}/>
  <Btn t="Sair da conta" go={logout}/>
+ <Btn t="Sair e apagar dados deste aparelho" go={()=>leave("device")}/>
+ <Btn t="Excluir minha conta" danger go={()=>leave("account")}/>
+ {exit&&<AccountExit kind={exit} email={user.email} db={db} close={()=>leave(undefined)} go={exit==="account"?remove:eraseLocal}/>}
  {prefs&&<PlanEditor training={db} token={token} preferencesFirst close={()=>show(false)} start={(p,w)=>{const row=db.list().find(x=>!x.run.ended)??db.record(fromPlan(p,w));show(false);open(row.run.id)}}/>}
  {run!==undefined&&<Execution training={db} token={token} initial={run||undefined} online={[]} close={()=>open(undefined)}/>}</ScrollView>
 }
@@ -198,10 +261,12 @@ function LoadingScreen() {
 }
 
 function AuthScreen({
+  notice,
   mode,
   onModeChange,
   onAuthenticated
 }: {
+  notice: string;
   mode: AuthMode;
   onModeChange: (mode: AuthMode) => void;
   onAuthenticated: (response: AuthResponse) => Promise<void>;
@@ -276,6 +341,8 @@ function AuthScreen({
 
             <Text style={styles.formTitle}>{isRegister ? "Crie seu espaço" : "Bom ter você de volta"}</Text>
             <Text style={styles.formSubtitle}>{isRegister ? "Seu próximo objetivo começa por aqui." : "Entre para continuar de onde parou."}</Text>
+
+            {!!notice && <Text accessibilityRole="alert" style={[s.text,{marginBottom:16}]}>{notice}</Text>}
 
             {isRegister && (
               <FormField

@@ -13,7 +13,7 @@ Situação em 30/12/2026: publicado na API da Beta e incluído no APK versionCod
 
 - Nenhum dado de saúde é pedido. Limitações físicas dependem de consentimento, exclusão, revisão especializada e autorização própria.
 - Experiência e equipamentos já filtram as sugestões de troca. Na Beta 4, objetivo, dias, tempo e local ainda não são usados nas fichas. O objetivo e o local não escolhem exercícios, séries nem cargas.
-- "Limpar todas as respostas" apaga os valores. Não é a exclusão de conta.
+- "Limpar todas as respostas" apaga os valores. Não é a exclusão de conta, descrita no [plano de privacidade](FIT_SPHERE_PRIVACY_PLAN.md).
 
 ## Contrato
 

@@ -1118,3 +1118,75 @@ test("ordinary service does not claim homologation", async () => {
   assert.equal(response.status, 200);
   assert.equal((await response.json()).environment, undefined);
 });
+
+test("account deletion needs the password, is all or nothing and leaves no rows", async () => {
+  const tables = await prisma.$queryRaw`SELECT tablename FROM pg_tables WHERE schemaname='public'`;
+  const count = async () => {
+    const result = {};
+    for (const { tablename } of tables)
+      result[tablename] = (await db.client.query('SELECT count(*)::int AS n FROM "' + tablename + '"')).rows[0].n;
+    return result;
+  };
+  const before = await count();
+  const person = { name: "Cris", ...credentials("cris") };
+  const c = await post(null, "/auth/register", person);
+  const own = await post(c, "/exercises", { name: "Own" });
+  const template = await post(c, "/templates", {
+    name: "Own template",
+    exercises: [{ exerciseId: own.id, sets: [{ repetitions: 8, weightKg: 20 }] }],
+  });
+  const w = await post(c, "/templates/" + template.id + "/sessions", {});
+  await patch(c, "/workouts/" + w.id + "/exercises/" + w.exercises[0].id + "/sets/" + w.exercises[0].sets[0].id, {
+    completed: true,
+  });
+  await post(c, "/workouts/" + w.id + "/finish", {}, 200);
+  await post(
+    c,
+    "/plans",
+    { ...planBase, workouts: [block4(own.id)] },
+    201,
+    randomUUID(),
+  );
+  await call(c, "PUT", "/exercises/" + own.id + "/favorite", undefined);
+  const userId = c.user.id;
+  await prisma.meal.create({ data: { userId, source: "TEXT", calories: 1, proteinGrams: 1, carbohydratesGrams: 1, fatGrams: 1 } });
+  await prisma.bodyWeightEntry.create({ data: { userId, weightKg: 70, measuredAt: new Date() } });
+  const full = await count();
+  for (const table of [
+    "users", "exercises", "workouts", "workout_exercises", "workout_sets", "workout_templates", "template_exercises",
+    "training_plans", "exercise_favorites", "meals", "body_weight_entries", "auth_sessions", "refresh_tokens",
+    "mutation_receipts",
+  ])
+    assert.ok(full[table] > before[table], table);
+
+  const remove = (user, password, status) => post(user, "/auth/delete", { password }, status);
+  await remove(null, person.password, 401);
+  assert.equal((await remove(c, "wrong-password", 403)).error, "INVALID_PASSWORD");
+  await post(c, "/auth/delete", { password: person.password, userId: b.user.id }, 400);
+  // A link that cannot be removed makes the whole deletion fail.
+  const foreign = await prisma.workout.create({
+    data: { userId: b.user.id, name: "x", exercises: { create: { exerciseId: own.id, exerciseName: "x", order: 0 } } },
+  });
+  await remove(c, person.password, 409);
+  await prisma.workout.delete({ where: { id: foreign.id } });
+  assert.deepEqual(await count(), full);
+  await get(c, "/auth/me");
+
+  await remove(c, person.password, 204);
+  assert.deepEqual(await count(), before);
+  assert.equal((await get(c, "/auth/me", 401)).error, "ACCOUNT_DELETED");
+  assert.equal((await remove(c, person.password, 401)).error, "ACCOUNT_DELETED");
+  const { sid } = jwt.decode(c.accessToken);
+  const old = (secret) => ({
+    accessToken: jwt.sign({ sub: userId, sid }, secret, { issuer: "hipertrofia-app-api", expiresIn: -1 }),
+  });
+  assert.equal((await get(old(process.env.JWT_SECRET), "/auth/me", 401)).error, "ACCOUNT_DELETED");
+  assert.equal((await get(old("another-secret".repeat(4)), "/auth/me", 401)).error, "UNAUTHORIZED");
+  await get(b, "/auth/me");
+  const again = await post(null, "/auth/register", person);
+  assert.notEqual(again.user.id, userId);
+  assert.equal((await get(again, "/workouts")).page.total, 0);
+  for (let i = 0; i < 5; i++) await remove(again, "wrong-password", 403);
+  await remove(again, person.password, 429);
+  await get(again, "/auth/me");
+});

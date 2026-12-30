@@ -172,6 +172,36 @@ export const login = asyncHandler(async (req, res) => {
   res.json(await openSession(user));
 });
 
+const deletionSchema = z.object({ password: z.string().max(200) }).strict();
+
+export const deleteAccount = asyncHandler(async (req, res) => {
+  const { password } = parseOrThrow(deletionSchema, req.body);
+  const { userId } = req.auth;
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { passwordHash: true } });
+  if (
+    !user ||
+    !passwordSchema.safeParse(password).success ||
+    !(await verifyPassword(password, user.passwordHash))
+  ) {
+    // Not 401: a typing mistake must not end the session in the app.
+    return res.status(403).json({ error: "INVALID_PASSWORD", message: "Senha incorreta. Nada foi apagado." });
+  }
+  await prisma.$transaction(
+    async (tx) => {
+      // Blocks concurrent writes to this account until everything is gone.
+      await tx.$queryRaw`SELECT id FROM users WHERE id=${userId}::uuid FOR UPDATE`;
+      // Order required by the RESTRICT links; the remaining rows cascade from the user.
+      await tx.workout.deleteMany({ where: { userId } });
+      await tx.trainingPlan.deleteMany({ where: { userId } });
+      await tx.workoutTemplate.deleteMany({ where: { userId } });
+      await tx.exercise.deleteMany({ where: { ownerId: userId } });
+      await tx.user.deleteMany({ where: { id: userId } });
+    },
+    { maxWait: 10000, timeout: 60000 },
+  );
+  res.sendStatus(204);
+});
+
 export const getCurrentUser = asyncHandler(async (req, res) => {
   const userId = parseOrThrow(uuidSchema, req.auth.userId, "Identidade do token inválida.");
   const user = await prisma.user.findUnique({ where: { id: userId }, select: publicUserSelect });
