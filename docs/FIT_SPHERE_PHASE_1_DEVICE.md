@@ -184,7 +184,7 @@ Mesmo aparelho e APK do reteste acima (POCO X8 Pro, Android 17, versionCode 4). 
 | P0-21 | Foto excluída do app, com a original preservada na galeria. | Sair da conta, reinstalar em perfil descartável e confirmar a remoção da chave. |
 | P1-33 | Fala "doze repetições com sessenta quilos", com 12 e 60 nos campos e a série sem concluir. Repetida em modo avião. | Número decimal, em silêncio e com ruído. O ambiente do teste não foi informado. |
 
-O responsável também relatou que a área de fotos parece só uma tela de visualização, sem informações nem menu interativo. A leitura do código explica o relato: data, posição e nota só aparecem antes de guardar e não podem ser editadas depois. As fotos guardadas são botões de texto, sem miniatura, e a foto não é ligada ao peso nem às medidas do dia. A comparação de duas datas existe, mas com pouco destaque. É uma melhoria de uso, sem perda de dados, e aguarda decisão.
+O responsável também relatou que a área de fotos parece só uma tela de visualização, sem informações nem menu interativo. A leitura do código explica o relato: data, posição e nota só aparecem antes de guardar e não podem ser editadas depois. As fotos guardadas são botões de texto, sem miniatura, e a foto não é ligada ao peso nem às medidas do dia. A comparação de duas datas existe, mas com pouco destaque. É uma melhoria de uso, sem perda de dados, feita depois no [código](#nova-área-de-fotos-em-30122026).
 
 ### Complemento no computador em 30/12/2026
 
@@ -196,6 +196,22 @@ Código atual da develop, sem Android, câmera ou microfone. Passaram os 30 test
 | P1-33 | Texto com "doze vírgula cinco quilos", "22,5 kg" e "17.5 quilos" preencheu o decimal correto. | Falar o decimal, em silêncio e com ruído. |
 
 Achado não corrigido: "vinte e dois e meio quilos" e "vinte e dois quilos e meio" não são entendidos. O app não altera os campos nesses casos.
+
+### Nova área de fotos em 30/12/2026
+
+Só no código, ausente da Beta 4. As fotos continuam cifradas e apenas no aparelho.
+
+- Galeria com miniaturas, filtro por posição e foto ampliada ao toque.
+- Data, posição e nota podem ser editadas depois de guardar.
+- "Comparar" mostra antes e depois, com os dias entre as fotos. Se as posições forem diferentes, o app avisa.
+- O peso aparece quando há registro no mesmo dia local. Havendo mais de um, vale o mais próximo do horário da foto. Ele é lido das medidas e não é copiado para a foto. O app não interpreta o resultado.
+- A edição grava uma cópia nova antes de apagar a antiga. Se for interrompida, uma das duas permanece inteira.
+- A miniatura fica dentro do arquivo cifrado. Para fotos da versão anterior, ela é gerada a cada abertura.
+- Ao sair do app, a foto aberta é fechada, e o que não foi salvo é descartado, com aviso ao voltar.
+
+Evidência: 84 testes do app, TypeScript e exportações Android e web. Um dos testes interrompe a edição em cada gravação e confere que sempre resta uma cópia legível. A tela foi conferida no navegador em 375 × 812, com desenhos e armazenamento simulado: guardar, filtrar, ampliar, editar, falhar ao salvar, comparar e excluir. A versão web do app continua sem fotos.
+
+Falta no aparelho: câmera, galeria, geração de miniaturas, tempo de abertura com muitas fotos, botão Voltar e abertura das fotos guardadas na Beta 4. P0-18, P0-20, P0-21 e P1-40 devem ser feitos no próximo APK.
 
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 

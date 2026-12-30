@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync, unlinkSync, existsSync } from "node:fs";
 import { sqlite, training } from "../src/utils/local.ts";
 import { measurement, bodyStore, keys, reading, instant, weighNow, weighings } from "../src/utils/body.ts";
 import { vault } from "../src/utils/vault.ts";
+import { dayWeight, gap, newest, showDate, showTime } from "../src/utils/photos.ts";
 const owner = randomUUID(),
   stamp = "2025-05-19 08:20";
 function fixture(t) {
@@ -233,6 +234,108 @@ test("photo recovery preserves committed saves and retries interrupted deletion 
     erased,
     [orphan, deleted].map((id) => "body-" + owner + "-" + id),
   );
+});
+
+test("photo edit keeps one readable copy through failures and interruptions at every step", async (t) => {
+  const { open } = fixture(t),
+    id = randomUUID();
+  const files = new Map();
+  let broken = "";
+  const io = {
+    put: async (k, v) => {
+      files.set(k, v);
+      if (broken === "put") throw Error("storage");
+    },
+    get: async (k) => {
+      if (!files.has(k)) throw Error("missing");
+      return files.get(k);
+    },
+    erase: async (k) => {
+      if (broken === "erase") throw Error("storage");
+      files.delete(k);
+    },
+  };
+  const photo = { id, date: "2025-05-19T11:20:00.000Z", position: "Frontal", note: "", image: "full", thumb: "small" };
+  const change = { date: "2025-05-18T11:20:00.000Z", position: "Lateral", note: "nova" };
+  let v = vault(open(), owner, io);
+  await v.save(photo);
+  await v.save({ ...photo, id: randomUUID() });
+  const order = v.ids();
+  await assert.rejects(v.edit(id, randomUUID(), { ...change, position: " " }));
+  broken = "put";
+  await assert.rejects(v.edit(id, randomUUID(), change));
+  broken = "";
+  assert.deepEqual(v.ids(), order);
+  assert.deepEqual(await v.read(id), photo);
+  assert.equal(files.size, 2);
+  // Every index write is a point where the app can be killed. The next opening must find one copy.
+  for (let step = 0; ; step++) {
+    const db = open(),
+      from = v.ids().at(-1),
+      before = await v.read(from),
+      next = randomUUID();
+    let left = step,
+      killed = false;
+    const dying = {
+      read: db.read,
+      write: (...args) => {
+        if (killed || left-- === 0) {
+          killed = true;
+          throw Error("killed");
+        }
+        db.write(...args);
+      },
+    };
+    const stop = async (fn) => {
+      if (killed) throw Error("killed");
+      return fn();
+    };
+    await vault(dying, owner, {
+      put: (k, x) => stop(() => io.put(k, x)),
+      get: io.get,
+      erase: (k) => stop(() => io.erase(k)),
+    })
+      .edit(from, next, change)
+      .catch(() => {});
+    v = vault(open(), owner, io);
+    await v.recover();
+    assert.equal(v.ids().length, 2);
+    assert.equal(files.size, 2);
+    const now = await v.read(v.ids().at(-1));
+    assert.deepEqual(now, now.id === next ? { ...before, ...change, id: next } : before);
+    if (!killed) {
+      assert.equal(now.id, next);
+      assert.ok(step >= 4);
+      break;
+    }
+  }
+  broken = "erase";
+  const last = randomUUID();
+  assert.equal((await v.edit(v.ids().at(-1), last, change)).id, last);
+  assert.equal(files.size, 3);
+  broken = "";
+  await v.recover();
+  assert.equal(files.size, 2);
+  assert.equal((await v.read(last)).image, "full");
+});
+
+test("photo dates, calendar gap and weight of the same local day", () => {
+  const at = (v) => instant(v);
+  assert.equal(showDate(at("2025-05-19 08:20")), "19/05/2025");
+  assert.equal(showTime(at("2025-05-19 08:20")), "19/05/2025 às 08:20");
+  assert.equal(gap(at("2025-05-19 23:59"), at("2025-05-20 00:01")), "1 dia entre as fotos");
+  assert.equal(gap(at("2025-05-19 00:01"), at("2025-05-19 23:59")), "No mesmo dia");
+  assert.equal(gap(at("2025-03-01 10:00"), at("2025-01-01 22:00")), "59 dias entre as fotos");
+  const rows = [
+    { measuredAt: at("2025-05-20 00:05"), weightKg: 90 },
+    { measuredAt: at("2025-05-19 20:00"), weightKg: 81 },
+    { measuredAt: at("2025-05-19 12:00"), weightKg: null },
+    { measuredAt: at("2025-05-19 07:00"), weightKg: 80 },
+  ];
+  assert.equal(dayWeight(rows, at("2025-05-19 12:01")), 80);
+  assert.equal(dayWeight(rows, at("2025-05-19 23:50")), 81);
+  assert.equal(dayWeight(rows, at("2025-05-18 12:00")), null);
+  assert.deepEqual(newest([{ date: "a" }, { date: "" }, { date: "b" }]).map((x) => x.date), ["b", "a", ""]);
 });
 
 test("erasing an account removes its rows, file traces and photos, and ignores late writes", async (t) => {

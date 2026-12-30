@@ -145,7 +145,7 @@ export function BodyScreen({ db, back }: { db: TrainingService; back: () => void
       </View>
       <ScrollView ref={scroll} contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
         {tab === "Fotos" ? (
-          <PrivatePhotos db={db} />
+          <PrivatePhotos db={db} rows={book.rows} />
         ) : tab === "Medir" && !allowed ? (
           <ConsentCard
             purpose="body"
