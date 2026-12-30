@@ -96,6 +96,16 @@ Relato e capturas do responsável em Android com navegação por gestos. Build B
 | P1-55 | Com sete exercícios sem registro e sem séries prescritas, o resumo mostrou 0 não realizadas. | O resumo agora informa também os exercícios não realizados. Repetir no próximo APK. |
 | P1-51 | Relógio e barra de gestos não encobriram os controles nas três telas capturadas. | Faltam navegação por três botões e as demais telas. |
 
+### Reteste na Beta 3 em 30/12/2026
+
+Build 1.0.0, versionCode 3, commit `7069d2c`. Relato do responsável, sem capturas nem medidas. Modelo e versão do Android a confirmar. As três correções foram confirmadas no aparelho. Os cenários abaixo seguem abertos pelos passos restantes.
+
+| Cenários | Confirmado | Falta para aprovar |
+|---|---|---|
+| P0-57, P1-54 | Descanso conferido com a tela bloqueada por mais de 2 minutos. | App por horas em segundo plano, seguido de novo treino finalizado. Pausa, ajuste e notificação com a tela bloqueada. |
+| P1-55 | Resumo informou os exercícios não realizados. | Repetir com os valores do roteiro e uma meta pendente. Conferir a exclusão do aquecimento em Evolução. |
+| P0-46 | Treino concluído offline foi enviado e apareceu na lista ao religar a rede, sem reiniciar o app. | Alternar Wi-Fi e dados móveis no meio da leitura e do envio. |
+
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
 Exigir P0 aprovado antes de uso durante treinos. Para homologar a fase, exigir evidência por cenário aplicável, repetir falhas corrigidas, justificar indisponibilidades por modelo e obter revisão profissional e aceite do responsável. Manter pendente qualquer item sem evidência.
