@@ -1,6 +1,6 @@
 # Etapa 7 • Perfil individual, primeiro recorte
 
-Situação em 30/12/2026: implementado e testado localmente. Não publicado, não incluído em APK e não testado em aparelho. A etapa continua aberta.
+Situação em 30/12/2026: publicado na API da Beta e incluído no APK versionCode 4. Ainda não testado em aparelho. Produção sem alteração. A etapa continua aberta.
 
 ## Entregue
 
@@ -27,6 +27,11 @@ Situação em 30/12/2026: implementado e testado localmente. Não publicado, nã
 - Frontend 63 testes, backend 51 testes em PostgreSQL isolado, TypeScript e exportações Android e web sem erro.
 - Na versão web, com banco temporário: preenchimento sem servidor, recuperação de rascunho após recarregar, envio posterior, conflito com a escolha "Manter o deste aparelho" e descarte de alterações. A escolha "Usar o da conta" foi coberta por teste automatizado.
 
-## Para publicar
+## Publicação na Beta
 
-A API precisa ser publicada na Beta antes de um APK com esta tela. Sem ela, as respostas ficam salvas no aparelho com envio pendente. Se a API voltar a uma versão anterior, salvar Preferências de treinamento apaga os campos do perfil na conta. Push, publicação e build dependem de autorização.
+- API: commit `0914099` no serviço da Beta em 30/12/2026, por disparo manual, sem migração. O teste sintético com duas contas fictícias passou nas 33 chamadas e cobre o perfil: repetição, versão antiga, preservação pela Beta 3 e isolamento.
+- APK: versão 1.0.0, versionCode 4, mesmo commit, perfil homologation. SHA-256 `5404A7A2F3F7AFF2EFBE51D113FA97EED6EB6DDBD6281C2A9755DDBAFD96EFC3`. Assinatura válida, mesmo certificado, pacote e permissões da Beta 3.
+
+## Reversão
+
+Sem esta API, as respostas ficam salvas no aparelho com envio pendente. Se a API voltar a uma versão anterior, salvar Preferências de treinamento apaga os campos do perfil na conta. Novas publicações e builds dependem de autorização.

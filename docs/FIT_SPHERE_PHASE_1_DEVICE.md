@@ -121,7 +121,7 @@ Mesmo código da Beta 3 (`7069d2c`), na versão web de desenvolvimento, com API 
 | P1-55 | Resumo de 1.240 kg em aquecimento, excluído da Evolução. | Repetir com uma meta pendente. |
 | P0-57 | Cálculo do relógio correto após 9 horas simuladas. | Deixar o app em segundo plano por horas. |
 
-Achados corrigidos no código, ausentes da Beta 3 e a confirmar no próximo APK:
+Achados corrigidos no código, ausentes da Beta 3 e a confirmar na Beta 4 (versionCode 4, commit `0914099`), que também substitui a Beta 3 nos cenários pendentes:
 
 1. Finalizar com uma edição de série não salva não avisava sobre ela. O resumo e a confirmação agora citam o exercício, em qualquer ponto do treino, com atalho para recuperar os valores.
 2. Sem usar antes "Preparar para uso offline", a busca de exercícios ficava vazia e sem explicação. A tela agora explica o motivo e permite preparar os dados ali mesmo.
