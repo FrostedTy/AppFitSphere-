@@ -141,15 +141,15 @@ Achado corrigido no código, presente na Beta 4 e sem perda de dados: se a rede 
 
 ### Reteste na Beta 4 em 30/12/2026
 
-Build 1.0.0, versionCode 4, commit `0914099`. O responsável instalou o APK e relatou que "tudo funcionou" após receber um roteiro de seis testes. O relato é geral, sem resultado por teste, capturas ou medidas. Modelo e versão do Android a confirmar. Por isso, nenhum cenário passa a aprovado.
+Build 1.0.0, versionCode 4, commit `0914099`. O responsável instalou o APK e relatou que "tudo funcionou" após receber um roteiro de seis testes. O relato é geral, sem resultado por teste, capturas ou medidas. Depois, informou Android 17 e 01:47:40 com o app em segundo plano. Modelo do aparelho a confirmar. Por isso, nenhum cenário passa a aprovado.
 
 | Cenários | Coberto pelo roteiro | Falta para aprovar |
 |---|---|---|
-| P0-11 | Toque duplo em modo avião abre um treino só. | Modelo e versão do Android. |
-| P0-13 | Parada forçada com uma série salva e outra em edição, reabertura em modo avião e recuperação das duas. | Modelo e versão do Android. |
-| P0-14 | Reinício do celular em modo avião, treino retomado, finalizado e enviado uma vez. | Modelo e versão do Android. |
-| P0-57 | Treino em segundo plano por horas e finalizado. | Confirmar o tempo de espera e a duração exibida. Modelo e versão do Android. |
-| Sem ID próprio | Perfil de treino salvo em modo avião e enviado depois. Aviso de série não salva ao finalizar, com recuperação dos valores. | Modelo e versão do Android. |
+| P0-11 | Toque duplo em modo avião abre um treino só. | Modelo do aparelho. |
+| P0-13 | Parada forçada com uma série salva e outra em edição, reabertura em modo avião e recuperação das duas. | Modelo do aparelho. |
+| P0-14 | Reinício do celular em modo avião, treino retomado, finalizado e enviado uma vez. | Modelo do aparelho. |
+| P0-57 | Treino em segundo plano por 01:47:40 e finalizado. | Confirmar se a duração exibida bateu com o relógio. Modelo do aparelho. |
+| Sem ID próprio | Perfil de treino salvo em modo avião e enviado depois. Aviso de série não salva ao finalizar, com recuperação dos valores. | Modelo do aparelho. |
 
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
