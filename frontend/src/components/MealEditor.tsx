@@ -4,6 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { colors as c } from "../theme";
 import { localTime } from "../utils/body";
 import type { Lookup } from "../utils/barcode";
+import { appended } from "../utils/dictation";
 import { isAi, untouched, withEstimate, type Estimate } from "../utils/estimate";
 import { adjustedFrom, originOf, sourceOf, type Item } from "../utils/foods";
 import {
@@ -24,6 +25,7 @@ import {
   type Meal,
   type Source,
 } from "../utils/meals";
+import { Dictate } from "./Dictate";
 import { FoodPicker } from "./FoodPicker";
 import { MealAnalysis, type EstimateRequest } from "./MealAnalysis";
 import { Btn, Field, s } from "./PlanEditor";
@@ -58,6 +60,7 @@ export function MealEditor({
   const [draft, set] = useState(first);
   const [error, fail] = useState("");
   const [leaving, leave] = useState(false);
+  const [listening, listen] = useState(false);
   const [step, go] = useState<"meal" | "foods" | "ai">("meal"),
     [items, setItems] = useState<Item[]>([]),
     // What the search filled in last. Used to tell the origin and not to replace a name typed by hand.
@@ -66,8 +69,8 @@ export function MealEditor({
     [estimate, receive] = useState<Estimate | null>(null),
     // What the AI answered, to tell whether the person changed it. undefined: this record has no estimate.
     [base, compare] = useState<Record<Macro, number | null> | null>();
-  const change = (patch: Partial<Draft>) => {
-    set((x) => ({ ...x, ...patch }));
+  const change = (patch: Partial<Draft> | ((x: Draft) => Partial<Draft>)) => {
+    set((x) => ({ ...x, ...(typeof patch === "function" ? patch(x) : patch) }));
     fail("");
     leave(false);
   };
@@ -77,6 +80,11 @@ export function MealEditor({
     // The values now come from another record.
     give(null);
     compare(undefined);
+  };
+  const describe = () => {
+    // What was typed or dictated already describes the meal. A name filled in by the search does not.
+    if (!request.description.trim() && draft.name !== given?.name) ask((x) => ({ ...x, description: draft.name }));
+    go("ai");
   };
   const review = (answer: Estimate) => {
     const next = withEstimate(items, answer, !!request.photo);
@@ -94,7 +102,7 @@ export function MealEditor({
   };
   const back = () => {
     if (step !== "meal") return go("meal");
-    const pending = (!!items.length && !given) || !!request.photo || !!request.description.trim();
+    const pending = (!!items.length && !given) || !!request.photo || (!!request.description.trim() && request.description !== first.name);
     if (!leaving && (pending || JSON.stringify(draft) !== JSON.stringify(first))) leave(true);
     else close();
   };
@@ -172,17 +180,18 @@ export function MealEditor({
                 <MealAnalysis
                   {...ai}
                   request={request}
-                  change={(patch) => ask((x) => ({ ...x, ...patch }))}
+                  change={(patch) => ask((x) => ({ ...x, ...(typeof patch === "function" ? patch(x) : patch) }))}
                   done={review}
                   close={() => go("meal")}
                 />
               ) : (
                 <>
                   <Btn t={lookup ? "Buscar alimento ou código de barras" : "Buscar alimento na tabela"} go={() => go("foods")} />
-                  {!!ai && <Btn t="Estimar com IA" go={() => go("ai")} />}
+                  {!!ai && <Btn t="Estimar com IA" go={describe} />}
                   {!meal && !copy && list("Favoritas", favorites)}
                   {!meal && !copy && list("Registradas antes", recent)}
                   <Field label="O que você comeu" value={draft.name} max={2000} change={(name) => change({ name })} />
+                  <Dictate live={listen} add={(text) => change((x) => ({ name: appended(x.name, text, 2000) }))} />
                   <Text style={s.muted}>Refeição do dia (opcional)</Text>
                   <View style={s.row}>
                     {(Object.keys(kinds) as Kind[]).map((k) => (
@@ -237,7 +246,7 @@ export function MealEditor({
                       {error}
                     </Text>
                   )}
-                  <Btn t={meal ? "Salvar correção" : "Salvar no diário"} on go={confirm} />
+                  <Btn t={meal ? "Salvar correção" : "Salvar no diário"} on off={listening} go={confirm} />
                   {leaving && <Text style={s.text}>Sair sem salvar? O que você digitou será perdido.</Text>}
                   <Btn t={leaving ? "Sair sem salvar" : "Voltar"} danger={leaving} go={back} />
                 </>

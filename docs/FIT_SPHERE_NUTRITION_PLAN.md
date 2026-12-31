@@ -1,6 +1,6 @@
 # Etapa 8 • Nutrição e hidratação, plano
 
-Situação em 31/12/2026: entregas 0 a 4 e a primeira parte da 5 feitas só no código. Não substitui revisão de nutricionista nem jurídica.
+Situação em 31/12/2026: entregas 0 a 5 feitas só no código. A IA real continua desligada. Não substitui revisão de nutricionista nem jurídica.
 
 ## Recomendação
 
@@ -13,9 +13,9 @@ Fazer o diário funcionar **sem IA** primeiro. Hoje, a única forma de registrar
 | 2. Metas e água (feita só no código) | Definir as próprias metas e registrar água | Migração | Não |
 | 3. Busca de alimentos (feita só no código) | Escolher o alimento e a porção, e o app calcula | Migração | Confirmar a TACO antes do lançamento |
 | 4. Código de barras (feita só no código) | Ler a embalagem e conferir os valores | Migração | E-mail de contato e teste no celular |
-| 5. IA com revisão e voz (revisão feita só no código, falta a voz) | Corrigir a estimativa antes de salvar e ditar a refeição | Migração | [Aprovar a voz](FIT_SPHERE_MEAL_AI_PLAN.md) e decidir a cota |
+| 5. IA com revisão e voz (feita só no código, IA desligada) | Corrigir a estimativa antes de salvar e ditar a refeição | Migração | [Teste de qualidade](FIT_SPHERE_MEAL_AI_PLAN.md), cota e voz no celular |
 
-**Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e ainda faltam testes no celular. A primeira rodada da Beta 4 teve relato positivo em 30/12/2026; fotos da galeria e voz também funcionaram. Restam troca de conta, câmera e dois aparelhos, entre outros. A entrega 0 é correção e já foi feita. Em 30/12/2026 o responsável decidiu adiantar o diário (entrega 1). No mesmo dia, adiantou também as metas e a água (entrega 2). Em 31/12/2026, adiantou a busca de alimentos (entrega 3) e deixou a confirmação com a Unicamp para antes do lançamento. No mesmo dia, adiantou o código de barras (entrega 4) e a revisão da estimativa (parte A da entrega 5). Os testes no celular seguem abertos. No restante, a regra continua valendo.
+**Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e ainda faltam testes no celular. A primeira rodada da Beta 4 teve relato positivo em 30/12/2026; fotos da galeria e voz também funcionaram. Restam troca de conta, câmera e dois aparelhos, entre outros. A entrega 0 é correção e já foi feita. Em 30/12/2026 o responsável decidiu adiantar o diário (entrega 1). No mesmo dia, adiantou também as metas e a água (entrega 2). Em 31/12/2026, adiantou a busca de alimentos (entrega 3) e deixou a confirmação com a Unicamp para antes do lançamento. No mesmo dia, adiantou o código de barras (entrega 4) e a revisão da estimativa e o ditado (partes A e B da entrega 5). Os testes no celular seguem abertos. No restante, a regra continua valendo.
 
 As entregas 1 e 2 não têm impedimento técnico. Cada uma é aprovada, testada e enviada em separado. Nenhuma gera APK: ele continua no fim da Fase 2.
 
@@ -164,7 +164,7 @@ A entrega de aceite deixou uma falha. O campo "Registrar pesagem" da tela inicia
 
 ## Entrega 5: IA com revisão e voz
 
-Plano detalhado, com custos e partes: [IA com revisão e voz](FIT_SPHERE_MEAL_AI_PLAN.md). A revisão e os limites de uso estão prontos só no código, com IA simulada. A voz aguarda aprovação.
+Plano detalhado, com custos e partes: [IA com revisão e voz](FIT_SPHERE_MEAL_AI_PLAN.md). A revisão, os limites de uso e o ditado estão prontos só no código, com IA e microfone simulados.
 
 - A estimativa abre como rascunho. Nada entra no diário antes de "Salvar no diário".
 - Mostrar os alimentos que a IA identificou e a porção de cada um, editáveis.

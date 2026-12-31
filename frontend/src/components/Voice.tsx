@@ -1,15 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AppState, Platform, Text, View } from "react-native";
-import { requireOptionalNativeModule } from "expo";
-import type { ExpoSpeechRecognitionModule } from "expo-speech-recognition";
+import { AppState, Text, View } from "react-native";
+import { speech } from "../services/speech";
 import { authorizeLocal, parseSpeech, type Command } from "../utils/voice";
 import { fields, type Metric } from "../utils/plans";
 import { Btn, s, Field } from "./PlanEditor";
 
-const engine =
-  Platform.OS === "web"
-    ? null
-    : requireOptionalNativeModule<typeof ExpoSpeechRecognitionModule>("ExpoSpeechRecognition");
+const engine = speech;
 export function Voice({ confirm }: { confirm: (command: Command) => void }) {
   const [visible, open] = useState(false),
     [text, change] = useState(""),

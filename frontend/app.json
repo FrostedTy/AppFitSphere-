@@ -49,8 +49,8 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Permita ditar uma série de treino.",
-          "speechRecognitionPermission": "Permita reconhecer comandos de treino no aparelho."
+          "microphonePermission": "Permita ditar séries de treino e refeições.",
+          "speechRecognitionPermission": "Permita reconhecer no aparelho o que você ditar."
         }
       ],
       [

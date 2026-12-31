@@ -49,7 +49,7 @@ Evite escrever informações de saúde nos campos de anotação de treinos e ref
 ### 4. O que fica só no aparelho
 
 - **Fotos corporais:** são guardadas criptografadas no app e não são enviadas a nós. Se você desinstalar o app ou perder o aparelho, não conseguimos recuperá-las. A foto original na sua galeria não é apagada pelo app.
-- **Voz:** o comando de voz usa o reconhecimento do próprio aparelho, e o app não guarda o áudio. O texto reconhecido aparece para você conferir.
+- **Voz:** o comando de voz dos treinos e o ditado de refeições usam o reconhecimento do próprio aparelho, e o app não guarda o áudio. O texto reconhecido aparece para você conferir.
 - **Lembretes:** horários e avisos ficam no aparelho.
 
 O app também mantém no aparelho uma cópia dos seus treinos, do seu perfil e das suas medidas, para funcionar sem internet. Essa cópia é protegida pelas defesas do Android, por isso mantenha o bloqueio de tela ativo. Ela continua no aparelho quando você toca em "Sair da conta". Para apagá-la, use "Sair e apagar dados deste aparelho".
@@ -59,7 +59,7 @@ O app também mantém no aparelho uma cópia dos seus treinos, do seu perfil e d
 O app só pede cada permissão quando você usa o recurso, e você pode recusar:
 
 - **Câmera e fotos:** refeições e fotos corporais. O leitor de código de barras é do Google e abre em tela própria; o app recebe só o número lido.
-- **Microfone:** comando de voz.
+- **Microfone:** comando de voz e ditado de refeições.
 - **Notificações:** lembretes e aviso de descanso.
 
 ### 6. Análise de refeições por IA

@@ -8,7 +8,9 @@ import { ApiError } from "../services/session";
 import { colors as c } from "../theme";
 import { granted, type Consent } from "../utils/consents";
 import type { Estimate } from "../utils/estimate";
+import { appended } from "../utils/dictation";
 import { ConsentCard } from "./ConsentCard";
+import { Dictate } from "./Dictate";
 import { Btn, Field, s } from "./PlanEditor";
 
 export type EstimateRequest = { description: string; photo: MealPhoto | null };
@@ -28,13 +30,14 @@ export function MealAnalysis({
   token: string;
   // Kept by the editor, so leaving this step does not lose what was typed.
   request: EstimateRequest;
-  change: (patch: Partial<EstimateRequest>) => void;
+  change: (patch: Partial<EstimateRequest> | ((x: EstimateRequest) => Partial<EstimateRequest>)) => void;
   done: (estimate: Estimate) => void;
   close: () => void;
 }) {
   const { description, photo } = request;
   const [busy, work] = useState(false),
-    [error, fail] = useState("");
+    [error, fail] = useState(""),
+    [listening, listen] = useState(false);
   // undefined: not known yet, because the answer comes from the account.
   const [consent, setConsent] = useState<Consent | null>(),
     [deciding, decide] = useState(false),
@@ -125,6 +128,14 @@ export function MealAnalysis({
           fail("");
         }}
       />
+      <Dictate
+        off={busy}
+        live={listen}
+        add={(text) => {
+          change((x) => ({ description: appended(x.description, text, 2000) }));
+          fail("");
+        }}
+      />
       {photo ? (
         <View style={{ gap: 8 }}>
           <Image
@@ -157,7 +168,7 @@ export function MealAnalysis({
           {error}
         </Text>
       )}
-      <Btn t={busy ? "Estimando…" : "Estimar com IA"} on off={busy || !allowed} go={() => void run()} />
+      <Btn t={busy ? "Estimando…" : "Estimar com IA"} on off={busy || listening || !allowed} go={() => void run()} />
       <Btn t="Voltar para a refeição" go={close} />
       {allowed && (
         <>

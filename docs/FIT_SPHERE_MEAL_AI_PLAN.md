@@ -1,6 +1,6 @@
 # Etapa 8, entrega 5 • IA com revisão e voz, plano
 
-Situação em 31/12/2026: **parte A feita só no código**, com IA simulada. As partes B, C e D não começaram. Nada foi ligado nem contratado. Os preços e as regras vieram da documentação do Google nesta data.
+Situação em 31/12/2026: **partes A e B feitas só no código**, com IA e microfone simulados. As partes C e D não começaram. Nada foi ligado nem contratado. Os preços e as regras vieram da documentação do Google nesta data.
 
 ## Recomendação
 
@@ -113,16 +113,29 @@ Os [termos](https://aistudio.google.com/docs/terms) também proíbem usar o serv
 
 **Publicação:** a migração `20261231210000_ai_usage` só cria duas tabelas. A ordem é banco, API e app.
 
+## Como ficou a parte B (só no código)
+
+- Botão "Ditar" em "O que você comeu", mesmo sem IA, e na descrição de "Estimar com IA". O que foi escrito ou ditado no primeiro campo passa para o segundo.
+- As palavras aparecem enquanto a pessoa fala, e pausas não encerram o ditado. Dura até 60 segundos, com botão "Parar".
+- O texto entra depois do que já estava no campo, para conferir. Ditar não salva nem envia nada. Enquanto ouve, "Salvar" e "Estimar" ficam bloqueados, para não perder as últimas palavras.
+- Sair da tela ou do app fecha o microfone e mantém o que foi ouvido.
+- O reconhecimento é só no aparelho e o áudio não é guardado. Exige **Android 13 ou mais novo**: antes disso, o sistema pode usar um serviço que envia o áudio para fora. Nos outros casos, o app avisa e a pessoa digita.
+- Sem permissão, sem o português instalado ou sem ouvir nada, o app explica o motivo.
+
+**Evidência:** 133 testes do app, 7 deles do ditado; TypeScript; exportações Android e web. Na versão web, com um microfone falso: ditar nos dois campos, parar, sair no meio, não ouvir nada e salvar sem servidor. **Nenhuma fala real foi reconhecida.** Falta conferir em Android: pausas, 60 segundos, ruído, modo avião e a permissão.
+
+**Publicação:** não muda API nem banco. Só chega com um APK novo.
+
 ## Entrega em partes
 
 | Parte | O que inclui | Custo | Depende de você |
 | --- | --- | --- | --- |
 | A. Revisão (feita só no código) | Rascunho por alimento, limites e correção da resposta cortada, com IA simulada | Zero | Autorizar o envio ao GitHub |
-| B. Voz | Ditar a refeição, também sem IA | Zero | Teste no celular |
+| B. Voz (feita só no código) | Ditar a refeição, também sem IA | Zero | Teste no celular |
 | C. Teste de qualidade | 30 refeições pesadas, em 2 modelos | Menos de US$ 1 de uso, mais a compra mínima se for na cota paga | Fotos, pesos e chave do Gemini |
 | D. Ligar | Cota paga, tetos, texto de autorização e publicação | Conforme o uso | Idade mínima, revisão jurídica e autorização |
 
-A parte B pode ser feita agora, só no computador e sem APK novo. A e B completam o código da entrega 5; sem C e D, a IA continua desligada.
+A e B completam o código da entrega 5. Sem C e D, a IA continua desligada.
 
 ## Teste de qualidade (parte C)
 
@@ -145,7 +158,7 @@ A chave deve ser criada por você e guardada só no servidor ou no arquivo local
 
 ## Decisões do responsável
 
-1. Aprovar a parte B. A parte A foi aprovada em 31/12/2026.
+1. Partes A e B: aprovadas em 31/12/2026.
 2. Cota paga ou IA desligada no lançamento. Recomendo a paga, e desligada até o teste de qualidade.
 3. Teto mensal. Sugestão para começar: US$ 5.
 4. Limite por pessoa. Sugestão: 10 análises por dia.
