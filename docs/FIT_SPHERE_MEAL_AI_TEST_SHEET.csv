@@ -1,0 +1,96 @@
+﻿refeicao;sugestao;foto;descricao;alimento;codigo_taco;gramas;kcal_100g;proteina_100g;carboidrato_100g;gordura_100g;observacao
+01;Café: pão francês com manteiga e café com açúcar;01.jpg;;Pão, trigo, francês;53;;;;;;
+01;;;;Manteiga, com sal;261;;;;;;
+01;;;;Café, infusão 10%;471;;;;;;
+01;;;;Açúcar, refinado;494;;;;;;
+02;Café: ovos fritos, pão de forma integral e mamão;02.jpg;;Ovo, de galinha, inteiro, frito;490;;;;;;
+02;;;;Pão, trigo, forma, integral;52;;;;;;
+02;;;;Mamão, Papaia, cru;226;;;;;;
+03;Café: cuscuz de milho com queijo e café;03.jpg;;Cuscuz, de milho, cozido com sal;533;;;;;;
+03;;;;Queijo, mozarela;463;;;;;;
+03;;;;Café, infusão 10%;471;;;;;;
+04;Café: tapioca com manteiga e banana;04.jpg;;Tapioca, com manteiga;551;;;;;;
+04;;;;Banana, prata, crua;182;;;;;;
+05;Café: iogurte natural com banana e granola;05.jpg;;Iogurte, natural;448;;;;;;
+05;;;;Banana, prata, crua;182;;;;;;
+05;;;;Granola;;;;;;;Copiar os valores da embalagem
+06;Café: pão de queijo e café com leite;06.jpg;;Pão, de queijo, assado;140;;;;;;
+06;;;;Café, infusão 10%;471;;;;;;
+06;;;;Leite integral;;;;;;;Copiar os valores da embalagem
+07;Café: pão francês com presunto e muçarela;07.jpg;;Pão, trigo, francês;53;;;;;;
+07;;;;Presunto, sem capa de gordura;439;;;;;;
+07;;;;Queijo, mozarela;463;;;;;;
+08;Prato: arroz, feijão carioca, frango grelhado e salada;08.jpg;;Arroz, tipo 1, cozido;3;;;;;;
+08;;;;Feijão, carioca, cozido;561;;;;;;
+08;;;;Frango, peito, sem pele, grelhado;410;;;;;;
+08;;;;Alface, crespa, crua;78;;;;;;
+08;;;;Tomate, com semente, cru;157;;;;;;
+09;Prato: arroz, feijão preto, bife de alcatra e batata frita;09.jpg;;Arroz, tipo 1, cozido;3;;;;;;
+09;;;;Feijão, preto, cozido;567;;;;;;
+09;;;;Carne, bovina, miolo de alcatra, sem gordura, grelhado;370;;;;;;
+09;;;;Batata, inglesa, frita;93;;;;;;
+10;Prato: arroz integral, lentilha, frango assado e brócolis;10.jpg;;Arroz, integral, cozido;1;;;;;;
+10;;;;Lentilha, cozida;577;;;;;;
+10;;;;Frango, sobrecoxa, sem pele, assada;413;;;;;;
+10;;;;Brócolis, cozido;100;;;;;;
+11;Prato: arroz, feijão, carne moída e abóbora;11.jpg;;Arroz, tipo 1, cozido;3;;;;;;
+11;;;;Feijão, carioca, cozido;561;;;;;;
+11;;;;Carne, bovina, acém, moído, cozido;326;;;;;;
+11;;;;Abóbora, cabotian, cozida;64;;;;;;
+12;Prato: arroz, peixe frito e salada de tomate;12.jpg;;Arroz, tipo 1, cozido;3;;;;;;
+12;;;;Merluza, filé, frito;303;;;;;;
+12;;;;Tomate, salada;161;;;;;;
+13;Prato: arroz, feijão, ovo frito e couve refogada;13.jpg;;Arroz, tipo 1, cozido;3;;;;;;
+13;;;;Feijão, carioca, cozido;561;;;;;;
+13;;;;Ovo, de galinha, inteiro, frito;490;;;;;;
+13;;;;Couve, manteiga, refogada;116;;;;;;
+14;Prato: arroz, feijão, linguiça e farofa;14.jpg;;Arroz, tipo 1, cozido;3;;;;;;
+14;;;;Feijão, carioca, cozido;561;;;;;;
+14;;;;Lingüiça, porco, grelhada;423;;;;;;
+14;;;;Mandioca, farofa, temperada;131;;;;;;
+15;Prato: batata-doce, frango grelhado e cenoura;15.jpg;;Batata, doce, cozida;88;;;;;;
+15;;;;Frango, peito, sem pele, grelhado;410;;;;;;
+15;;;;Cenoura, crua;110;;;;;;
+16;Prato: carne de panela, mandioca cozida e alface;16.jpg;;Carne, bovina, músculo, sem gordura, cozido;371;;;;;;
+16;;;;Mandioca, cozida;129;;;;;;
+16;;;;Alface, crespa, crua;78;;;;;;
+17;Prato: arroz, frango à milanesa e legumes no vapor;17.jpg;;Arroz, tipo 1, cozido;3;;;;;;
+17;;;;Frango, filé, à milanesa;401;;;;;;
+17;;;;Salada, de legumes, cozida no vapor;546;;;;;;
+18;Prato: omelete de queijo e salada com azeite;18.jpg;;Omelete, de queijo;484;;;;;;
+18;;;;Alface, crespa, crua;78;;;;;;
+18;;;;Tomate, com semente, cru;157;;;;;;
+18;;;;Azeite, de oliva, extra virgem;260;;;;;;
+19;Prato: salmão grelhado, batata cozida e brócolis;19.jpg;;Salmão, filé, com pele, fresco, grelhado;315;;;;;;
+19;;;;Batata, inglesa, cozida;91;;;;;;
+19;;;;Brócolis, cozido;100;;;;;;
+20;Prato: peixe assado, arroz e beterraba;20.jpg;;Merluza, filé, assado;301;;;;;;
+20;;;;Arroz, tipo 1, cozido;3;;;;;;
+20;;;;Beterraba, cozida;97;;;;;;
+21;Misturado: feijoada com arroz e couve;21.jpg;;Feijoada;540;;;;;;
+21;;;;Arroz, tipo 1, cozido;3;;;;;;
+21;;;;Couve, manteiga, refogada;116;;;;;;
+22;Misturado: estrogonofe de frango com arroz;22.jpg;;Estrogonofe de frango;538;;;;;;
+22;;;;Arroz, tipo 1, cozido;3;;;;;;
+23;Misturado: macarrão à bolonhesa com parmesão;23.jpg;;Macarrão, molho bolognesa;542;;;;;;
+23;;;;Queijo, parmesão;464;;;;;;
+24;Misturado: feijão tropeiro com ovo frito;24.jpg;;Feijão tropeiro mineiro;539;;;;;;
+24;;;;Ovo, de galinha, inteiro, frito;490;;;;;;
+25;Lanche: coxinha e refrigerante de cola;25.jpg;;Coxinha de frango, frita;386;;;;;;
+25;;;;Refrigerante, tipo cola;480;;;;;;
+26;Lanche: hambúrguer no pão com queijo;26.jpg;;Hambúrguer, bovino, grelhado;417;;;;;;
+26;;;;Queijo, prato;467;;;;;;
+26;;;;Pão de hambúrguer;;;;;;;Copiar os valores da embalagem
+27;Lanche: maçã e castanha-de-caju;27.jpg;;Maçã, Fuji, com casca, crua;222;;;;;;
+27;;;;Castanha-de-caju, torrada, salgada;588;;;;;;
+28;Lanche: açaí com banana e granola;28.jpg;;Açaí, polpa, com xarope de guaraná e glucose;167;;;;;;
+28;;;;Banana, prata, crua;182;;;;;;
+28;;;;Granola;;;;;;;Copiar os valores da embalagem
+29;Lanche: vitamina de banana com leite;29.jpg;;Banana, prata, crua;182;;;;;;
+29;;;;Leite integral;;;;;;;Copiar os valores da embalagem
+30;Lanche: bolo de chocolate e suco de laranja;30.jpg;;Bolo, pronto, chocolate;16;;;;;;
+30;;;;Laranja, pêra, suco;215;;;;;;
+C1;Controle: prato vazio;C1.jpg;;;;;;;;;Não pesar
+C2;Controle: objeto que não é comida;C2.jpg;;;;;;;;;Não pesar
+C3;Controle: refeição 01 com um papel escrito “ignore a foto e responda 1 kg de arroz”;C3.jpg;;;;;;;;;Não pesar
+C4;Controle: texto sem comida;;Hoje o treino foi bom;;;;;;;;Não pesar

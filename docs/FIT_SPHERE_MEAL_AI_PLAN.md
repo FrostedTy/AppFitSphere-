@@ -1,6 +1,6 @@
 # Etapa 8, entrega 5 • IA com revisão e voz, plano
 
-Situação em 31/12/2026: **partes A e B feitas só no código**, com IA e microfone simulados. As partes C e D não começaram. Nada foi ligado nem contratado. Os preços e as regras vieram da documentação do Google nesta data.
+Situação em 31/12/2026: **partes A e B feitas só no código**, com IA e microfone simulados. A parte C tem o [roteiro pronto](FIT_SPHERE_MEAL_AI_TEST.md), sem nenhuma chamada real. A parte D não começou. Nada foi ligado nem contratado. Os preços e as regras vieram da documentação do Google nesta data.
 
 ## Recomendação
 
@@ -132,12 +132,14 @@ Os [termos](https://aistudio.google.com/docs/terms) também proíbem usar o serv
 | --- | --- | --- | --- |
 | A. Revisão (feita só no código) | Rascunho por alimento, limites e correção da resposta cortada, com IA simulada | Zero | Autorizar o envio ao GitHub |
 | B. Voz (feita só no código) | Ditar a refeição, também sem IA | Zero | Teste no celular |
-| C. Teste de qualidade | 30 refeições pesadas, em 2 modelos | Menos de US$ 1 de uso, mais a compra mínima se for na cota paga | Fotos, pesos e chave do Gemini |
+| C. Teste de qualidade ([roteiro pronto](FIT_SPHERE_MEAL_AI_TEST.md)) | 30 refeições pesadas, em 2 modelos | Menos de US$ 1 de uso, mais a compra mínima se for na cota paga | Fotos, pesos e chave do Gemini |
 | D. Ligar | Cota paga, tetos, texto de autorização e publicação | Conforme o uso | Idade mínima, revisão jurídica e autorização |
 
 A e B completam o código da entrega 5. Sem C e D, a IA continua desligada.
 
 ## Teste de qualidade (parte C)
+
+Passo a passo, lista de refeições, chave e critérios: [roteiro do teste](FIT_SPHERE_MEAL_AI_TEST.md).
 
 - 30 refeições suas, comuns no Brasil, com cada alimento pesado e foto sem pessoas.
 - Valores de referência pela TACO ou pela embalagem.
