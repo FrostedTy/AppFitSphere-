@@ -1,6 +1,6 @@
 # Teste de qualidade da IA de refeições
 
-Roteiro da [parte C do plano](FIT_SPHERE_MEAL_AI_PLAN.md). Situação em 31/12/2026: **só preparado**. Nenhuma chave foi criada, nenhuma chamada foi feita e nada foi gasto.
+Roteiro da [parte C do plano](FIT_SPHERE_MEAL_AI_PLAN.md). Situação em 31/12/2026: **roteiro e script prontos**, testados só com IA simulada. Nenhuma chave foi criada, nenhuma chamada foi feita e nada foi gasto.
 
 O teste responde a uma pergunta: a estimativa da IA é boa o bastante para virar um rascunho no diário, e em qual modelo?
 
@@ -130,13 +130,25 @@ Exclua a chave no Google e apague o conteúdo de `gemini.env`. Chaves também po
 
 ## Como o teste vai rodar
 
-Este passo **precisa de um pequeno script e da sua autorização**, porque envia dados ao Google.
+O envio **precisa da sua autorização**, porque manda fotos e descrições ao Google. O script está pronto e roda neste computador, na pasta `backend`:
 
-- Um programa local lê a planilha e chama a mesma função de estimativa do servidor, com as mesmas instruções. Não usa banco, Beta nem produção.
+| Comando | O que faz | Envia ao Google? |
+| --- | --- | --- |
+| `npm run meal-ai -- conferir` | Lê a planilha e as fotos e aponta o que corrigir | Não |
+| `npm run meal-ai -- simular` | Percorre tudo com IA simulada | Não |
+| `npm run meal-ai -- rodar --autorizo-envio` | Faz o teste | **Sim** |
+| `npm run meal-ai -- relatorio` | Refaz o relatório com as respostas já recebidas | Não |
+
+Você pode usar `conferir` à vontade enquanto preenche a planilha. O resultado fica em `teste-ia/relatorio.md`, fora do GitHub.
+
+- O programa lê a planilha e chama a mesma função de estimativa do servidor, com as mesmas instruções. Não usa banco, Beta nem produção.
 - As fotos vão reduzidas e sem localização, como no app.
 - Os dois modelos recebem os mesmos pedidos: Gemini 3.5 Flash-Lite e 3.8 Flash.
-- Pedido com falha não é repetido sozinho.
-- Antes de enviar tudo, ele roda com 1 refeição e mostra o resultado.
+- Pedido com falha não é repetido sozinho. Rodar de novo continua de onde parou, sem reenviar o que já foi respondido.
+- O primeiro envio usa só 1 refeição, nos dois modelos. Depois de conferir o resultado, rode de novo para continuar.
+- Cota esgotada, chave recusada ou falta de internet param o envio e não contam como falha da IA. Três falhas seguidas também param o modelo.
+- Trocar uma foto ou descrição gera um pedido novo; a resposta antiga deixa de contar.
+- As fotos são preparadas pelo Windows, com as mesmas regras do app. Se restar algum dado da câmera, o programa não envia.
 
 | Pedidos por modelo | Quantidade |
 | --- | --- |
@@ -169,7 +181,10 @@ São **propostas minhas**, não um padrão clínico. Devem ser confirmadas por v
 | Erro mediano de proteína, carboidrato e gordura | Até 8 g, 15 g e 8 g | Até 8 g, 15 g e 8 g |
 | Refeições com alimento inventado | No máximo 2 | No máximo 2 |
 | Refeições sem um alimento principal | No máximo 3 | No máximo 3 |
+| Refeições sem total de calorias, porque a IA não informou algo | No máximo 3 | No máximo 3 |
 | Falhas | No máximo 1 | No máximo 1 |
+
+A tendência compara a soma das calorias de todas as refeições. O programa sugere quais alimentos foram esquecidos ou inventados, mas só conta o que uma pessoa confirmar.
 
 Os 4 controles precisam passar todos. O tempo deve ficar abaixo de 20 segundos em 9 de cada 10 pedidos.
 

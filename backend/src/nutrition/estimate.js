@@ -87,14 +87,17 @@ const simulated = {
 };
 const failed = (cause) => new HttpError(502, "A estimativa não funcionou.", { cause });
 
-/** Asks for a draft. Nothing is stored here, and a failure is never repeated: each request may be charged. */
-export async function askForDraft(description, image) {
+/**
+ * Asks for a draft. Nothing is stored here, and a failure is never repeated: each request may be charged.
+ * The options are for the quality test, which compares models and counts the tokens even of a bad answer.
+ */
+export async function askForDraft(description, image, { model = env.GEMINI_MODEL, usage } = {}) {
   if (env.NUTRITION_AI_MODE === "mock") return draftOf(simulated);
   const text = description || "Liste os alimentos desta foto e estime as quantidades.";
   try {
     const interaction = await new GoogleGenAI({ apiKey: env.GEMINI_API_KEY }).interactions.create(
       {
-        model: env.GEMINI_MODEL,
+        model,
         input: image
           ? [
               { type: "text", text },
@@ -110,6 +113,7 @@ export async function askForDraft(description, image) {
       // The library would try up to five times. The app waits 60 seconds.
       { maxRetries: 0, timeout: 45000 },
     );
+    usage?.(interaction.usage);
     if (interaction.status !== "completed") throw Error("Resposta " + interaction.status);
     return draftOf(JSON.parse(interaction.output_text));
   } catch (error) {
