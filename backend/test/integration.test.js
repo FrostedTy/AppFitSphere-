@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 import { startDatabase } from "./database.js";
 
-let db, prisma, server, base, a, b, privateId, officialId;
+let db, prisma, server, base, a, b, privateId, officialId, mealDay;
 const credentials = (name) => ({ email: name + "@example.org", password: "local-test-only" });
 async function call(user, method, path, body, status = 200, key) {
   const res = await fetch(base + path, {
@@ -233,7 +233,7 @@ test("receipt rollback, replay and unique positions", async () => {
 test("nutrition and weight isolation without Gemini", async () => {
   await post(a, "/progress/body-weight", { weightKg: 75 });
   assert.equal((await get(b, "/progress/body-weight")).entries.length, 0);
-  await prisma.meal.create({
+  const meal = await prisma.meal.create({
     data: {
       userId: a.user.id,
       source: "TEXT",
@@ -243,8 +243,13 @@ test("nutrition and weight isolation without Gemini", async () => {
       fatGrams: 2,
     },
   });
-  assert.equal((await get(b, "/nutrition/history")).meals.length, 0);
-  assert.equal((await get(a, "/nutrition/history")).meals.length, 1);
+  // The day is explicit because the suite may run across midnight UTC.
+  const day = meal.consumedAt.toISOString().slice(0, 10);
+  mealDay = "/nutrition/history?date=" + day;
+  assert.equal((await get(b, mealDay)).meals.length, 0);
+  assert.equal((await get(a, mealDay)).meals.length, 1);
+  const today = await get(a, "/nutrition/history");
+  assert.equal(today.meals.length, today.date === day ? 1 : 0);
   await post(a, "/nutrition/analyze", { description: "rice" }, 503);
   await post(b, "/nutrition/analyze", { description: "rice", userId: a.user.id }, 400);
   await get(a, "/workouts");
@@ -1230,13 +1235,13 @@ const decision = (user, action, extra = {}) => ({
 const decide = (user, op, status = 200, key = randomUUID()) => put4(user, "/consents", op, status, key);
 const bodies = async (user) => (await get(user, "/progress/body")).items.length;
 test("meals are deleted only by their owner", async () => {
-  const [mine] = (await get(a, "/nutrition/history")).meals;
+  const [mine] = (await get(a, mealDay)).meals;
   await del(b, "/nutrition/meals/" + mine.id, 404);
   await del(a, "/nutrition/meals/bad", 400);
-  assert.equal((await get(a, "/nutrition/history")).meals.length, 1);
+  assert.equal((await get(a, mealDay)).meals.length, 1);
   await del(a, "/nutrition/meals/" + mine.id);
   await del(a, "/nutrition/meals/" + mine.id, 404);
-  const { meals, summary } = await get(a, "/nutrition/history");
+  const { meals, summary } = await get(a, mealDay);
   assert.ok(!meals.length && summary.calories === 0);
 });
 test("consents: texts shown match the archive", async () => {
