@@ -1,0 +1,145 @@
+# Fim da Fase 2 • Plano até o APK
+
+Situação em 31/12/2026: proposta para aprovação. Nenhum código, publicação ou build faz parte deste documento.
+
+## Resumo
+
+As Etapas 7, 8 e 9 estão no código, mas a Fase 2 **ainda tem duas etapas não iniciadas**: a 10 (relógio e outros dispositivos) e a 11 (painel integrado e Readiness).
+
+Recomendo fazer uma versão enxuta das duas, sem nota de prontidão, e só então gerar **um APK, a Beta 5**. O que depende de profissional, advogado ou IA paga fica desligado e não segura o APK.
+
+A primeira coisa a fazer não é código: **conferir no celular se o Huawei Health oferece o Health Connect**. Isso decide o caminho da Etapa 10.
+
+## Onde estamos
+
+| Etapa | Pronto no código | Falta |
+| --- | --- | --- |
+| 7. Perfil | Objetivo, rotina, equipamentos, sugestões e bloqueio de exercícios | Limitações físicas: esperam revisão profissional |
+| 8. Nutrição | Diário, metas, água, tabela TACO, código de barras, ditado e revisão da IA | IA real desligada; consulta de produtos sem e-mail de contato |
+| 9. Sono e check-in | Registro, check-in, lembrete e histórico | Revisão profissional das perguntas |
+| 10. Dispositivos | Nada | Tudo |
+| 11. Painel e Readiness | Nada | Tudo |
+
+**Distância até o celular:** o APK instalado é a Beta 4 (`0914099`). Desde então, só no código, há:
+
+- 8 migrações ainda não aplicadas ao banco da Beta;
+- uma API mais nova que a publicada;
+- fotos, câmera, leitor de código, ditado, lembretes e exclusão de conta, que não podem ser aprovados só no computador.
+
+Dos 57 cenários do [roteiro físico](FIT_SPHERE_PHASE_1_DEVICE.md), 4 estão aprovados. Restam 24 dos 28 críticos. O roteiro ainda não cobre as Etapas 7 a 11.
+
+## Etapa 10: começar pelo Health Connect
+
+O Health Connect é o lugar do Android onde apps de saúde compartilham dados, com a permissão da pessoa. Há dois caminhos para o relógio Huawei:
+
+| Caminho | Vantagem | Desvantagem |
+| --- | --- | --- |
+| **Health Connect** (recomendo) | Serve para várias marcas, funciona no aparelho e não exige aprovação da Huawei | Depende de o Huawei Health enviar os dados |
+| Huawei Health Kit | Ligação direta com a Huawei | Conta de desenvolvedor, pedido de acesso, limite de 100 usuários em teste e análise de até 15 dias úteis |
+
+**O que conferi:**
+
+- A [declaração de privacidade do Huawei Health](https://privacy-dre.dbankcdn.com/agreement/scope/huawei/health/privacy-statement/hkgroup_b0_20260910_0/default/privacy-statement-en-us.htm?bgmode=white&ctype=huawei&timestamp=2026100317), de 09/09/2026, diz que o app pode compartilhar dados de atividade e sono com o Health Connect. É a versão de Hong Kong e **não garante** que funcione no Brasil, em toda conta ou em toda versão.
+- Um [guia de junho de 2026](https://www.fitmesh.fit/en/blog/huawei-health-health-connect-sync) diz que esse caminho não existe. É mais antigo e de uma empresa que vende uma alternativa. Só o teste no celular resolve.
+- Os prazos e o limite do Health Kit vêm de trechos da busca da [documentação da Huawei](https://developer.huawei.com/consumer/en/doc/HMSCore-Guides/verification-0000001211587947); a página não abriu inteira. Não confirmei se uma pessoa física pode pedir acesso.
+- A biblioteca [react-native-health-connect](https://github.com/matinzd/react-native-health-connect/releases) exige React Native 0.89 na versão 6. O app usa a 0.86, então seria a versão 5. A compatibilidade com o nosso Expo precisa ser testada.
+- Para publicar na Play Store, o acesso ao Health Connect passa por [declaração e análise do Google](https://support.google.com/googleplay/android-developer/answer/12991134). A página não diz se isso vale para um APK instalado diretamente.
+
+**Primeira versão proposta: só sono.** É o único dado do relógio que já tem lugar no app.
+
+- Desligada por padrão, com autorização própria. A autorização atual cobre apenas o que a pessoa digita.
+- Só leitura. O app nunca escreve no Health Connect.
+- A noite importada aparece com a origem indicada. Se já houver um registro manual no mesmo horário, a pessoa escolhe; nada é somado nem trocado sozinho.
+- Retirar a autorização pergunta se as noites importadas são apagadas.
+- Sem relógio, sem Health Connect ou sem permissão, tudo continua funcionando à mão.
+- Passos, batimentos e treinos do relógio ficam para depois. Batimentos são mais sensíveis e hoje não teriam uso.
+
+## Etapa 11: painel sem nota
+
+**Fazer:** uma tela com o dia de hoje: treino, sono, check-in, refeições e água, cada um com seu valor, sua origem e "não registrado" quando faltar. Usa dados que já existem, funciona sem internet e não muda o banco.
+
+**Não fazer agora:** o índice Fit Sphere Readiness. Uma nota dizendo se a pessoa está pronta para treinar:
+
+- precisa de regra fundamentada e de revisão profissional, exigida pelo [roadmap](ROADMAP.md);
+- usaria perguntas próprias, ainda não validadas;
+- usaria os dados de sono e check-in para algo novo, o que exige outra autorização;
+- pode aproximar o app das regras da Anvisa, dúvida que já está na revisão jurídica.
+
+A Etapa 11 fica, portanto, **entregue em parte**, e isso deve constar no roadmap.
+
+## Caminho até o APK
+
+Cada passo tem sua própria autorização.
+
+| Passo | O que acontece | Quem | Mexe em |
+| --- | --- | --- | --- |
+| 0 | Conferir o Huawei Health no celular | Você | Nada |
+| 1 | Etapa 11: painel do dia | Eu | Só código |
+| 2 | Etapa 10: sono pelo Health Connect, se o passo 0 permitir | Eu | Código e migração |
+| 3 | Revisão geral e ensaio da publicação | Eu | Só código |
+| 4 | Enviar à `develop` e conferir o CI | Eu, com seu OK | GitHub |
+| 5 | Atualizar banco e depois API da Beta | Eu, com seu OK | Beta |
+| 6 | Gerar a Beta 5 | Eu, com seu OK | 1 build gratuito |
+| 7 | Testar no celular em cinco rodadas curtas | Você, com meu roteiro | Nada |
+| 8 | Corrigir o que aparecer e, se preciso, gerar a Beta 6 | Eu, com seu OK | Código e 1 build |
+
+**Passo 3, em detalhe:**
+
+- Revisar o código feito desde a Beta 4, com atenção a perda de dados e isolamento entre contas.
+- Ampliar o teste automático da Beta. Hoje ele cobre conta, ficha, treino, medidas, aceite e perfil, mas **não cobre** diário, água, sono, check-in, baixar dados nem exclusão de conta.
+- Ensaiar o app da Beta 4 com a API nova, para confirmar que o celular continua funcionando entre os passos 5 e 6.
+- Incluir no roteiro físico as funções novas e corrigir o número de migrações esperado.
+
+**Passo 5, em detalhe:**
+
+1. Confirmar que o alvo é o banco da Beta e guardar uma cópia para restauração.
+2. Aplicar as migrações. As atuais acrescentam tabelas e colunas, sem apagar dados.
+3. Publicar a API e rodar o teste automático ampliado com contas fictícias.
+4. Parar em qualquer falha, antes do build.
+
+**Não há volta simples:** depois da primeira refeição manual, a API anterior não consegue ler o diário daquela conta. Um problema seria corrigido com uma nova versão. A produção não é tocada em nenhum passo.
+
+**Sobre o número de APKs:** o Health Connect só pode ser testado no celular. Prever uma correção depois da Beta 5 é realista. O [plano gratuito do Expo](https://expo.dev/pricing) informa 15 builds Android por mês; conferir antes de usar.
+
+## Testes no celular, em cinco rodadas
+
+| Rodada | Principal pergunta |
+| --- | --- |
+| 1. Instalar por cima da Beta 4 | Treinos, fichas e fotos antigas continuam lá? |
+| 2. Um dia em modo avião | Treino, refeição, água, sono e check-in ficam salvos e chegam uma vez só? |
+| 3. Câmera, fotos, código de barras e ditado | Funcionam no aparelho e sem expor imagens? |
+| 4. Duas contas, sair, baixar dados e excluir conta | Uma conta nunca vê a outra, e excluir apaga mesmo? |
+| 5. Lembretes, leitor de tela, letra grande e relógio | Avisos chegam na hora, e tudo é legível e alcançável? |
+
+Use uma conta de teste para excluir conta e apagar dados, **nunca a sua**. A edição do mesmo treino em dois aparelhos precisa de um segundo celular; sem ele, o cenário fica pendente.
+
+## O que fica desligado na Beta 5
+
+| Item | Motivo |
+| --- | --- |
+| Estimativa de refeição por IA | Falta o teste de qualidade com fotos reais e a decisão sobre a cota paga |
+| Consulta de produto por código de barras | Falta um e-mail público de contato. Se vier antes do passo 5, pode ser ligada |
+| Limitações físicas | Falta revisão profissional |
+| Nota de prontidão | Falta regra revisada e nova autorização |
+
+## Quando considerar a Fase 2 encerrada
+
+1. **Código completo:** passos 1 a 4 feitos, com as pendências da tabela acima registradas.
+2. **Homologada:** cinco rodadas feitas e todos os cenários críticos aplicáveis aprovados no celular.
+3. **Pronta para o público:** só na Fase 5, com revisões jurídica, de saúde e de nutrição, política publicada, idade mínima e resposta da Unicamp.
+
+A Fase 3 deve começar depois do item 2. Ela usa os dados desta fase, e um erro de base se espalharia.
+
+## Decisões do responsável
+
+1. Aprovar um só APK depois das Etapas 10 e 11 enxutas. Alternativa: gerar a Beta 5 já com as Etapas 7 a 9 e testar o relógio depois, com um APK a mais.
+2. Aprovar o painel **sem** nota de prontidão nesta fase.
+3. Aprovar o Health Connect como caminho, começando só pelo sono.
+4. Informar se tem o relógio e o resultado do passo 0. Sem relógio ou sem essa opção no Huawei Health, a Etapa 10 fica para depois do APK e não o atrasa.
+5. Opcional: indicar o e-mail público para ligar a consulta de produtos.
+
+### Passo 0: como conferir
+
+1. Atualize o Huawei Health e abra "Eu" → "Gerenciamento de privacidade" → "Compartilhamento de dados e autorização". Os nomes podem variar.
+2. Veja se aparece "Health Connect" ou "Conexão Saúde". **Não precisa ligar nada.**
+3. Diga só se a opção aparece. Não envie captura com dados de saúde.
