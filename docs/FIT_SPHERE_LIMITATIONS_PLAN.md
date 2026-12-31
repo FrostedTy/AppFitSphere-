@@ -86,6 +86,7 @@ Conferido no [texto compilado do Planalto](https://www.planalto.gov.br/ccivil_03
 3. Definir quem é o responsável pelos dados e o contato que aparecerá no app.
 4. Definir a idade mínima. Proposta: parte 2 só para maiores de 18 anos.
 5. Indicar quem fará as revisões jurídica e profissional.
+6. Incluir na revisão jurídica se avisar sobre exercícios por região do corpo aproxima o app das regras da Anvisa para dispositivos médicos. A dúvida surgiu no [plano da Etapa 9](FIT_SPHERE_SLEEP_PLAN.md).
 
 ## Aceite da parte 2
 

@@ -1,0 +1,149 @@
+# Etapa 9 • Sono, disposição e check-in, plano para aprovação
+
+Situação em 31/12/2026: **proposta, sem código e sem dado coletado**. Não substitui revisão jurídica nem de profissional de saúde.
+
+## Recomendação
+
+Fazer em três entregas, sem relógio, sem IA e sem custo:
+
+| Entrega | O que a pessoa ganha | Banco | Depende de você |
+| --- | --- | --- | --- |
+| 1. Sono manual | Registrar a que horas dormiu e acordou, e como foi a noite | Migração | Aprovar onde os dados ficam |
+| 2. Check-in do dia | Responder em segundos como está a disposição, o cansaço, o estresse e a recuperação | Migração | Aprovar as perguntas |
+| 3. Histórico | Ver sono e check-in ao longo das semanas, ao lado dos treinos | Não muda | Não |
+
+O app **mostra** o que a pessoa registrou. Nesta etapa, ele não dá nota, não diz se ela está apta a treinar e não muda a ficha. O índice Fit Sphere Readiness é da Etapa 11, e o treino adaptativo, da 13.
+
+**Regra do projeto:** a aprovação dos treinos vem antes de ampliar outros módulos, e ainda faltam testes no celular. Começar o código depende da sua decisão. Nenhuma entrega gera APK antes do fim da Fase 2.
+
+## O que já existe e será reaproveitado
+
+- Registro sem internet, com envio posterior sem duplicar, usado em refeições e medidas.
+- Registro do aceite, com versão do texto e retirada.
+- "Baixar meus dados", exclusão da conta e aviso de dados não enviados ao sair.
+- Tela de lembretes e gráfico de evolução.
+
+Não existe hoje nenhum registro de sono, cansaço, estresse ou esforço percebido do treino inteiro.
+
+## Entrega 1: sono manual
+
+**Como a pessoa vê**
+
+1. Em Evolução, abre "Sono e recuperação" e lê o pedido de autorização.
+2. Informa a que horas dormiu e acordou. O app calcula a duração.
+3. Se quiser, informa o tempo acordado no meio da noite e a qualidade: muito ruim, ruim, regular, boa ou muito boa.
+4. Pode corrigir ou excluir depois, também sem internet.
+
+**Regras**
+
+- O registro pertence ao **dia em que a pessoa acordou**.
+- Cochilos e sono em mais de um período entram como registros separados e somam no dia. Isso atende quem trabalha à noite.
+- Dois períodos não podem se sobrepor nem terminar no futuro. Acima de 16 horas, o app pede confirmação.
+- **Fuso e viagem:** guardar o instante e o fuso do momento. Quem dormiu às 23h em São Paulo continua vendo 23h depois de viajar.
+- Noite sem registro aparece como "não registrado", nunca como zero. A média informa quantas noites usou.
+- A origem fica gravada como "informado por você". Assim, a Etapa 10 pode acrescentar o relógio sem misturar as fontes.
+- A duração é uma estimativa da pessoa, e o app diz isso.
+
+**Referência na tela:** só um texto de ajuda, sem cor de aprovado ou reprovado. A academia americana de medicina do sono recomenda [7 horas ou mais para adultos de 18 a 60 anos](https://aasm.org/advocacy/position-statements/adult-sleep-duration-health-advisory/), mas reconhece que a necessidade varia de pessoa para pessoa.
+
+## Entrega 2: check-in do dia
+
+Quatro perguntas, **todas opcionais**, com respostas em palavras:
+
+| Pergunta | De | Até |
+| --- | --- | --- |
+| Como está sua disposição? | Muito baixa | Muito alta |
+| Quanto cansaço você sente? | Nenhum | Muito |
+| Quanto estresse você sente? | Nenhum | Muito |
+| Quão recuperado você se sente do último treino? | Nada | Totalmente |
+
+- São cinco opções em cada uma, escritas por extenso. As perguntas não têm todas o mesmo sentido, por isso não são somadas.
+- Um check-in por dia. Dá para mudar a resposta e preencher o dia anterior, mas não datas mais antigas, porque a memória falha.
+- Fica em um cartão no Início, **abaixo do treino do dia**. Fechar o cartão o esconde até o dia seguinte. Nunca bloqueia nem atrasa o início do treino.
+- Lembrete opcional, desligado por padrão, e com texto neutro. A notificação não mostra respostas.
+- Sem campo de texto livre, para não guardar diagnósticos, remédios ou desabafos sem necessidade.
+
+**O que não perguntar:** dor, lesão, humor depressivo, ansiedade, remédio, doença, álcool, ciclo menstrual ou gravidez.
+
+**Limite das perguntas:** elas são nossas, não um questionário validado. Há uma [revisão favorável a medidas informadas pela própria pessoa](https://pmc.ncbi.nlm.nih.gov/articles/PMC4789708) para acompanhar a resposta ao treino, em atletas. Mas [outra revisão](https://pubmed.ncbi.nlm.nih.gov/32991706/) não encontrou estudos de validade para perguntas únicas como estas. Conheço as duas só pelos resumos da busca; o profissional que revisar as escalas deve ler os textos completos.
+
+Questionários prontos podem exigir licença. O PSQI, de qualidade do sono, [só é gratuito para pesquisa e ensino sem fins comerciais](https://www.sleep.pitt.edu/psqi). Não proponho usá-lo nem copiar suas perguntas.
+
+## Entrega 3: histórico
+
+- Últimos 7, 30 e 90 dias, com médias e a quantidade de dias registrados.
+- Sono e check-in na mesma linha do tempo dos treinos feitos.
+- Com poucos registros, o app diz que ainda não dá para ver uma tendência.
+- Não escreve "você treinou pior porque dormiu mal". Duas coisas no mesmo gráfico não provam que uma causou a outra.
+- Funciona sem internet com o que já está no aparelho.
+
+## Onde os dados ficam
+
+| Opção | Vantagem | Desvantagem |
+| --- | --- | --- |
+| **Conta e aparelho** (recomendo) | Não se perde ao trocar de celular e já tem exportação, exclusão e envio posterior | Dado de saúde no servidor: exige mais cuidado |
+| Só no aparelho | Menor exposição | Trocar de celular ou reinstalar apaga tudo, e o painel da Etapa 11 fica limitado àquele aparelho |
+
+Recomendo a primeira porque o valor está no histórico longo, e as medidas corporais já funcionam assim. Limitações físicas continuam com a proposta de ficar só no aparelho.
+
+**Problema a resolver antes:** o servidor guarda um resumo técnico de cada envio, por até 180 dias, para não duplicar. O resumo não mostra o conteúdo. Mas, com só cinco respostas possíveis, quem tivesse acesso ao banco poderia testar combinações e **descobrir a resposta mesmo depois de excluída**. A solução é incluir em cada envio um valor aleatório que não fica guardado. As medidas corporais têm uma versão mais difícil do mesmo problema; proponho corrigir as duas juntas na entrega 1.
+
+## Autorização
+
+Duas finalidades separadas, cada uma pedida só ao abrir a função. Recusar não limita o resto do app. Textos propostos:
+
+> **Sono:** Autorizo o Fit Sphere a guardar meus horários de sono e como avaliei cada noite, neste aparelho e na minha conta, para mostrar meu histórico. Esses dados podem revelar informações de saúde. Eles não são enviados à IA nem mostrados a outros usuários. Posso retirar esta autorização quando quiser e escolher se os registros já salvos são apagados.
+
+> **Check-in:** Autorizo o Fit Sphere a guardar o que eu informar sobre disposição, cansaço, estresse e recuperação, neste aparelho e na minha conta, para mostrar meu histórico. Esses dados podem revelar informações de saúde. Eles não são enviados à IA nem mostrados a outros usuários. Posso retirar esta autorização quando quiser e escolher se os registros já salvos são apagados.
+
+- O servidor sempre confere a autorização, porque nenhuma versão instalada usa essas funções.
+- Usar esses dados na IA, no Readiness ou no ajuste de treinos exige um novo pedido.
+- Precisam de revisão jurídica antes do lançamento.
+
+## Limites de saúde e regras das lojas
+
+- **Anvisa:** a RDC 657/2022 deixa fora os softwares de bem-estar. Nas [perguntas e respostas de 2022](https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/2022/software-como-dispositivo-medico-perguntas-e-respostas), a agência trata exercícios por meta de desempenho como bem-estar, mas exercícios ligados a **dores, postura ou tratamento** como possível dispositivo médico. Por isso, este plano não pergunta sobre dor nem recomenda nada a partir das respostas.
+- Li esse documento só em trechos da busca. Em 24/12/2026 saiu uma [nova versão](https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/2026/anvisa-publica-nova-versao-de-perguntas-e-respostas-sobre-software-como-dispositivo-medico), que não consegui ler inteira. A revisão jurídica precisa conferi-la.
+- **Atenção à Etapa 7:** o aviso de exercícios por região do corpo com limitação pode se aproximar dessa fronteira. Incluir a pergunta na mesma revisão, antes de programá-lo.
+- **Google Play:** todo app publicado preenche a [declaração de saúde](https://support.google.com/googleplay/android-developer/answer/14738291), que tem categorias de sono e de estresse. A [política](https://support.google.com/googleplay/android-developer/answer/16679511) pede política de privacidade pública, aviso de que o app não é dispositivo médico e a orientação de procurar um profissional.
+- **No app:** "O Fit Sphere não faz diagnóstico. Se o cansaço, o estresse ou o sono ruim persistirem, procure um profissional de saúde." O texto fica sempre na tela, e não aparece como reação a uma resposta.
+
+## Mudanças técnicas
+
+- **Banco:** duas tabelas novas. Sono: início, fim, fusos, minutos acordado, qualidade e origem. Check-in: dia local e quatro respostas que podem ficar vazias, com um registro por pessoa e dia.
+- **API:** leitura por período e gravação com chave contra duplicidade. A retirada da autorização passa a poder apagar também esses registros.
+- **Dois aparelhos:** no check-in, juntar respostas diferentes do mesmo dia; na mesma pergunta, vale a mais recente. No sono, um período que se sobrepõe a outro pede escolha e não apaga nenhum.
+- **App:** cópia local separada por conta, com fila própria. Uma falha aqui não atrasa o envio de treinos.
+- **Conta:** as tabelas entram em "Baixar meus dados", na exclusão da conta e no aviso ao sair.
+- **Publicação:** banco, depois API e depois APK. Cada passo com sua autorização.
+
+## Fora desta etapa
+
+- Relógio, Health Connect e detecção automática do sono (Etapa 10).
+- Nota de prontidão e painel integrado (11).
+- Mudança automática de carga ou de rotina (13).
+- Fases do sono, ronco, frequência cardíaca e gravação de áudio.
+- Esforço percebido do treino inteiro. É útil, mas pertence ao registro do treino. Pode ser uma melhoria separada.
+
+## Decisões do responsável
+
+1. Guardar na conta e no aparelho, como recomendo, ou só no aparelho.
+2. Aprovar as quatro perguntas do check-in.
+3. Aprovar duas autorizações separadas.
+4. Idade mínima do app, já pendente na [política](FIT_SPHERE_PRIVACY_POLICY_DRAFT.md).
+5. Indicar quem revisa as escalas e os textos de saúde antes do lançamento.
+6. Adiantar o código agora ou esperar os testes no celular.
+
+As decisões 4 e 5 não impedem o desenvolvimento, mas são necessárias antes do lançamento.
+
+## Aceite
+
+- Registrar, corrigir e excluir sem internet; fechar o app e conferir que o envio não duplica nem perde nada.
+- Mudar o fuso do aparelho não muda o horário nem o dia de uma noite já registrada.
+- Noite que atravessa a meia-noite, cochilo, sobreposição e dia incompleto aparecem corretamente.
+- Resposta vazia nunca vira zero nem entra na média.
+- Sem autorização, nada é gravado. Retirar a autorização bloqueia novos registros, e apagar vale também no servidor.
+- Uma pessoa não vê os dados de outra, nem no mesmo aparelho.
+- O treino do dia abre e funciona igual com o check-in vazio, recusado ou com falha.
+- Migrações testadas em banco vazio e com dados.
+- Conferência em Android real, com TalkBack e lembrete, e revisão profissional das escalas.
