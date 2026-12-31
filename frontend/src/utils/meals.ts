@@ -86,8 +86,38 @@ export function momentOf({ date, time }: Pick<Draft, "date" | "time">, now = Dat
     at = new Date(day + "T" + hour);
   if (!/^\d{4}-\d\d-\d\d$/.test(day) || !/^\d\d:\d\d$/.test(hour) || localTime(at) !== day + " " + hour)
     throw Error("Confira a data e o horário. Use DD/MM/AAAA e HH:MM.");
-  if (+at > now) throw Error("O horário ainda não chegou. Registre depois de comer.");
+  if (+at > now) throw Error("O horário ainda não chegou. Registre depois.");
   return at.toISOString();
+}
+export type Water = { id: string; ml: number; consumedAt: string };
+export const goalLabels = { ...macros, water: { label: "Água", unit: "ml", max: 20000 } };
+export type Goal = keyof typeof goalLabels;
+export const goalKeys = Object.keys(goalLabels) as Goal[];
+// null means "no goal". The app never fills one in.
+export type Goals = Record<Goal, number | null>;
+export type GoalsDraft = Record<Goal, string>;
+export const goalsDraft = (goals: Goals) =>
+  Object.fromEntries(goalKeys.map((k) => [k, typed(goals[k])])) as GoalsDraft;
+export function goalsOf(draft: GoalsDraft): Goals {
+  const one = (key: Goal) => {
+    const text = draft[key].trim().replace(",", ".");
+    if (!text) return null;
+    const { label, max, unit } = goalLabels[key],
+      whole = unit !== "g";
+    if (!(whole ? /^\d+$/ : /^\d+(\.\d{1,2})?$/).test(text) || Number(text) > max || Number(text) <= 0)
+      throw Error(
+        label + ": use um número maior que zero, até " + max + " " + unit +
+          (whole ? ", sem casas decimais." : ", com até duas casas.") + " Deixe em branco para não ter meta.",
+      );
+    return Number(text);
+  };
+  return Object.fromEntries(goalKeys.map((k) => [k, one(k)])) as Goals;
+}
+export function volumeOf(raw: string) {
+  const text = raw.trim();
+  if (!/^\d+$/.test(text) || Number(text) < 1 || Number(text) > 10000)
+    throw Error("Use um volume entre 1 e 10000 ml, sem casas decimais.");
+  return Number(text);
 }
 // Only compares what the person typed. Fiber, alcohol and rounding explain small differences.
 export function mismatch(x: Record<Macro, number | null>): number | null {
@@ -142,12 +172,17 @@ type Operation =
   | ({ action: "add"; id: string; consumedAt: string } & Dish)
   | ({ action: "edit"; id: string; consumedAt: string; at: string } & Dish)
   | ({ action: "favorite"; id: string } & Dish)
-  | { action: "remove" | "unfavorite"; id: string };
-export type Remote = { meals: Meal[]; favorites: Favorite[]; analysis: boolean };
+  | { action: "drink"; id: string; ml: number; consumedAt: string }
+  | ({ action: "goals"; id: string; at: string } & Goals)
+  | { action: "remove" | "unfavorite" | "undrink"; id: string };
+export type Remote = { meals: Meal[]; favorites: Favorite[]; water: Water[]; goals: Goals; analysis: boolean };
 type Range = { from: string; to: string };
 type Book = {
   rows: Meal[];
   favorites: Favorite[];
+  // Absent in copies saved before water and goals existed, until the account is read again.
+  water?: Water[];
+  goals?: Goals;
   queue: { op: Operation; key: string; sent?: boolean }[];
   version: number;
   // Everything from this local day on was read from the account at least once.
@@ -159,13 +194,14 @@ type Book = {
   analysis?: boolean;
 };
 const RECENT = 60;
-const sorted = (rows: Meal[]) =>
+const sorted = <T extends { id: string; consumedAt: string }>(rows: T[]) =>
   rows.sort((a, b) => b.consumedAt.localeCompare(a.consumedAt) || b.id.localeCompare(a.id));
 export function mealStore(store: Pick<Training, "read" | "write">, owner: string, uuid: () => string) {
   const read = (): Book =>
     store.read<Book>("meals8") ?? { rows: [], favorites: [], queue: [], version: 0, days: [] };
   const save = (book: Book) => store.write("meals8", { ...book, version: book.version + 1 });
   const onDay = (day: string) => read().rows.filter((x) => dayOf(x.consumedAt) === day);
+  const waterOn = (day: string) => (read().water ?? []).filter((x) => dayOf(x.consumedAt) === day);
   const known = (day: string) => {
     const { since, days } = read();
     return (!!since && day >= since) || days.includes(day);
@@ -199,8 +235,8 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
     );
     save(book);
   }
-  function drop(book: Book, id: string, action: "remove" | "unfavorite") {
-    const unsent = book.queue.some((j) => j.op.id === id && !j.sent && ["add", "favorite"].includes(j.op.action));
+  function drop(book: Book, id: string, action: "remove" | "unfavorite" | "undrink") {
+    const unsent = book.queue.some((j) => j.op.id === id && !j.sent && ["add", "favorite", "drink"].includes(j.op.action));
     book.queue = book.queue.filter((j) => j.op.id !== id || j.sent);
     if (!unsent) book.queue.push({ key: uuid(), op: { action, id } });
     save(book);
@@ -210,6 +246,45 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
     if (!book.rows.some((x) => x.id === id)) return;
     book.rows = book.rows.filter((x) => x.id !== id);
     drop(book, id, "remove");
+  }
+  function drink(ml: number, consumedAt: string) {
+    const book = read(),
+      id = uuid();
+    book.water = sorted([...(book.water ?? []), { id, ml, consumedAt }]);
+    book.queue.push({ key: uuid(), op: { action: "drink", id, ml, consumedAt } });
+    save(book);
+  }
+  function undrink(id: string) {
+    const book = read();
+    if (!book.water?.some((x) => x.id === id)) return;
+    book.water = book.water.filter((x) => x.id !== id);
+    drop(book, id, "undrink");
+  }
+  // A record already sent is replaced by a new one, in a single local write.
+  function correctWater(id: string, ml: number, consumedAt: string) {
+    const book = read(),
+      row = book.water?.find((x) => x.id === id);
+    if (!row) throw Error("Este registro não está mais no diário.");
+    if (row.ml === ml && row.consumedAt === consumedAt) return;
+    const job = book.queue.find((j) => j.op.id === id && !j.sent && j.op.action === "drink");
+    const next = { id: job ? id : uuid(), ml, consumedAt };
+    if (job) job.op = { action: "drink", ...next };
+    else
+      book.queue.push(
+        { key: uuid(), op: { action: "undrink", id } },
+        { key: uuid(), op: { action: "drink", ...next } },
+      );
+    book.water = sorted(book.water!.map((x) => (x.id === id ? next : x)));
+    save(book);
+  }
+  function setGoals(goals: Goals) {
+    const book = read();
+    if (book.goals && goalKeys.every((k) => book.goals![k] === goals[k])) return;
+    book.goals = goals;
+    // Only the latest decision matters, except for a request that may have been applied already.
+    book.queue = book.queue.filter((j) => j.sent || j.op.action !== "goals");
+    book.queue.push({ key: uuid(), op: { action: "goals", id: uuid(), at: new Date().toISOString(), ...goals } });
+    save(book);
   }
   // Marks the dish, or unmarks an equal one.
   function toggleFavorite(input: Dish) {
@@ -256,12 +331,17 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
     const from = startOf(day ?? recent),
       // Two days ahead, in case another device was in a time zone where the date had already changed.
       to = startOf(shiftDay(day ?? today, day ? 1 : 2));
-    const { meals, favorites, analysis } = await load({ from, to });
+    const { meals, favorites, water, goals, analysis } = await load({ from, to });
     if (read().version !== current.version) return;
-    const kept = current.rows.filter((x) => x.consumedAt < from || x.consumedAt >= to);
+    const merge = <T extends { id: string; consumedAt: string }>(old: T[], fresh: T[]) => {
+      const kept = old.filter((x) => x.consumedAt < from || x.consumedAt >= to);
+      return sorted([...new Map([...kept, ...fresh].map((x) => [x.id, x])).values()]);
+    };
     save({
       ...current,
-      rows: sorted([...new Map([...kept, ...meals].map((x) => [x.id, x])).values()]),
+      rows: merge(current.rows, meals),
+      water: merge(current.water ?? [], water),
+      goals,
       favorites,
       analysis,
       ...(day
@@ -269,5 +349,7 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
         : { since: (current.seen ?? "") >= recent && current.since! < recent ? current.since : recent, seen: today }),
     });
   }
-  return { read, onDay, known, add, edit, remove, toggleFavorite, drain, pull };
+  return {
+    read, onDay, waterOn, known, add, edit, remove, drink, undrink, correctWater, setGoals, toggleFavorite, drain, pull,
+  };
 }

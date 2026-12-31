@@ -15,16 +15,25 @@ export type WorkoutReminderSetting = TimeOfDay & {
   weekdays: number[];
 };
 
+export type WaterReminderSetting = TimeOfDay & {
+  enabled: boolean;
+  endHour: number;
+  endMinute: number;
+  /** Intervalo em horas entre o primeiro e o último aviso. */
+  every: number;
+};
+
 export type ReminderSettings = {
   meals: Record<MealReminderId, MealReminderSetting>;
   workouts: WorkoutReminderSetting;
+  water: WaterReminderSetting;
 };
 
 export type ReminderPermissionState = "granted" | "denied" | "unknown" | "unsupported";
 
 export type ReminderPlanItem = {
   key: string;
-  kind: "meal" | "workout";
+  kind: "meal" | "workout" | "water";
   hour: number;
   minute: number;
   weekday?: number;

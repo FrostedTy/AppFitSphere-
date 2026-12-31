@@ -115,7 +115,16 @@ export function DashboardScreen({
     }
   };
 
-  const caloriesGoal = numericGoal(user.calorieGoal);
+  // The diary copy follows changes made in this session. The account data covers the first opening.
+  const goals = training.meals.read().goals ?? {
+    calories: numericGoal(user.calorieGoal),
+    proteinGrams: numericGoal(user.proteinGoalG),
+    carbohydratesGrams: numericGoal(user.carbohydrateGoalG),
+    fatGrams: numericGoal(user.fatGoalG),
+    water: null,
+  };
+  const caloriesGoal = goals.calories;
+  const water = training.meals.waterOn(today);
   const meals = training.meals.onDay(today);
   const known = training.meals.known(today);
   // Without the account's answer an empty list is not the same as an empty day.
@@ -137,7 +146,7 @@ export function DashboardScreen({
               <View><Text style={styles.brandName}>FIT SPHERE</Text></View>
             </View>
             <View style={styles.headerActions}>
-              <Pressable onPress={onOpenReminders} style={({ pressed }) => [styles.remindersButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Configurar lembretes de refeições e treinos">
+              <Pressable onPress={onOpenReminders} style={({ pressed }) => [styles.remindersButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Configurar lembretes de refeições, água e treinos">
                 <Text style={styles.remindersGlyph}>◷</Text><Text style={styles.remindersLabel}>LEMBRETES</Text>
               </Pressable>
               <Pressable onPress={onLogout} style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]} accessibilityRole="button">
@@ -175,11 +184,15 @@ export function DashboardScreen({
           </View>
 
           <View style={styles.macroGrid}>
-            <MacroCard label="PROTEÍNA" value={macro("proteinGrams")} goal={numericGoal(user.proteinGoalG)} accent={C.green} />
-            <MacroCard label="CARBOIDRATOS" value={macro("carbohydratesGrams")} goal={numericGoal(user.carbohydrateGoalG)} accent={C.orange} />
-            <MacroCard label="GORDURAS" value={macro("fatGrams")} goal={numericGoal(user.fatGoalG)} accent={C.blue} />
+            <MacroCard label="PROTEÍNA" value={macro("proteinGrams")} goal={goals.proteinGrams} accent={C.green} />
+            <MacroCard label="CARBOIDRATOS" value={macro("carbohydratesGrams")} goal={goals.carbohydratesGrams} accent={C.orange} />
+            <MacroCard label="GORDURAS" value={macro("fatGrams")} goal={goals.fatGrams} accent={C.blue} />
           </View>
           {!!gaps && <Text style={[styles.weightMessage, styles.pendingMessage]}>{gaps}</Text>}
+          <Pressable onPress={onOpenNutrition} style={styles.emptyNutrition} accessibilityRole="button" accessibilityLabel="Abrir a água no diário">
+            <View style={styles.emptyNutritionCopy}><Text style={styles.emptyNutritionTitle}>Água: {known || water.length ? formatInteger(water.reduce((a, x) => a + x.ml, 0)) + " ml" : "—"}</Text>{!!goals.water && <Text style={styles.emptyNutritionSub}>Meta {formatInteger(goals.water)} ml</Text>}</View>
+            <Text style={styles.textLinkLabel}>Registrar  ↗</Text>
+          </Pressable>
           {known && !meals.length ? (
             <Pressable onPress={onOpenNutrition} style={styles.emptyNutrition}>
               <View style={styles.emptyNutritionGlyph}><Text style={styles.emptyNutritionPlus}>＋</Text></View>
@@ -268,7 +281,7 @@ function MacroCard({ label, value, goal, accent }: { label: string; value: numbe
       <Text style={styles.macroLabel}>{label}</Text>
       <Text style={styles.macroValue}>{value === null ? "—" : formatWeight(value)}<Text style={styles.macroUnit}> g</Text></Text>
       {goal !== null && value !== null && <View style={styles.macroTrack}><View style={[styles.macroFill, { backgroundColor: accent, width: `${progress}%` }]} /></View>}
-      <Text style={styles.macroGoal}>{goal ? `META ${formatInteger(goal)} g` : "SEM META"}</Text>
+      <Text style={styles.macroGoal}>{goal ? `META ${formatWeight(goal)} g` : "SEM META"}</Text>
     </View>
   );
 }

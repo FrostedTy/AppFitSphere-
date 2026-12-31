@@ -11,6 +11,6 @@
 - **Banco de dados:** `WorkoutExercise` resolve a relação N:N entre treinos e exercícios; `WorkoutSet` armazena peso, repetições, descanso e conclusão para análise de progressão.
 - **Progressão:** histórico considera somente séries concluídas em treinos finalizados; volume é calculado como carga em kg multiplicada por repetições.
 - **Dashboard:** macros do dia vêm do histórico de refeições e metas do usuário; evolução de peso vem de `BodyWeightEntry`, sempre filtrada pelo subject JWT. Sem medições, a UI informa estado vazio em vez de desenhar valores simulados.
-- **Lembretes:** `expo-notifications` agenda no próprio dispositivo lembretes diários de refeições e semanais de treinos; preferências são locais em AsyncStorage. Não há token push, envio remoto ou worker backend. O app pede permissão apenas ao salvar pelo menos um lembrete habilitado.
+- **Lembretes:** `expo-notifications` agenda no próprio dispositivo lembretes diários de refeições e de água e semanais de treinos; preferências são locais em AsyncStorage. Não há token push, envio remoto ou worker backend. O app pede permissão apenas ao salvar pelo menos um lembrete habilitado.
 - **Sessões JWT** usam renovação rotativa e revogação por dispositivo. O cliente mantém credenciais no armazenamento apropriado da plataforma.
 - **Validação:** payloads desconhecidos são rejeitados, limites de paginação são aplicados e constraints Prisma são traduzidas para respostas HTTP previsíveis.

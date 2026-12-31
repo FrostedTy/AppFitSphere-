@@ -239,6 +239,12 @@ export function connect(owner: string, token: string) {
       read: meals.read,
       onDay: meals.onDay,
       known: meals.known,
+      waterOn: meals.waterOn,
+      drink: (...args: Parameters<typeof meals.drink>) => changeMeals(() => meals.drink(...args)),
+      undrink: (id: string) => changeMeals(() => meals.undrink(id)),
+      correctWater: (...args: Parameters<typeof meals.correctWater>) =>
+        changeMeals(() => meals.correctWater(...args)),
+      setGoals: (...args: Parameters<typeof meals.setGoals>) => changeMeals(() => meals.setGoals(...args)),
       add: (...args: Parameters<typeof meals.add>) => changeMeals(() => meals.add(...args)),
       edit: (...args: Parameters<typeof meals.edit>) => changeMeals(() => meals.edit(...args)),
       remove: (id: string) => changeMeals(() => meals.remove(id)),

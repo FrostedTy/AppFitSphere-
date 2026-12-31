@@ -99,7 +99,7 @@ Os servidores da API ficam nos Estados Unidos, no Render. A região dos bancos n
 **Como ficou (só no código)**
 
 - Perfil → "Baixar meus dados" gera um arquivo JSON. No Android, a pessoa escolhe a pasta na tela do sistema, sem nova permissão nem biblioteca.
-- `GET /api/v1/auth/export` reúne conta, perfil e preferências, autorizações com o texto aceito, medidas, refeições, exercícios próprios, favoritos, fichas, treinos e acessos. Senha e chaves de acesso ficam de fora. Os registros técnicos de envio entram só como quantidade. São até dez pedidos em 15 minutos por conta.
+- `GET /api/v1/auth/export` reúne conta, perfil e preferências, autorizações com o texto aceito, medidas, refeições, metas, água, exercícios próprios, favoritos, fichas, treinos e acessos. Senha e chaves de acesso ficam de fora. Os registros técnicos de envio entram só como quantidade. São até dez pedidos em 15 minutos por conta.
 - Um teste falha se uma nova tabela ligada à conta não for acrescentada ao arquivo.
 - O app tenta enviar o que está pendente antes de gerar o arquivo e avisa se algo ficou de fora.
 - `DELETE /api/v1/nutrition/meals/:id` apaga uma refeição, com confirmação na tela e exige conexão. O total do dia é recalculado.

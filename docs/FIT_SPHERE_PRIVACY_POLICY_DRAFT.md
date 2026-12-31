@@ -38,6 +38,7 @@ O Fit Sphere é destinado a pessoas com `[[18 anos]]` ou mais. Se soubermos que 
 | Exercícios que você prefere evitar ou bloqueia | Tirá-los das sugestões e pedir confirmação antes do uso. Não perguntamos o motivo | Prestar o serviço que você pediu |
 | Peso, medidas corporais e observações | Mostrar sua evolução. Podem revelar informações de saúde | Seu consentimento |
 | Refeições que você digita: nome, horário, porção, calorias e nutrientes, e suas favoritas | Montar seu diário alimentar | `[[Base legal a confirmar na revisão jurídica.]]` |
+| Suas metas diárias de calorias, nutrientes e água, e a água que você registra | Mostrar seu dia ao lado das metas que você definiu | `[[Base legal a confirmar na revisão jurídica.]]` |
 | Descrição da refeição enviada à IA, calorias e nutrientes estimados | Estimar e mostrar sua ingestão | Seu consentimento |
 | Foto da refeição | Fazer a estimativa. Não guardamos a foto em nossos servidores | Seu consentimento |
 | Registros de entrada na conta, de autorizações e de envios do aparelho | Manter sua conta segura, provar suas escolhas e evitar registros repetidos | Segurança e cumprimento de obrigações legais |

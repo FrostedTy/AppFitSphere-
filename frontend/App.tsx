@@ -121,7 +121,7 @@ function Root() {
 
   const handleLogout = async () => {
     if(training && unfinished(training)){
-      const warning="Há treinos, medidas, refeições ou perfil em andamento ou sem confirmação de envio. Os dados ficarão neste aparelho e só poderão sincronizar quando você voltar à mesma conta.";
+      const warning="Há treinos, medidas, refeições, água, metas ou perfil em andamento ou sem confirmação de envio. Os dados ficarão neste aparelho e só poderão sincronizar quando você voltar à mesma conta.";
       const leave=Platform.OS==="web"?window.confirm(warning+" Sair mesmo assim?"):await new Promise<boolean>(resolve=>Alert.alert("Sair com dados locais?",warning,[{text:"Continuar na conta",onPress:()=>resolve(false)},{text:"Sair e preservar",onPress:()=>resolve(true)}]));
       if(!leave)return;
     }

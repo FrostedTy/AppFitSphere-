@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
+import { GoalsCard } from "../components/GoalsCard";
 import { MealAnalysis } from "../components/MealAnalysis";
 import { MealEditor } from "../components/MealEditor";
 import { Btn, s } from "../components/PlanEditor";
+import { WaterCard } from "../components/WaterCard";
 import type { TrainingService } from "../services/training";
 import { colors as c } from "../theme";
 import { localTime } from "../utils/body";
@@ -79,8 +81,10 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
       action();
       say(done);
       redraw((n) => n + 1);
+      return true;
     } catch (e) {
       fail(e instanceof Error ? e.message : "Não foi possível salvar neste aparelho. Confira o espaço disponível.");
+      return false;
     }
   };
   const waiting = book.queue.length;
@@ -152,7 +156,7 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
             <Text style={s.tag}>TOTAL DO DIA</Text>
             <Text style={{ color: c.text, fontSize: 30, fontWeight: "900" }}>
               {rows.length ? (sums.calories.sum === null ? "—" : number(sums.calories.sum)) : "0"}
-              <Text style={s.muted}> kcal</Text>
+              <Text style={s.muted}> kcal{book.goals?.calories ? " · meta " + number(book.goals.calories) + " kcal" : ""}</Text>
             </Text>
             <View style={s.row}>
               {macroKeys.slice(1).map((k) => (
@@ -161,12 +165,16 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
                   <Text style={s.h}>
                     {rows.length ? (sums[k].sum === null ? "—" : number(sums[k].sum!) + " g") : "0 g"}
                   </Text>
+                  {!!book.goals?.[k] && <Text style={s.muted}>meta {number(book.goals[k])} g</Text>}
                 </View>
               ))}
             </View>
             {!!gaps && <Text style={{ color: c.orange, fontSize: 14, lineHeight: 20 }}>{gaps}</Text>}
           </View>
         )}
+
+        <WaterCard key={day} db={db} day={day} today={today} change={change} />
+        <GoalsCard db={db} change={change} />
 
         {!rows.length && (
           <Text style={s.muted}>

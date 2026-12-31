@@ -19,6 +19,14 @@ const meal = (row) => ({
   edited: !!row.editedAt,
   ...values(row),
 });
+// Goals typed by the person, stored on the account. Empty means "no goal", and nothing is suggested.
+const goalColumns = {
+  calories: "calorieGoal",
+  proteinGrams: "proteinGoalG",
+  carbohydratesGrams: "carbohydrateGoalG",
+  fatGrams: "fatGoalG",
+  water: "waterGoalMl",
+};
 const favorite = ({ id, name, kind, portion, ...row }) => ({ id, name, kind, portion, ...values(row) });
 
 const range = z
@@ -33,16 +41,28 @@ const range = z
 export const readDiary = asyncHandler(async (req, res) => {
   const { from, to } = parseOrThrow(range, req.query, "Período inválido.");
   const { userId } = req.auth;
-  const [meals, favorites] = await Promise.all([
+  const where = { userId, consumedAt: { gte: new Date(from), lt: new Date(to) } };
+  const [meals, favorites, water, user] = await Promise.all([
     prisma.meal.findMany({
-      where: { userId, consumedAt: { gte: new Date(from), lt: new Date(to) } },
+      where,
       orderBy: [{ consumedAt: "desc" }, { id: "desc" }],
     }),
     prisma.favoriteMeal.findMany({ where: { userId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }] }),
+    prisma.waterEntry.findMany({
+      where,
+      orderBy: [{ consumedAt: "desc" }, { id: "desc" }],
+      select: { id: true, ml: true, consumedAt: true },
+    }),
+    prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: Object.fromEntries(Object.values(goalColumns).map((k) => [k, true])),
+    }),
   ]);
   res.json({
     meals: meals.map(meal),
     favorites: favorites.map(favorite),
+    water,
+    goals: Object.fromEntries(Object.entries(goalColumns).map(([k, column]) => [k, Number(user[column]) || null])),
     // Lets the app hide the estimate when this server has no AI.
     analysis: env.NUTRITION_AI_MODE === "mock" || !!env.GEMINI_API_KEY,
   });
@@ -64,12 +84,27 @@ const consumedAt = z
   .string()
   .datetime()
   .refine((x) => Date.parse(x) <= Date.now() + DAY);
+const goal = (max, step) => z.number().positive().max(max).multipleOf(step).nullable();
 const change = z.discriminatedUnion("action", [
   z.object({ ...keys, action: z.literal("add"), consumedAt, ...content }).strict(),
   z.object({ ...keys, action: z.literal("edit"), at: z.string().datetime(), consumedAt, ...content }).strict(),
   z.object({ ...keys, action: z.literal("remove") }).strict(),
   z.object({ ...keys, action: z.literal("favorite"), ...content }).strict(),
   z.object({ ...keys, action: z.literal("unfavorite") }).strict(),
+  z.object({ ...keys, action: z.literal("drink"), consumedAt, ml: z.number().int().min(1).max(10000) }).strict(),
+  z.object({ ...keys, action: z.literal("undrink") }).strict(),
+  z
+    .object({
+      ...keys,
+      action: z.literal("goals"),
+      at: z.string().datetime(),
+      calories: goal(20000, 1),
+      proteinGrams: goal(5000, 0.01),
+      carbohydratesGrams: goal(5000, 0.01),
+      fatGrams: goal(5000, 0.01),
+      water: goal(20000, 1),
+    })
+    .strict(),
 ]);
 
 /** PUT /api/v1/nutrition/diary, one change from the device queue. */
@@ -93,7 +128,17 @@ export const changeDiary = mutation(
       });
     } else if (action === "remove") await tx.meal.deleteMany({ where: mine });
     else if (action === "favorite") await tx.favoriteMeal.create({ data: { ...data, ...mine, name } });
-    else await tx.favoriteMeal.deleteMany({ where: mine });
+    else if (action === "unfavorite") await tx.favoriteMeal.deleteMany({ where: mine });
+    else if (action === "drink") await tx.waterEntry.create({ data: { ...data, ...mine } });
+    else if (action === "undrink") await tx.waterEntry.deleteMany({ where: mine });
+    else {
+      // As with corrections, the latest decision prevails when two devices changed the goals.
+      const goalsSetAt = new Date(Math.min(Date.parse(at), Date.now()));
+      await tx.user.updateMany({
+        where: { id: userId, OR: [{ goalsSetAt: null }, { goalsSetAt: { lte: goalsSetAt } }] },
+        data: { goalsSetAt, ...Object.fromEntries(Object.entries(goalColumns).map(([k, column]) => [column, data[k]])) },
+      });
+    }
     return { id, action };
   },
   true,

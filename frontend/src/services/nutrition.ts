@@ -84,8 +84,9 @@ export async function readDiary(token: string, { from, to }: { from: string; to:
     "/api/v1/nutrition/diary?from=" + encodeURIComponent(from) + "&to=" + encodeURIComponent(to),
     { token },
   );
-  const valid = (x: Meal) => typeof x?.id === "string" && Number.isFinite(Date.parse(x.consumedAt));
-  if (!Array.isArray(data.meals) || !Array.isArray(data.favorites) || !data.meals.every(valid))
+  const valid = (x: Pick<Meal, "id" | "consumedAt">) => typeof x?.id === "string" && Number.isFinite(Date.parse(x.consumedAt));
+  if (!Array.isArray(data.meals) || !Array.isArray(data.favorites) || !data.meals.every(valid) ||
+      !Array.isArray(data.water) || !data.water.every(valid) || !data.goals)
     throw new Error("O servidor retornou um diário inválido.");
   return data;
 }

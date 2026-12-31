@@ -45,6 +45,7 @@ export const exportAccount = asyncHandler(async (req, res) => {
       medidas: await tx.bodyWeightEntry.findMany({ where, omit, orderBy: { measuredAt: "asc" } }),
       refeicoes: await tx.meal.findMany({ where, omit, orderBy: { consumedAt: "asc" } }),
       refeicoesFavoritas: await tx.favoriteMeal.findMany({ where, omit, orderBy: { createdAt: "asc" } }),
+      agua: await tx.waterEntry.findMany({ where, omit, orderBy: { consumedAt: "asc" } }),
       exerciciosProprios: await tx.exercise.findMany({
         where: { ownerId: userId },
         omit: { ownerId: true, searchTerms: true },
@@ -82,7 +83,7 @@ export const exportAccount = asyncHandler(async (req, res) => {
     geradoEm: new Date(),
     leiame:
       "Dados que o servidor do Fit Sphere guarda da sua conta. Horários em UTC, pesos em quilos e medidas em centímetros. " +
-      "Nas refeições, valor nulo quer dizer não informado. " +
+      "Nas refeições e metas, valor nulo quer dizer não informado. A água está em mililitros. " +
       "Não inclui a senha nem as chaves de acesso, guardadas apenas como código irreversível, e resume os registros técnicos de envio à quantidade. " +
       "Fotos corporais e lembretes ficam só no aparelho.",
     ...plain(data),

@@ -150,7 +150,7 @@ test("only fields known by the server are queued, even when the screen passes a 
   assert.ok(store.read().queue.every(({ op }) => op.id !== "x"));
   assert.throws(() => store.toggleFavorite(dish({ calories: 99999999 })));
 });
-const remote = (meals = []) => async () => ({ meals, favorites: [], analysis: false });
+const remote = (meals = []) => async () => ({ meals, favorites: [], water: [], goals: null, analysis: false });
 const row = (id, consumedAt, extra) => ({ ...dish(), id, consumedAt, source: "MANUAL", edited: false, ...extra });
 test("reading the account replaces the period and keeps other days", async () => {
   const store = open(),
@@ -175,7 +175,7 @@ test("a reading never replaces what is waiting or was changed meanwhile", async 
   const store = open();
   await store.pull(async () => {
     store.add(dish(), at);
-    return { meals: [], favorites: [], analysis: true };
+    return { meals: [], favorites: [], water: [], goals: null, analysis: true };
   });
   assert.equal(store.read().rows.length, 1);
   await store.pull(async () => assert.fail("must not read while something waits"));

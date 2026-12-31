@@ -10,12 +10,12 @@ Fazer o diário funcionar **sem IA** primeiro. Hoje, a única forma de registrar
 | --- | --- | --- | --- |
 | 0. Ajuste do peso na tela inicial (feita só no código) | A autorização das medidas vale também ali | Não muda | Não |
 | 1. Diário manual (feita só no código) | Registrar, corrigir e repetir refeições, também sem internet | Migração | Não |
-| 2. Metas e água | Definir as próprias metas e registrar água | Migração | Não |
+| 2. Metas e água (feita só no código) | Definir as próprias metas e registrar água | Migração | Não |
 | 3. Busca de alimentos | Escolher o alimento e a porção, e o app calcula | A definir na entrega | Fonte da tabela |
 | 4. Código de barras | Ler a embalagem e conferir os valores | A definir na entrega | Fonte, e-mail de contato e celular |
 | 5. IA com revisão e voz | Corrigir a estimativa antes de salvar e ditar a refeição | A definir na entrega | Cota da IA |
 
-**Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e ainda faltam testes no celular. A primeira rodada da Beta 4 teve relato positivo em 30/12/2026; fotos da galeria e voz também funcionaram. Restam troca de conta, câmera e dois aparelhos, entre outros. A entrega 0 é correção e já foi feita. Em 30/12/2026 o responsável decidiu adiantar o diário (entrega 1). Os testes no celular seguem abertos. Da entrega 2 em diante, a regra continua valendo.
+**Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e ainda faltam testes no celular. A primeira rodada da Beta 4 teve relato positivo em 30/12/2026; fotos da galeria e voz também funcionaram. Restam troca de conta, câmera e dois aparelhos, entre outros. A entrega 0 é correção e já foi feita. Em 30/12/2026 o responsável decidiu adiantar o diário (entrega 1). No mesmo dia, adiantou também as metas e a água (entrega 2). Os testes no celular seguem abertos. Da entrega 3 em diante, a regra continua valendo.
 
 As entregas 1 e 2 não têm impedimento técnico. Cada uma é aprovada, testada e enviada em separado. Nenhuma gera APK: ele continua no fim da Fase 2.
 
@@ -80,6 +80,20 @@ A entrega de aceite deixou uma falha. O campo "Registrar pesagem" da tela inicia
 - Sem mensagens de culpa, sem elogio por comer menos e sem meta de água padrão.
 - Lembrete de água opcional, só no aparelho.
 
+**Como ficou (só no código)**
+
+- Metas e água usam a cópia local e a fila do diário. Funcionam sem internet e entram no aviso ao sair da conta.
+- Meta em branco é "sem meta". Zero é recusado. O app só deixa editar depois de ler as metas da conta uma vez, para não apagar as que já existem.
+- Se dois aparelhos mudarem as metas, vale a mudança mais recente.
+- Copo (200 ml) e garrafa (500 ml) são tamanhos iniciais dos botões, não recomendações. A pessoa ajusta, e a escolha fica no aparelho.
+- Cada registro de água pode ser corrigido ou excluído, também em dias anteriores.
+- O lembrete vem desligado. A pessoa escolhe o primeiro e o último horário e o intervalo, de 1 a 4 horas. Preferências de lembretes já salvas são mantidas.
+- Água e metas entram em "Baixar meus dados" e na exclusão da conta.
+
+**Evidência:** 64 testes da API em banco isolado, com migração em banco vazio e com dados; 108 testes do app; TypeScript; exportações Android e web. Na versão web: metas salvas, zero recusado, registrar, corrigir e excluir água sem servidor, resposta perdida reenviada sem duplicar, total no Início e segunda conta sem ver nada da primeira. **Falta conferir em Android real, em especial o lembrete de água, que não funciona na versão web.**
+
+**Publicação:** a migração `20261230200000_goals_water` só acrescenta colunas e uma tabela. A ordem é banco, API e app. O app novo não atualiza o diário com uma API anterior: mantém a cópia do aparelho e a fila até a API ser atualizada.
+
 ## Entrega 3: busca de alimentos
 
 | Fonte | O que encontrei | Proposta |
@@ -136,7 +150,7 @@ Metas calculadas e nutrição adaptativa (14), geladeira e ingredientes por foto
 
 ## Decisões do responsável
 
-1. Dizer se a entrega 2 (metas e água) também é adiantada ou espera os testes da Beta 4. As entregas 0 e 1 já foram feitas.
+1. Dizer se a entrega 3 (busca de alimentos) também é adiantada ou espera os testes da Beta 4. As entregas 0 a 2 já foram feitas. A 3 depende também da decisão 2.
 2. Escrever ao NEPA/Unicamp sobre o uso da TACO em um app que terá plano pago. Posso redigir a mensagem para você enviar.
 3. Aceitar o Open Food Facts, com crédito visível no app.
 4. IA no lançamento: cota paga ou desligada. Já pendente na política.

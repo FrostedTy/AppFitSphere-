@@ -26,6 +26,8 @@ model User {
   proteinGoalG      Decimal?           @map("protein_goal_g") @db.Decimal(10, 2)
   carbohydrateGoalG Decimal?           @map("carbohydrate_goal_g") @db.Decimal(10, 2)
   fatGoalG          Decimal?           @map("fat_goal_g") @db.Decimal(10, 2)
+  waterGoalMl       Int?               @map("water_goal_ml")
+  goalsSetAt        DateTime?          @map("goals_set_at")
   createdAt         DateTime           @default(now()) @map("created_at")
   updatedAt         DateTime           @updatedAt @map("updated_at")
 
@@ -36,6 +38,7 @@ model User {
   consents          Consent[]
   meals             Meal[]
   favoriteMeals     FavoriteMeal[]
+  water             WaterEntry[]
   workouts          Workout[]
   bodyWeightEntries BodyWeightEntry[]
 
@@ -64,6 +67,19 @@ model Meal {
 
   @@index([userId, consumedAt])
   @@map("meals")
+}
+
+model WaterEntry {
+  id         String   @id @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  ml         Int
+  consumedAt DateTime @map("consumed_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, consumedAt])
+  @@map("water_entries")
 }
 
 model FavoriteMeal {

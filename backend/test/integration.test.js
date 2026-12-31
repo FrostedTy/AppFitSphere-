@@ -1167,6 +1167,7 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
   const userId = c.user.id;
   await prisma.meal.create({ data: { userId, source: "TEXT", calories: 1, proteinGrams: 1, carbohydratesGrams: 1, fatGrams: 1 } });
   await prisma.favoriteMeal.create({ data: { id: randomUUID(), userId, name: "Vitamina" } });
+  await prisma.waterEntry.create({ data: { id: randomUUID(), userId, ml: 200, consumedAt: new Date() } });
   await prisma.bodyWeightEntry.create({ data: { userId, weightKg: 70, measuredAt: new Date() } });
   await put4(
     c,
@@ -1179,7 +1180,7 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
   for (const table of [
     "users", "exercises", "workouts", "workout_exercises", "workout_sets", "workout_templates", "template_exercises",
     "training_plans", "exercise_favorites", "meals", "body_weight_entries", "auth_sessions", "refresh_tokens",
-    "mutation_receipts", "consents", "favorite_meals",
+    "mutation_receipts", "consents", "favorite_meals", "water_entries",
   ])
     assert.ok(full[table] > before[table], table);
 
@@ -1353,6 +1354,39 @@ test("diary: favorites are separate from the meal and from other accounts", asyn
   await write8(a, { action: "unfavorite", id: op.id, owner: a.user.id });
   assert.equal((await diary8(a)).favorites.length, 0);
 });
+test("diary: water is stored per account, replays safely and refuses invalid volumes", async () => {
+  const op = { action: "drink", id: randomUUID(), owner: a.user.id, consumedAt: "2026-05-19T13:00:00.000Z", ml: 250 };
+  const key = randomUUID();
+  await write8(a, op, 200, key);
+  await write8(a, op, 200, key);
+  assert.deepEqual((await diary8(a)).water, [{ id: op.id, ml: 250, consumedAt: op.consumedAt }]);
+  assert.equal((await diary8(b)).water.length, 0);
+  await write8(b, { action: "undrink", id: op.id, owner: b.user.id });
+  assert.equal((await diary8(a)).water.length, 1);
+  for (const ml of [0, -1, 1.5, 10001, null, "200"]) await write8(a, { ...op, id: randomUUID(), ml }, 400);
+  await write8(a, { action: "undrink", id: op.id, owner: a.user.id });
+  await write8(a, { action: "undrink", id: op.id, owner: a.user.id });
+  assert.equal((await diary8(a)).water.length, 0);
+  await write8(a, { ...op, id: randomUUID() });
+});
+test("diary: goals are optional, never suggested, isolated and the latest prevails", async () => {
+  const none = { calories: null, proteinGrams: null, carbohydratesGrams: null, fatGrams: null, water: null };
+  assert.deepEqual((await diary8(a)).goals, none);
+  const set = (goals, at = new Date().toISOString(), status) =>
+    write8(a, { action: "goals", id: randomUUID(), owner: a.user.id, at, ...none, ...goals }, status);
+  await set({ calories: 2000, proteinGrams: 120.5, water: 1800 });
+  const saved = { ...none, calories: 2000, proteinGrams: 120.5, water: 1800 };
+  assert.deepEqual((await diary8(a)).goals, saved);
+  assert.deepEqual((await diary8(b)).goals, none);
+  await set({ calories: 1 }, new Date(Date.now() - 60000).toISOString());
+  assert.deepEqual((await diary8(a)).goals, saved);
+  // Installed versions read the goals from the account.
+  assert.equal((await get(a, "/auth/me")).user.calorieGoal, 2000);
+  for (const bad of [{ calories: 0 }, { calories: 1.5 }, { water: -1 }, { water: 20001 }, { fatGrams: 1.234 }, { fiber: 1 }])
+    await set(bad, undefined, 400);
+  await set({});
+  assert.deepEqual((await diary8(a)).goals, none);
+});
 test("consents: texts shown match the archive", async () => {
   const { consentTexts } = await import("../src/consents/texts.js");
   const { consents } = await import("../../frontend/src/utils/consents.ts");
@@ -1509,6 +1543,7 @@ test("export: every kind of account data, nothing secret and nothing from others
     consents: "autorizacoes",
     meals: "refeicoes",
     favoriteMeals: "refeicoesFavoritas",
+    water: "agua",
     workouts: "treinos",
     bodyWeightEntries: "medidas",
   };
@@ -1527,6 +1562,8 @@ test("export: every kind of account data, nothing secret and nothing from others
   const file = await get(a, "/auth/export");
   assert.equal(file.conta.email, "ana@example.org");
   assert.equal(file.refeicoes.find((x) => x.description === "Arroz").calories, 100.5);
+  assert.equal(file.agua.length, await prisma.waterEntry.count({ where: { userId } }));
+  assert.ok(file.agua.length && "waterGoalMl" in file.conta);
   const vitamin = file.refeicoesFavoritas.at(-1);
   assert.deepEqual([vitamin.calories, vitamin.fatGrams], [210.5, null]);
   assert.match(file.autorizacoes[0].text, /^Autorizo/);
