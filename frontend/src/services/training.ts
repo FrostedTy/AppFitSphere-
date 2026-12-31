@@ -8,6 +8,8 @@ import { pages } from "./history";
 import { bodyStore, isDecision, type BodyRow } from "../utils/body";
 import { loadConsent } from "./consents";
 import { blockStore } from "../utils/blocks";
+import { mealStore } from "../utils/meals";
+import { readDiary, sendDiary } from "./nutrition";
 import { oneAtATime, profileStore, type Remote } from "../utils/profile";
 import { onReconnect, syncOpen, training } from "../utils/local";
 import { restDeadline, unsavedInputs, type Run, type Cache } from "../utils/execution";
@@ -19,6 +21,7 @@ export function connect(owner: string, token: string) {
   const store = training(storage, owner, randomUUID);
   const body = bodyStore(store, owner, randomUUID);
   const profile = profileStore(store, owner, randomUUID);
+  const meals = mealStore(store, owner, randomUUID);
   const listeners = new Set<() => void>();
   const publish = () => listeners.forEach((l) => l());
   let planRevision = 0,
@@ -115,6 +118,27 @@ export function connect(owner: string, token: string) {
     if (closed || (!pull && !profile.read().queue.length)) return;
     return attemptProfile(force, pull);
   }
+  // Also separate: meals waiting to be sent never hold workouts or measurements.
+  const attemptMeals = oneAtATime(async () => {
+    if (closed) return;
+    try {
+      await meals.drain((op, key) => {
+        if (closed) throw Error("Conta encerrada.");
+        return sendDiary(token, op, key);
+      });
+    } finally {
+      publish();
+    }
+  });
+  function syncMeals(force = false) {
+    if (!closed && meals.read().queue.length) return attemptMeals(force);
+  }
+  // The device copy changes first. Sending happens right after, when there is a connection.
+  function changeMeals(change: () => void) {
+    change();
+    publish();
+    void syncMeals(true);
+  }
   const blocks = blockStore(store, {
     async ready() {
       await syncProfile(true);
@@ -134,6 +158,7 @@ export function connect(owner: string, token: string) {
   });
   const syncAll = (force = false) => {
     void syncProfile(force);
+    void syncMeals(force);
     return flush(force);
   };
   // Used by the home screen and Fit Sphere Body: send what is waiting, then read the account.
@@ -210,6 +235,25 @@ export function connect(owner: string, token: string) {
       refresh: () => syncProfile(true, true),
     },
     blocks,
+    meals: {
+      read: meals.read,
+      onDay: meals.onDay,
+      known: meals.known,
+      add: (...args: Parameters<typeof meals.add>) => changeMeals(() => meals.add(...args)),
+      edit: (...args: Parameters<typeof meals.edit>) => changeMeals(() => meals.edit(...args)),
+      remove: (id: string) => changeMeals(() => meals.remove(id)),
+      toggleFavorite: (dish: Parameters<typeof meals.toggleFavorite>[0]) =>
+        changeMeals(() => meals.toggleFavorite(dish)),
+      // Fails without a connection. The screen keeps showing the device copy.
+      async refresh(day?: string) {
+        await syncMeals(true);
+        if (closed) return;
+        const load = (range: Parameters<typeof readDiary>[1]) => readDiary(token, range);
+        await meals.pull(load);
+        if (day) await meals.pull(load, day);
+        publish();
+      },
+    },
     owner,
     resolve: (...args: Parameters<typeof store.resolve>) => {
       store.resolve(...args);
@@ -243,6 +287,7 @@ export function connect(owner: string, token: string) {
       const network = NetInfo.addEventListener(
         onReconnect(() => {
           void syncProfile(true);
+          void syncMeals(true);
           // Wait for an attempt already failing offline, then send without its accumulated delay.
           void Promise.resolve(running).then(() => {
             attempts = 0;

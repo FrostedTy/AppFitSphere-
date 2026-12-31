@@ -11,6 +11,7 @@ datasource db {
 enum MealSource {
   TEXT
   IMAGE
+  MANUAL
 }
 
 model User {
@@ -34,6 +35,7 @@ model User {
   receipts          MutationReceipt[]
   consents          Consent[]
   meals             Meal[]
+  favoriteMeals     FavoriteMeal[]
   workouts          Workout[]
   bodyWeightEntries BodyWeightEntry[]
 
@@ -46,10 +48,14 @@ model Meal {
   source             MealSource
   description        String?    @db.Text
   imageUri           String?    @map("image_uri") @db.Text
-  calories           Decimal    @db.Decimal(10, 2)
-  proteinGrams       Decimal    @map("protein_grams") @db.Decimal(10, 2)
-  carbohydratesGrams Decimal    @map("carbohydrates_grams") @db.Decimal(10, 2)
-  fatGrams           Decimal    @map("fat_grams") @db.Decimal(10, 2)
+  kind               String?
+  portion            String?
+  // null means "not informed", which is different from zero.
+  calories           Decimal?   @db.Decimal(10, 2)
+  proteinGrams       Decimal?   @map("protein_grams") @db.Decimal(10, 2)
+  carbohydratesGrams Decimal?   @map("carbohydrates_grams") @db.Decimal(10, 2)
+  fatGrams           Decimal?   @map("fat_grams") @db.Decimal(10, 2)
+  editedAt           DateTime?  @map("edited_at")
   consumedAt         DateTime   @default(now()) @map("consumed_at")
   createdAt          DateTime   @default(now()) @map("created_at")
   updatedAt          DateTime   @updatedAt @map("updated_at")
@@ -58,6 +64,24 @@ model Meal {
 
   @@index([userId, consumedAt])
   @@map("meals")
+}
+
+model FavoriteMeal {
+  id                 String   @id @db.Uuid
+  userId             String   @map("user_id") @db.Uuid
+  name               String
+  kind               String?
+  portion            String?
+  calories           Decimal? @db.Decimal(10, 2)
+  proteinGrams       Decimal? @map("protein_grams") @db.Decimal(10, 2)
+  carbohydratesGrams Decimal? @map("carbohydrates_grams") @db.Decimal(10, 2)
+  fatGrams           Decimal? @map("fat_grams") @db.Decimal(10, 2)
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("favorite_meals")
 }
 
 model BodyWeightEntry {

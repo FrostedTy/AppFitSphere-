@@ -13,10 +13,3 @@ export type MealHistoryItem = NutritionResult & {
   consumedAt: string;
   createdAt: string;
 };
-
-export type DailyMealHistory = {
-  date: string;
-  timeZone: string;
-  summary: NutritionResult & { mealCount: number };
-  meals: MealHistoryItem[];
-};

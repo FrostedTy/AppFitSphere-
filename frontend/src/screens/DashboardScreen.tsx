@@ -14,13 +14,12 @@ import {
   TextInput,
   View
 } from "react-native";
-import { getDailyMealHistory } from "../services/nutrition";
+import { dayOf, incomplete, totals } from "../utils/meals";
 import { ConsentCard } from "../components/ConsentCard";
 import { Btn } from "../components/PlanEditor";
 import { weighings, weighNow, type Weighing } from "../utils/body";
 import { granted } from "../utils/consents";
 import type { AuthUser } from "../types/auth";
-import type { DailyMealHistory, NutritionResult } from "../types/nutrition";
 
 import {colors as C} from "../theme";
 
@@ -42,9 +41,8 @@ export function DashboardScreen({
   onOpenReminders: () => void;
   onLogout: () => void;
 }) {
-  const timeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", []);
-  const today = useMemo(() => dateKeyAt(new Date(), timeZone), [timeZone]);
-  const [daily, setDaily] = useState<DailyMealHistory | null>(null);
+  const today = dayOf(new Date());
+  const [, redraw] = useState(0);
   const [book, setBook] = useState(() => training.body.read());
   const weightEntries = useMemo(() => weighings(book.rows), [book]);
   const canWeigh = granted("body", book.consent);
@@ -61,14 +59,13 @@ export function DashboardScreen({
     setDailyLoading(true);
     setDailyError("");
     try {
-      const history = await getDailyMealHistory(token, today, timeZone);
-      setDaily(history);
-    } catch (cause) {
-      setDailyError(cause instanceof Error ? cause.message : "Não foi possível carregar o resumo alimentar.");
+      await training.meals.refresh();
+    } catch {
+      setDailyError("Atualização indisponível. Exibindo a cópia deste aparelho.");
     } finally {
       setDailyLoading(false);
     }
-  }, [token, today, timeZone]);
+  }, [training]);
 
   const loadWeight = useCallback(async () => {
     if (weightSyncing.current) return;
@@ -88,7 +85,10 @@ export function DashboardScreen({
   useEffect(() => {
     void loadDaily();
     void loadWeight();
-    return training.listen(() => setBook(training.body.read()));
+    return training.listen(() => {
+      setBook(training.body.read());
+      redraw((n) => n + 1);
+    });
   }, [loadDaily, loadWeight, training]);
 
   const handleSaveWeight = () => {
@@ -116,7 +116,14 @@ export function DashboardScreen({
   };
 
   const caloriesGoal = numericGoal(user.calorieGoal);
-  const consumed = daily?.summary;
+  const meals = training.meals.onDay(today);
+  const known = training.meals.known(today);
+  // Without the account's answer an empty list is not the same as an empty day.
+  const ready = known || !!meals.length;
+  const consumed = totals(meals);
+  const calories = consumed.calories.sum;
+  const gaps = incomplete(consumed);
+  const macro = (key: "proteinGrams" | "carbohydratesGrams" | "fatGrams") => (!ready ? null : meals.length ? consumed[key].sum : 0);
   const firstName = user.name.trim().split(/\s+/)[0] || "Olá";
 
   return (
@@ -157,22 +164,23 @@ export function DashboardScreen({
           {dailyError ? <ErrorPanel message={dailyError} onRetry={() => void loadDaily()} /> : null}
           <View style={styles.calorieCard}>
             <View style={styles.calorieHeader}>
-              <View><Text style={styles.cardEyebrow}>CALORIAS CONSUMIDAS</Text><Text style={styles.calorieValue}>{dailyLoading || dailyError || !daily ? "—" : formatInteger(consumed?.calories ?? 0)}<Text style={styles.calorieUnit}> kcal</Text></Text></View>
+              <View><Text style={styles.cardEyebrow}>CALORIAS CONSUMIDAS</Text><Text style={styles.calorieValue}>{!ready || (meals.length && calories === null) ? "—" : formatInteger(calories ?? 0)}<Text style={styles.calorieUnit}> kcal</Text></Text></View>
 
             </View>
-            {!!caloriesGoal && <View style={styles.calorieProgressTrack}><View style={[styles.calorieProgressFill, { width: !dailyLoading && !dailyError && caloriesGoal && consumed ? `${Math.min(100, (consumed.calories / caloriesGoal) * 100)}%` : "0%" }]} /></View>}
+            {!!caloriesGoal && <View style={styles.calorieProgressTrack}><View style={[styles.calorieProgressFill, { width: `${Math.min(100, ((calories ?? 0) / caloriesGoal) * 100)}%` }]} /></View>}
             <View style={styles.calorieFoot}>
-              <Text style={styles.calorieFootText}>{dailyLoading || dailyError || !daily ? "Resumo indisponível" : caloriesGoal ? `${formatInteger(Math.max(0, caloriesGoal - (consumed?.calories ?? 0)))} kcal restantes` : "Meta calórica não configurada"}</Text>
+              <Text style={styles.calorieFootText}>{!ready ? (dailyLoading ? "Carregando…" : "Resumo indisponível") : consumed.calories.missing ? "Calorias incompletas" : caloriesGoal ? `${formatInteger(Math.max(0, caloriesGoal - (calories ?? 0)))} kcal restantes` : "Meta calórica não configurada"}</Text>
               <Text style={styles.calorieTarget}>{caloriesGoal ? `META ${formatInteger(caloriesGoal)} KCAL` : ""}</Text>
             </View>
           </View>
 
           <View style={styles.macroGrid}>
-            <MacroCard label="PROTEÍNA" value={dailyLoading || dailyError || !daily ? null : consumed?.proteinGrams ?? 0} goal={numericGoal(user.proteinGoalG)} accent={C.green} />
-            <MacroCard label="CARBOIDRATOS" value={dailyLoading || dailyError || !daily ? null : consumed?.carbohydratesGrams ?? 0} goal={numericGoal(user.carbohydrateGoalG)} accent={C.orange} />
-            <MacroCard label="GORDURAS" value={dailyLoading || dailyError || !daily ? null : consumed?.fatGrams ?? 0} goal={numericGoal(user.fatGoalG)} accent={C.blue} />
+            <MacroCard label="PROTEÍNA" value={macro("proteinGrams")} goal={numericGoal(user.proteinGoalG)} accent={C.green} />
+            <MacroCard label="CARBOIDRATOS" value={macro("carbohydratesGrams")} goal={numericGoal(user.carbohydrateGoalG)} accent={C.orange} />
+            <MacroCard label="GORDURAS" value={macro("fatGrams")} goal={numericGoal(user.fatGoalG)} accent={C.blue} />
           </View>
-          {!dailyLoading && !dailyError && (daily?.summary.mealCount ?? 0) === 0 ? (
+          {!!gaps && <Text style={[styles.weightMessage, styles.pendingMessage]}>{gaps}</Text>}
+          {known && !meals.length ? (
             <Pressable onPress={onOpenNutrition} style={styles.emptyNutrition}>
               <View style={styles.emptyNutritionGlyph}><Text style={styles.emptyNutritionPlus}>＋</Text></View>
               <View style={styles.emptyNutritionCopy}><Text style={styles.emptyNutritionTitle}>Nenhuma refeição registrada</Text><Text style={styles.emptyNutritionSub}>Adicione uma refeição para atualizar seus totais.</Text></View>
@@ -236,7 +244,7 @@ export function DashboardScreen({
           <View style={styles.actionsRow}>
             <Pressable onPress={onOpenNutrition} style={({ pressed }) => [styles.actionCard, pressed && styles.pressed]}>
               <View style={styles.actionIconNutrition}><Text style={styles.actionIconText}>＋</Text></View>
-              <Text style={styles.actionTitle}>Registrar refeição</Text><Text style={styles.actionSub}>Foto ou descrição</Text>
+              <Text style={styles.actionTitle}>Registrar refeição</Text><Text style={styles.actionSub}>Diário alimentar</Text>
               <Text style={styles.actionArrow}>↗</Text>
             </Pressable>
             <Pressable onPress={onOpenWorkouts} style={({ pressed }) => [styles.actionCard, pressed && styles.pressed]}>
@@ -307,12 +315,6 @@ function numericGoal(value: number | string | null | undefined): number | null {
   if (value === null || value === undefined) return null;
   const number = Number(value);
   return Number.isFinite(number) && number > 0 ? number : null;
-}
-
-function dateKeyAt(date: Date, timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
-  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 function formatLongDate(dateKey: string) {

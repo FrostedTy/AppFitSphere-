@@ -215,7 +215,7 @@ function Member({token,user,training,screen,go,logout,remove,eraseLocal}:{remove
   switch(name){
     case "dashboard":return <DashboardScreen token={token} user={user} training={training} onOpenNutrition={()=>go("nutrition")} onOpenWorkouts={()=>go("workouts")} onOpenReminders={()=>go("reminders")} onProgress={()=>go("progress")} onLogout={()=>go("profile")}/>;
     case "workouts":return <WorkoutsScreen token={token} training={training} onBack={home}/>;
-    case "nutrition":return <NutritionScreen owner={user.id} token={token} onBack={home}/>;
+    case "nutrition":return <NutritionScreen token={token} db={training} onBack={home}/>;
     case "progress":return <ProgressScreen token={token} db={training} back={home} body={()=>go("body")}/>;
     case "body":return <BodyScreen db={training} back={()=>go("progress")}/>;
     case "reminders":return <RemindersScreen userId={user.id} onBack={()=>go("profile")}/>;

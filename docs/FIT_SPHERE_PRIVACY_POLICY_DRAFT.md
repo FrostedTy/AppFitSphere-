@@ -37,7 +37,8 @@ O Fit Sphere é destinado a pessoas com `[[18 anos]]` ou mais. Se soubermos que 
 | Objetivo, experiência, dias, tempo, locais e equipamentos | Sugerir opções ao criar fichas. Responder é opcional | Prestar o serviço que você pediu |
 | Exercícios que você prefere evitar ou bloqueia | Tirá-los das sugestões e pedir confirmação antes do uso. Não perguntamos o motivo | Prestar o serviço que você pediu |
 | Peso, medidas corporais e observações | Mostrar sua evolução. Podem revelar informações de saúde | Seu consentimento |
-| Descrição da refeição, calorias e nutrientes estimados | Estimar e mostrar sua ingestão | Seu consentimento |
+| Refeições que você digita: nome, horário, porção, calorias e nutrientes, e suas favoritas | Montar seu diário alimentar | `[[Base legal a confirmar na revisão jurídica.]]` |
+| Descrição da refeição enviada à IA, calorias e nutrientes estimados | Estimar e mostrar sua ingestão | Seu consentimento |
 | Foto da refeição | Fazer a estimativa. Não guardamos a foto em nossos servidores | Seu consentimento |
 | Registros de entrada na conta, de autorizações e de envios do aparelho | Manter sua conta segura, provar suas escolhas e evitar registros repetidos | Segurança e cumprimento de obrigações legais |
 
@@ -107,7 +108,7 @@ Os serviços da lista acima processam dados fora do Brasil, enquanto sua conta e
 | Retirar a autorização das medidas | Fit Sphere Body → Medir → "Retirar autorização". Você escolhe se as medidas são apagadas |
 | Retirar a autorização da IA | Nutrição → "Retirar autorização" |
 | Apagar uma medida | Fit Sphere Body → Evolução → "Excluir registro" |
-| Apagar uma refeição | Nutrição → "Excluir refeição" |
+| Apagar uma refeição | Nutrição → "Excluir" |
 | Apagar as fotos corporais | Fit Sphere Body → Fotos |
 | Corrigir nome ou e-mail | Escreva para o contato da seção 1 |
 | Excluir a conta | Perfil → "Excluir minha conta" ou `[[endereço da página de exclusão]]` |

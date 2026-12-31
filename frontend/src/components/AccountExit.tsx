@@ -29,11 +29,11 @@ const contents = {
     "Treinos, fichas, exercícios próprios e favoritos",
     "Perfil de treino e preferências",
     "Peso, medidas e observações",
-    "Refeições registradas",
+    "Refeições registradas e favoritas",
     "Neste aparelho: fotos corporais, lembretes e cópias locais",
   ],
   device: [
-    "Cópias locais de treinos, perfil e medidas",
+    "Cópias locais de treinos, perfil, medidas e refeições",
     "Fotos corporais, que só existem neste aparelho",
     "Lembretes",
   ],
@@ -60,6 +60,7 @@ export function AccountExit({
   const unsent =
     db.list().some((x) => x.pending.length || !x.run.ended) ||
     !!db.body.read().queue.length ||
+    !!db.meals.read().queue.length ||
     !!db.profile.read().queue.length;
   async function confirm() {
     lock(true);
@@ -114,7 +115,7 @@ export function AccountExit({
               </View>
               {!account && unsent && (
                 <Text style={{ color: c.orange, fontSize: 15 }}>
-                  Há treinos, medidas ou perfil que ainda não foram enviados. Eles serão perdidos.
+                  Há treinos, medidas, refeições ou perfil que ainda não foram enviados. Eles serão perdidos.
                 </Text>
               )}
               {account && (

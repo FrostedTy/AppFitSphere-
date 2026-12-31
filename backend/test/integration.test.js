@@ -1166,6 +1166,7 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
   await call(c, "PUT", "/exercises/" + own.id + "/favorite", undefined);
   const userId = c.user.id;
   await prisma.meal.create({ data: { userId, source: "TEXT", calories: 1, proteinGrams: 1, carbohydratesGrams: 1, fatGrams: 1 } });
+  await prisma.favoriteMeal.create({ data: { id: randomUUID(), userId, name: "Vitamina" } });
   await prisma.bodyWeightEntry.create({ data: { userId, weightKg: 70, measuredAt: new Date() } });
   await put4(
     c,
@@ -1178,7 +1179,7 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
   for (const table of [
     "users", "exercises", "workouts", "workout_exercises", "workout_sets", "workout_templates", "template_exercises",
     "training_plans", "exercise_favorites", "meals", "body_weight_entries", "auth_sessions", "refresh_tokens",
-    "mutation_receipts", "consents",
+    "mutation_receipts", "consents", "favorite_meals",
   ])
     assert.ok(full[table] > before[table], table);
 
@@ -1243,6 +1244,114 @@ test("meals are deleted only by their owner", async () => {
   await del(a, "/nutrition/meals/" + mine.id, 404);
   const { meals, summary } = await get(a, mealDay);
   assert.ok(!meals.length && summary.calories === 0);
+});
+const meal8 = (user, extra = {}) => ({
+  action: "add",
+  id: randomUUID(),
+  owner: user.user.id,
+  consumedAt: "2026-05-19T12:00:00.000Z",
+  name: "Pão com ovo",
+  kind: "breakfast",
+  portion: "1 unidade",
+  calories: 250.55,
+  proteinGrams: null,
+  carbohydratesGrams: null,
+  fatGrams: 0,
+  ...extra,
+});
+const write8 = (user, op, status = 200, key = randomUUID()) => put4(user, "/nutrition/diary", op, status, key);
+const diary8 = (user) =>
+  get(user, "/nutrition/diary?from=2026-05-19T00:00:00.000Z&to=2026-05-20T00:00:00.000Z");
+test("diary: the migration keeps meals saved by earlier versions", async () => {
+  // A fresh HTTP instance, as in the plans suite. The real 300/minute limiter stays enabled.
+  await new Promise((resolve) => server.close(resolve));
+  server = (await import("../src/app.js?diary")).default.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  base = "http://127.0.0.1:" + server.address().port + "/api/v1";
+  const old = await prisma.meal.findUniqueOrThrow({ where: { id: db.ids[7] } });
+  assert.deepEqual(
+    [old.source, Number(old.calories), Number(old.fatGrams), old.kind, old.portion, old.editedAt],
+    ["IMAGE", 520.5, 0, null, null, null],
+  );
+});
+test("diary: manual meals keep missing values, replay safely and stay isolated", async () => {
+  const op = meal8(a),
+    key = randomUUID();
+  await put4(null, "/nutrition/diary", op, 401, key);
+  assert.deepEqual(await write8(a, op, 200, key), { id: op.id, action: "add" });
+  assert.deepEqual(await write8(a, op, 200, key), { id: op.id, action: "add" });
+  const { meals, analysis } = await diary8(a);
+  assert.equal(analysis, false);
+  const { action, owner, ...row } = op;
+  assert.deepEqual(meals, [{ ...row, source: "MANUAL", edited: false }]);
+  assert.equal((await diary8(b)).meals.length, 0);
+
+  await write8(b, op, 403);
+  await write8(b, meal8(b, { id: op.id }), 409);
+  await write8(b, { action: "edit", at: new Date().toISOString(), ...without(meal8(b, { id: op.id, name: "x" })) });
+  await write8(b, { action: "remove", id: op.id, owner: b.user.id });
+  assert.equal((await diary8(a)).meals[0].name, "Pão com ovo");
+
+  for (const bad of [
+    { name: " " },
+    { kind: "brunch" },
+    { portion: "" },
+    { calories: -1 },
+    { calories: 20001 },
+    { fatGrams: 1.234 },
+    { proteinGrams: "10" },
+    { consumedAt: new Date(Date.now() + 2 * 86400000).toISOString() },
+    { source: "IMAGE" },
+    { userId: b.user.id },
+  ])
+    await write8(a, meal8(a, bad), 400);
+  await put4(a, "/nutrition/diary", meal8(a), 400);
+  for (const query of ["", "?from=2026-05-19T00:00:00.000Z", "?from=2026-01-01T00:00:00.000Z&to=2026-12-01T00:00:00.000Z"])
+    await get(a, "/nutrition/diary" + query, 400);
+});
+function without({ action, ...rest }) {
+  return rest;
+}
+test("diary: installed versions still open the day and see what is missing", async () => {
+  const day = await get(a, "/nutrition/history?date=2026-05-19");
+  const [row] = day.meals;
+  assert.equal(row.source, "TEXT");
+  assert.equal(row.description, "(Não informado: proteína, carboidratos) Pão com ovo");
+  for (const key of ["calories", "proteinGrams", "carbohydratesGrams", "fatGrams"])
+    assert.equal(typeof row[key], "number");
+  assert.deepEqual(day.summary, {
+    mealCount: 1, calories: 250.55, proteinGrams: 0, carbohydratesGrams: 0, fatGrams: 0,
+  });
+});
+test("diary: the latest correction prevails and a deleted meal does not return", async () => {
+  const [{ id }] = (await diary8(a)).meals;
+  const fix = (name, at) => write8(a, { ...meal8(a, { id, name }), action: "edit", at });
+  const now = Date.now(),
+    time = (ms) => new Date(now + ms).toISOString();
+  await fix("Correção recente", time(-1000));
+  await fix("Correção atrasada", time(-60000));
+  let [row] = (await diary8(a)).meals;
+  assert.deepEqual([row.name, row.edited, row.source], ["Correção recente", true, "MANUAL"]);
+  // A clock in the future cannot lock the meal against later corrections.
+  await fix("Relógio adiantado", time(3600000));
+  await fix("Depois", new Date().toISOString());
+  [row] = (await diary8(a)).meals;
+  assert.equal(row.name, "Depois");
+  await write8(a, { action: "remove", id, owner: a.user.id });
+  await write8(a, { action: "remove", id, owner: a.user.id });
+  await fix("Volta", new Date().toISOString());
+  assert.equal((await diary8(a)).meals.length, 0);
+});
+test("diary: favorites are separate from the meal and from other accounts", async () => {
+  const { consumedAt, ...op } = meal8(a, { action: "favorite" });
+  await write8(a, op);
+  await write8(a, { ...op, id: randomUUID(), consumedAt }, 400);
+  await write8(b, { action: "unfavorite", id: op.id, owner: b.user.id });
+  const { action, owner, ...row } = op;
+  assert.deepEqual((await diary8(a)).favorites, [row]);
+  assert.equal((await diary8(b)).favorites.length, 0);
+  await write8(a, { action: "unfavorite", id: op.id, owner: a.user.id });
+  assert.equal((await diary8(a)).favorites.length, 0);
 });
 test("consents: texts shown match the archive", async () => {
   const { consentTexts } = await import("../src/consents/texts.js");
@@ -1399,6 +1508,7 @@ test("export: every kind of account data, nothing secret and nothing from others
     receipts: "operacoesRegistradas",
     consents: "autorizacoes",
     meals: "refeicoes",
+    favoriteMeals: "refeicoesFavoritas",
     workouts: "treinos",
     bodyWeightEntries: "medidas",
   };
@@ -1412,10 +1522,13 @@ test("export: every kind of account data, nothing secret and nothing from others
   await prisma.meal.create({
     data: { userId, source: "TEXT", description: "Arroz", calories: 100.5, proteinGrams: 1, carbohydratesGrams: 1, fatGrams: 1 },
   });
+  await prisma.favoriteMeal.create({ data: { id: randomUUID(), userId, name: "Vitamina", calories: 210.5 } });
   await get(null, "/auth/export", 401);
   const file = await get(a, "/auth/export");
   assert.equal(file.conta.email, "ana@example.org");
-  assert.equal(file.refeicoes.at(-1).calories, 100.5);
+  assert.equal(file.refeicoes.find((x) => x.description === "Arroz").calories, 100.5);
+  const vitamin = file.refeicoesFavoritas.at(-1);
+  assert.deepEqual([vitamin.calories, vitamin.fatGrams], [210.5, null]);
   assert.match(file.autorizacoes[0].text, /^Autorizo/);
   assert.ok(file.modelosAvulsos.every((x) => x.planId === null));
   const where = { userId };

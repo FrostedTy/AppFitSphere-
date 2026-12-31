@@ -126,11 +126,23 @@ function localMidnightToUtc(date, timeZone) {
   return new Date(candidate);
 }
 
+const labels = {
+  calories: "calorias",
+  proteinGrams: "proteína",
+  carbohydratesGrams: "carboidratos",
+  fatGrams: "gorduras"
+};
+
+// Installed versions refuse the whole day if a source is unknown or a number is missing. They still
+// receive TEXT and a number, and the text itself says which values were never informed.
 function serializeMeal(meal) {
+  const missing = Object.keys(labels).filter((key) => meal[key] === null).map((key) => labels[key]);
   return {
     id: meal.id,
-    source: meal.source,
-    description: meal.description,
+    source: meal.source === "IMAGE" ? "IMAGE" : "TEXT",
+    description: missing.length
+      ? `(Não informado: ${missing.join(", ")}) ${meal.description ?? "Refeição"}`
+      : meal.description,
     calories: Number(meal.calories),
     proteinGrams: Number(meal.proteinGrams),
     carbohydratesGrams: Number(meal.carbohydratesGrams),

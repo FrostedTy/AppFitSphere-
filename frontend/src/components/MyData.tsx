@@ -25,6 +25,7 @@ export function MyData({ db, token }: { db: TrainingService; token: string }) {
       const unsent =
         db.list().some((x) => x.pending.length) ||
         !!db.body.read().queue.length ||
+        !!db.meals.read().queue.length ||
         !!db.profile.read().queue.length;
       finish(
         "Arquivo " +

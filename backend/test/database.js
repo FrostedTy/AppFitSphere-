@@ -120,6 +120,13 @@ export async function startDatabase() {
           [randomUUID(), ids[6]],
         );
       }
+      if (name === "20261230150000_diary") {
+        ids.push(randomUUID());
+        await client.query(
+          "INSERT INTO meals(id,user_id,source,description,calories,protein_grams,carbohydrates_grams,fat_grams,updated_at) VALUES($1,$2,'IMAGE',NULL,520.5,45,65,0,now())",
+          [ids[7], ids[0]],
+        );
+      }
       await apply(name);
     }
     return {

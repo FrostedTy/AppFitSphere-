@@ -1,6 +1,6 @@
-# Etapa 8 • Nutrição e hidratação, plano para aprovação
+# Etapa 8 • Nutrição e hidratação, plano
 
-Situação em 30/12/2026: entrega 0 feita só no código. As demais são proposta, sem código. Não substitui revisão de nutricionista nem jurídica.
+Situação em 30/12/2026: entregas 0 e 1 feitas só no código. As demais são proposta, sem código. Não substitui revisão de nutricionista nem jurídica.
 
 ## Recomendação
 
@@ -9,17 +9,17 @@ Fazer o diário funcionar **sem IA** primeiro. Hoje, a única forma de registrar
 | Entrega | O que a pessoa ganha | Banco | Depende de você |
 | --- | --- | --- | --- |
 | 0. Ajuste do peso na tela inicial (feita só no código) | A autorização das medidas vale também ali | Não muda | Não |
-| 1. Diário manual | Registrar, corrigir e repetir refeições, também sem internet | Migração | Não |
+| 1. Diário manual (feita só no código) | Registrar, corrigir e repetir refeições, também sem internet | Migração | Não |
 | 2. Metas e água | Definir as próprias metas e registrar água | Migração | Não |
 | 3. Busca de alimentos | Escolher o alimento e a porção, e o app calcula | A definir na entrega | Fonte da tabela |
 | 4. Código de barras | Ler a embalagem e conferir os valores | A definir na entrega | Fonte, e-mail de contato e celular |
 | 5. IA com revisão e voz | Corrigir a estimativa antes de salvar e ditar a refeição | A definir na entrega | Cota da IA |
 
-**Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e ainda faltam testes no celular. A primeira rodada da Beta 4 teve relato positivo em 30/12/2026; fotos da galeria e voz também funcionaram. Restam troca de conta, câmera e dois aparelhos, entre outros. A entrega 0 é correção e já foi feita. Da entrega 1 em diante, só depois desses testes ou com uma decisão expressa do responsável de adiantar.
+**Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e ainda faltam testes no celular. A primeira rodada da Beta 4 teve relato positivo em 30/12/2026; fotos da galeria e voz também funcionaram. Restam troca de conta, câmera e dois aparelhos, entre outros. A entrega 0 é correção e já foi feita. Em 30/12/2026 o responsável decidiu adiantar o diário (entrega 1). Os testes no celular seguem abertos. Da entrega 2 em diante, a regra continua valendo.
 
 As entregas 1 e 2 não têm impedimento técnico. Cada uma é aprovada, testada e enviada em separado. Nenhuma gera APK: ele continua no fim da Fase 2.
 
-## Como está hoje
+## Como estava antes da entrega 1
 
 | Item | Situação |
 | --- | --- |
@@ -56,7 +56,21 @@ A entrega de aceite deixou uma falha. O campo "Registrar pesagem" da tela inicia
 - Mostrar a origem de cada registro: manual, tabela, embalagem ou estimativa por IA.
 - Avisar, sem bloquear, quando as calorias digitadas não combinarem com os macronutrientes.
 
-**Compatibilidade:** os apps já instalados recusam o diário inteiro se receberem uma origem desconhecida. A API atual deve continuar respondendo no formato antigo, e o app novo usa rotas novas. Falta definir como a rota antiga mostra uma refeição com valores não informados, sem fingir que são zero.
+**Compatibilidade:** os apps já instalados recusam o dia inteiro se receberem uma origem desconhecida ou um valor vazio. A rota antiga continua no formato antigo. Nela, a refeição manual aparece como texto e a descrição começa com "(Não informado: proteína…)". O número enviado é zero porque o formato exige um número. O app novo usa [`/nutrition/diary`](nutricao-api.md).
+
+**Como ficou (só no código)**
+
+- O diário abre pela cópia do aparelho e atualiza quando há conexão. Guarda os últimos 60 dias e os dias mais antigos que a pessoa abrir.
+- Um dia que nunca foi lido da conta aparece como "ainda não carregado", nunca como vazio.
+- Se a mesma refeição for corrigida em dois aparelhos, vale a correção mais recente. Uma correção não traz de volta uma refeição excluída.
+- Favoritas são cópias: excluir a refeição não apaga a favorita.
+- A estimativa por IA só aparece quando o servidor tem IA. Ela ainda grava direto; a revisão antes de salvar é da entrega 5.
+- O Início usa os mesmos dados do diário e avisa quando o total está incompleto.
+- Refeições favoritas entram em "Baixar meus dados" e na exclusão da conta.
+
+**Evidência:** 62 testes da API em banco isolado, com migração em banco vazio e com dados; 98 testes do app; TypeScript; exportações Android e web. Na versão web: registrar, corrigir, repetir, favoritar e excluir sem servidor, fechar e reabrir, resposta perdida reenviada sem duplicar, registro em dia antigo e troca de conta. O ensaio achou uma falha que parava a fila ao favoritar, já corrigida e coberta por teste. **Falta conferir em Android real.**
+
+**Publicação:** a migração `20261230150000_diary` precisa ser aplicada antes da API nova, e a API antes do app. Depois da primeira refeição manual, a API anterior não consegue mais ler o diário daquela conta: voltar de versão exige corrigir para a frente, não reinstalar a anterior.
 
 ## Entrega 2: metas e água
 
@@ -122,7 +136,7 @@ Metas calculadas e nutrição adaptativa (14), geladeira e ingredientes por foto
 
 ## Decisões do responsável
 
-1. Aprovar as entregas 0 a 2, nesta ordem, e dizer se a entrega 1 espera os testes da Beta 4 ou é adiantada.
+1. Dizer se a entrega 2 (metas e água) também é adiantada ou espera os testes da Beta 4. As entregas 0 e 1 já foram feitas.
 2. Escrever ao NEPA/Unicamp sobre o uso da TACO em um app que terá plano pago. Posso redigir a mensagem para você enviar.
 3. Aceitar o Open Food Facts, com crédito visível no app.
 4. IA no lançamento: cota paga ou desligada. Já pendente na política.

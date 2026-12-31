@@ -29,7 +29,42 @@ Resposta `201 Created` — objeto da refeição persistida:
 
 Erros da Gemini ou validação acontecem antes da escrita; falha no banco retorna erro e não afirma que a refeição foi salva.
 
-## Histórico de um dia
+## Diário (app atual)
+
+`GET /api/v1/nutrition/diary?from=<instante>&to=<instante>` devolve as refeições do período, de até 100 dias, e todas as favoritas. O app calcula onde o dia começa no fuso do aparelho.
+
+```json
+{
+  "meals": [
+    {
+      "id": "uuid", "source": "MANUAL", "name": "Pão com ovo", "kind": "breakfast", "portion": "1 unidade",
+      "consumedAt": "2026-05-19T12:00:00.000Z", "edited": false,
+      "calories": 250.55, "proteinGrams": null, "carbohydratesGrams": null, "fatGrams": 0
+    }
+  ],
+  "favorites": [],
+  "analysis": false
+}
+```
+
+- `null` quer dizer não informado. É diferente de zero.
+- `source`: `MANUAL`, `TEXT` ou `IMAGE`. Os dois últimos são estimativas por IA. O app aceita origens novas sem quebrar.
+- `kind`: `breakfast`, `lunch`, `dinner`, `snack` ou `null`.
+- `analysis` informa se este servidor tem IA.
+
+`PUT /api/v1/nutrition/diary` aplica uma mudança e exige `Idempotency-Key`. Campos comuns: `action`, `id` e `owner`.
+
+| `action` | Outros campos |
+| --- | --- |
+| `add` | `consumedAt` e os dados da refeição |
+| `edit` | O mesmo, mais `at`, a hora em que a pessoa corrigiu |
+| `remove` | Nenhum |
+| `favorite` | Os dados da refeição, sem `consumedAt` |
+| `unfavorite` | Nenhum |
+
+A resposta é `{ "id", "action" }`. Repetir a mesma chave devolve a mesma resposta, sem gravar de novo. Campo desconhecido é recusado com 400. Corrigir ou excluir algo que não existe mais, ou que é de outra conta, não altera nada.
+
+## Histórico de um dia (versões instaladas)
 
 `GET /api/v1/nutrition/history?date=YYYY-MM-DD&timeZone=America/Sao_Paulo`
 
@@ -50,10 +85,10 @@ Os dois parâmetros são opcionais. Sem `date`, usa o dia atual no fuso informad
 }
 ```
 
-O resultado contém somente refeições do usuário autenticado e do dia solicitado, em ordem decrescente de consumo. Macros Decimal são serializados como números JSON.
+O resultado contém somente refeições do usuário autenticado e do dia solicitado, em ordem decrescente de consumo. Macros Decimal são serializados como números JSON. Uma refeição manual aparece como `TEXT`. Se faltar algum valor, a descrição começa com `(Não informado: …)`, porque este formato antigo exige um número.
 
 ## Frontend
 
-A tela salva e exibe a refeição retornada pelo POST, atualiza o resumo diário e lista registros por horário. Navegar entre datas chama novamente o endpoint de histórico. O app envia o fuso do dispositivo; ele não inventa metas nutricionais ou dados de refeições.
+O diário grava primeiro no aparelho e envia por uma fila separada por conta ([`meals.ts`](../frontend/src/utils/meals.ts)). Funciona sem internet, avisa o que aguarda envio e nunca trata um dia não carregado como vazio. A estimativa por IA continua usando o POST acima e exige conexão. O app não inventa metas nem dados de refeições.
 
 O modelo `Meal` já consta no `schema.prisma`. A migração inicial versionada `20260927123000_init` cria `meals` e as demais tabelas do starter. Em banco novo, aplique-a conforme o README raiz (`npx prisma migrate dev`). Em banco existente com tabelas já criadas fora das migrations, não reaplique a migração inicial sem antes fazer baseline/verificar o estado, para evitar tentativa de recriar tabelas.

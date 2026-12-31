@@ -3,6 +3,7 @@ import { rateLimit } from "express-rate-limit";
 import { HttpError } from "../lib/http.js";
 import multer from "multer";
 import { env } from "../config/env.js";
+import { changeDiary, readDiary } from "../controllers/diary.js";
 import { consentFor } from "../controllers/consents.js";
 import { analyzeMeal, deleteMeal, getDailyMealHistory } from "../controllers/nutrition.controller.js";
 
@@ -37,8 +38,10 @@ const upload = multer({
   },
 });
 
+// Kept for installed versions. The current app uses /diary.
 router.get("/history", getDailyMealHistory);
 router.delete("/meals/:id", deleteMeal);
+router.route("/diary").get(readDiary).put(changeDiary);
 router.post(
   "/analyze",
   rateLimit({

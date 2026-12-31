@@ -1,8 +1,8 @@
 import { Platform } from "react-native";
 import { API_BASE_URL, apiRequest } from "./api";
-import { ApiError } from "./session";
 import type { MealPhoto } from "./meal-photo";
-import type { DailyMealHistory, MealHistoryItem } from "../types/nutrition";
+import type { MealHistoryItem } from "../types/nutrition";
+import type { Meal, Remote } from "../utils/meals";
 
 export type AnalyzeNutritionInput = {
   description: string;
@@ -78,38 +78,22 @@ export function analyzeNutrition(token: string, input: AnalyzeNutritionInput): P
   }).then(validateMeal);
 }
 
-export async function deleteMeal(token: string, id: string): Promise<void> {
-  try {
-    await apiRequest<void>("/api/v1/nutrition/meals/" + id, { method: "DELETE", token });
-  } catch (error) {
-    // Already gone: another device deleted it, or an earlier answer was lost.
-    if (!(error instanceof ApiError && error.status === 404)) throw error;
-  }
+// The app decides where its local days begin, so the period goes as instants.
+export async function readDiary(token: string, { from, to }: { from: string; to: string }): Promise<Remote> {
+  const data = await apiRequest<Remote>(
+    "/api/v1/nutrition/diary?from=" + encodeURIComponent(from) + "&to=" + encodeURIComponent(to),
+    { token },
+  );
+  const valid = (x: Meal) => typeof x?.id === "string" && Number.isFinite(Date.parse(x.consumedAt));
+  if (!Array.isArray(data.meals) || !Array.isArray(data.favorites) || !data.meals.every(valid))
+    throw new Error("O servidor retornou um diário inválido.");
+  return data;
 }
 
-export async function getDailyMealHistory(token: string, date: string, timeZone: string): Promise<DailyMealHistory> {
-  const query = `date=${encodeURIComponent(date)}&timeZone=${encodeURIComponent(timeZone)}`;
-  const payload = await apiRequest<unknown>(`/api/v1/nutrition/history?${query}`, { token });
-  if (!payload || typeof payload !== "object") throw new Error("O servidor não retornou o histórico diário.");
-  const value = payload as Partial<DailyMealHistory>;
-  const summary = value.summary;
-  if (
-    value.date !== date ||
-    typeof value.timeZone !== "string" ||
-    !summary || typeof summary !== "object" ||
-    !Number.isInteger(summary.mealCount) || summary.mealCount! < 0 ||
-    !isNonNegativeNumber(summary.calories) ||
-    !isNonNegativeNumber(summary.proteinGrams) ||
-    !isNonNegativeNumber(summary.carbohydratesGrams) ||
-    !isNonNegativeNumber(summary.fatGrams) ||
-    !Array.isArray(value.meals)
-  ) {
-    throw new Error("O servidor retornou um histórico diário inválido.");
-  }
-  return {
-    date,
-    timeZone: value.timeZone,
-    summary: summary as DailyMealHistory["summary"],
-    meals: value.meals.map(validateMeal)
-  };
-}
+export const sendDiary = (token: string, body: unknown, idempotencyKey: string) =>
+  apiRequest<{ id: string; action: string }>("/api/v1/nutrition/diary", {
+    token,
+    body,
+    method: "PUT",
+    idempotencyKey,
+  });
