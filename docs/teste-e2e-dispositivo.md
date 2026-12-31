@@ -79,13 +79,13 @@ Leia o QR code com Expo Go ou abra o development build. O celular e o computador
 ## 4. Percorrer o rastreamento alimentar
 
 1. No app, crie uma conta fictícia com email de teste.
-2. Entre no Dashboard e toque em **Registrar uma refeição**.
-3. Digite, por exemplo, `200 g de peito de frango e 150 g de arroz branco`, depois **Analisar refeição**.
-4. Confirme que o resultado mostra o selo **MODO SIMULADO — E2E**, `520 kcal`, `45 g` de proteína, `65 g` de carboidratos e `12 g` de gordura.
-5. Confira em **Seu dia** que a refeição aparece no histórico. O backend salva o registro com origem `TEXT` e descrição iniciada por `[E2E MOCK]`.
-6. Repita pelo fluxo de **Escolher foto** ou **Tirar foto**; uma imagem pequena/sem dados pessoais basta. O mock não envia a imagem ao Gemini. Confirme o selo e que o histórico indica `FOTO`/origem `IMAGE`.
+2. Abra **Nutrição**, toque em **Registrar refeição** e em **Estimar com IA**. Autorize.
+3. Digite, por exemplo, `200 g de peito de frango e 150 g de arroz branco`, depois **Estimar com IA**.
+4. Confirme o aviso **Modo simulado** e três alimentos com "(simulado)" no nome. O molho vem sem quantidade: usar sem preenchê-la deve ser recusado.
+5. Retire o molho, toque em **Usar na refeição** e **Salvar no diário**. Antes disso, nada aparece no diário. A refeição deve ter `383 kcal` e a origem "Estimativa por IA, corrigida por você".
+6. Repita com **Escolher foto** ou **Tirar foto**; uma imagem pequena/sem dados pessoais basta. O mock não envia a imagem ao Gemini. A origem gravada é `IMAGE`.
 
-A fixture devolve os mesmos macros para todos os textos e fotos: este teste valida câmera/galeria, multipart, JWT, API e persistência, **não** a qualidade de visão computacional ou NLP.
+A fixture devolve os mesmos alimentos para todos os textos e fotos: este teste valida câmera/galeria, multipart, JWT, API e persistência, **não** a qualidade de visão computacional ou NLP.
 
 ## 5. Percorrer gestão de treinos e séries
 

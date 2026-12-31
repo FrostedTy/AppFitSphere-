@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { GoalsCard } from "../components/GoalsCard";
-import { MealAnalysis } from "../components/MealAnalysis";
 import { MealEditor } from "../components/MealEditor";
 import { Btn, s } from "../components/PlanEditor";
 import { WaterCard } from "../components/WaterCard";
@@ -43,8 +42,7 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
     [error, fail] = useState(""),
     [message, say] = useState("");
   const [editing, edit] = useState<Editing | null>(null),
-    [asking, ask] = useState(""),
-    [estimating, estimate] = useState(false);
+    [asking, ask] = useState("");
   const [noticed, notice] = useState(() => !!db.read("meals-notice"));
   const today = dayOf(new Date()),
     day = picked ?? today;
@@ -246,25 +244,6 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
             </View>
           );
         })}
-
-        {book.analysis && (
-          <View style={{ gap: 12 }}>
-            <Btn
-              t={estimating ? "Fechar estimativa por IA" : "Estimar com IA"}
-              go={() => estimate((x) => !x)}
-            />
-            {estimating && (
-              <MealAnalysis
-                owner={db.owner}
-                token={token}
-                saved={() => {
-                  go(null);
-                  void refresh();
-                }}
-              />
-            )}
-          </View>
-        )}
       </ScrollView>
       {editing && (
         <MealEditor
@@ -273,11 +252,12 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
           rows={book.rows}
           favorites={book.favorites}
           lookup={book.barcode ? (code) => readBarcode(token, code) : undefined}
+          ai={book.analysis ? { owner: db.owner, token } : undefined}
           close={() => edit(null)}
-          save={(dish, at, source) => {
+          save={(dish, at, source, adjusted) => {
             // Errors stay inside the editor, with what was typed.
             if (editing.meal) db.meals.edit(editing.meal.id, dish, at, source);
-            else db.meals.add(dish, at, source);
+            else db.meals.add(dish, at, source, adjusted);
             edit(null);
             go(dayOf(at));
             say(editing.meal ? "Correção salva." : "Refeição salva.");

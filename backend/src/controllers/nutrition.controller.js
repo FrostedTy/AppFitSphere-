@@ -1,62 +1,8 @@
-import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { asyncHandler, HttpError, parseOrThrow, uuidSchema } from "../lib/http.js";
 import { env } from "../config/env.js";
 import prisma from "../lib/prisma.js";
-
-/**
- * Prompt de sistema enviado em toda análise.
- * A redundância entre prompt e JSON Schema reduz respostas conversacionais
- * e torna o contrato explícito para o modelo e para o backend.
- */
-export const NUTRITION_SYSTEM_PROMPT = `Você é um estimador nutricional para um aplicativo de hipertrofia.
-Analise exclusivamente a descrição textual e/ou a imagem do alimento fornecida pelo usuário.
-Estime a quantidade total da refeição e responda EXATAMENTE com um único objeto JSON válido.
-NÃO use Markdown, NÃO use bloco de código, NÃO escreva explicações, NÃO inclua texto antes ou depois do JSON.
-O objeto deve conter SOMENTE estas quatro propriedades numéricas:
-- calories: calorias totais em kcal;
-- proteinGrams: proteína total em gramas;
-- carbohydratesGrams: carboidratos totais em gramas;
-- fatGrams: gordura total em gramas.
-Use números reais não negativos, sem unidades, sem separadores de milhar e arredondados a no máximo duas casas decimais.
-Se a imagem ou descrição tiver incerteza, faça a melhor estimativa plausível com base na porção visível/informada; nunca substitua um número por texto, null ou string.`;
-
-const nutritionJsonSchema = {
-  type: "object",
-  properties: {
-    calories: {
-      type: "number",
-      minimum: 0,
-      description: "Total de calorias da refeição em kcal."
-    },
-    proteinGrams: {
-      type: "number",
-      minimum: 0,
-      description: "Proteína total em gramas."
-    },
-    carbohydratesGrams: {
-      type: "number",
-      minimum: 0,
-      description: "Carboidratos totais em gramas."
-    },
-    fatGrams: {
-      type: "number",
-      minimum: 0,
-      description: "Gordura total em gramas."
-    }
-  },
-  required: ["calories", "proteinGrams", "carbohydratesGrams", "fatGrams"],
-  additionalProperties: false
-};
-
-const nutritionOutputSchema = z.object({
-  calories: z.number().finite().nonnegative().max(99999999),
-  proteinGrams: z.number().finite().nonnegative().max(99999999),
-  carbohydratesGrams: z.number().finite().nonnegative().max(99999999),
-  fatGrams: z.number().finite().nonnegative().max(99999999)
-}).strict();
-
-const gemini = env.GEMINI_API_KEY ? new GoogleGenAI({ apiKey: env.GEMINI_API_KEY }) : null;
+import { askForDraft, reserveEstimate } from "../nutrition/estimate.js";
 
 const historyQuerySchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -64,23 +10,6 @@ const historyQuerySchema = z.object({
 }).strict();
 
 function httpError(status, message) { return new HttpError(status, message); }
-
-function buildGeminiInput(description, imageFile) {
-  const text = description || "Identifique os alimentos, estime as porções e calcule os macronutrientes da refeição mostrada.";
-
-  if (!imageFile) {
-    return text;
-  }
-
-  return [
-    { type: "text", text },
-    {
-      type: "image",
-      data: imageFile.buffer.toString("base64"),
-      mime_type: imageFile.mimetype
-    }
-  ];
-}
 
 function localDateAt(instant, timeZone) {
   const fields = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
@@ -202,81 +131,42 @@ export const deleteMeal = asyncHandler(async (req, res) => {
   res.sendStatus(204);
 });
 
-/**
- * POST /api/v1/nutrition/analyze
- *
- * Texto: application/json { "description": "..." }
- * Foto: multipart/form-data com campo "image" e, opcionalmente, "description".
- */
-export async function analyzeMeal(req, res, next) {
-  try {
-    if (!z.object({description:z.string().max(5000).optional()}).strict().safeParse(req.body ?? {}).success)
-      throw httpError(400,"Descrição inválida.");
-    const description = typeof req.body?.description === "string"
-      ? req.body.description.trim()
-      : "";
-
-    if (!description && !req.file) {
-      throw httpError(400, "Informe uma descrição ou envie uma imagem no campo image.");
-    }
-
-    let rawJson;
-    const analysisMode = env.NUTRITION_AI_MODE;
-
-    if (analysisMode === "mock") {
-      // Fixture fixa para E2E: não usa Gemini e nunca deve ser habilitada fora de NODE_ENV=test.
-      rawJson = { calories: 520, proteinGrams: 45, carbohydratesGrams: 65, fatGrams: 12 };
-    } else {
-      if (!gemini) throw httpError(503,"Análise indisponível.");
-      const interaction = await gemini.interactions.create({
-        model: env.GEMINI_MODEL,
-        input: buildGeminiInput(description, req.file),
-        system_instruction: NUTRITION_SYSTEM_PROMPT,
-        response_format: {
-          type: "text",
-          mime_type: "application/json",
-          schema: nutritionJsonSchema
-        },
-        generation_config: {
-          max_output_tokens: 300
-        },
-        // Fotos de refeições e informações de saúde não precisam ser retidas pela API.
-        store: false
-      });
-
-      const rawText = interaction.output_text?.trim();
-      if (!rawText) throw httpError(502, "O Gemini não retornou uma resposta nutricional.");
-
-      try {
-        rawJson = JSON.parse(rawText);
-      } catch (error) {
-        throw httpError(502, "O Gemini retornou um JSON inválido.", error);
-      }
-    }
-
-    const parsed = nutritionOutputSchema.safeParse(rawJson);
-
-    if (!parsed.success) {
-      throw httpError(502, "A resposta do Gemini não respeitou o contrato nutricional.", parsed.error);
-    }
-
-    // A foto é processada em memória; somente origem, descrição e macros são persistidos.
-    const meal = await prisma.meal.create({
-      data: {
-        userId: req.auth.userId,
-        source: req.file ? "IMAGE" : "TEXT",
-        description: analysisMode === "mock"
-          ? `[E2E MOCK] ${description || (req.file ? "análise de foto de teste" : "análise de texto de teste")}`
-          : description || null,
-        calories: parsed.data.calories,
-        proteinGrams: parsed.data.proteinGrams,
-        carbohydratesGrams: parsed.data.carbohydratesGrams,
-        fatGrams: parsed.data.fatGrams
-      }
-    });
-
-    return res.status(201).json({ ...serializeMeal(meal), analysisMode });
-  } catch (error) {
-    return next(error);
-  }
+const estimateBody = z.object({ description: z.string().max(5000).optional() }).strict();
+async function draft(req) {
+  const description = parseOrThrow(estimateBody, req.body ?? {}, "Descrição inválida.").description?.trim() ?? "";
+  if (!description && !req.file) throw httpError(400, "Informe uma descrição ou envie uma imagem no campo image.");
+  if (env.NUTRITION_AI_MODE !== "mock" && !env.GEMINI_API_KEY) throw httpError(503, "Análise indisponível.");
+  const { left } = await reserveEstimate(req.auth.userId);
+  return { description, left, items: await askForDraft(description, req.file) };
 }
+
+/**
+ * POST /api/v1/nutrition/estimate
+ *
+ * JSON with "description" or multipart with "image" and an optional "description". Returns a draft and stores
+ * neither the content nor the answer. The meal is saved by the diary, after the person reviews it.
+ */
+export const estimateMeal = asyncHandler(async (req, res) => {
+  const { items, left } = await draft(req);
+  res.json({ items, left, simulated: env.NUTRITION_AI_MODE === "mock" });
+});
+
+/** POST /api/v1/nutrition/analyze. Kept for installed versions, which expect four totals already saved. */
+export const analyzeMeal = asyncHandler(async (req, res) => {
+  const { description, items } = await draft(req);
+  // That format has no way to say "unknown", so an incomplete estimate is refused instead of becoming zero.
+  const total = (key) => items.reduce((sum, x) => sum + (x[key] * x.grams) / 100, 0);
+  const complete = items.filter((x) => x.grams !== null && Object.keys(labels).every((k) => x[k] !== null));
+  if (env.NUTRITION_AI_MODE === "mock") items.splice(0, items.length, ...complete);
+  else if (!items.length || complete.length < items.length) throw httpError(502, "Estimativa incompleta.");
+  const mock = env.NUTRITION_AI_MODE === "mock";
+  const meal = await prisma.meal.create({
+    data: {
+      userId: req.auth.userId,
+      source: req.file ? "IMAGE" : "TEXT",
+      description: mock ? "[E2E MOCK] " + (description || "análise de foto de teste") : description || null,
+      ...Object.fromEntries(Object.keys(labels).map((k) => [k, Number(total(k).toFixed(2))])),
+    },
+  });
+  res.status(201).json({ ...serializeMeal(meal), analysisMode: env.NUTRITION_AI_MODE });
+});

@@ -80,9 +80,9 @@ const content = {
   carbohydratesGrams: amount(5000),
   fatGrams: amount(5000),
 };
-// Values typed by the person, from the food table of the app, from a package or from both. Estimates are only
-// created by the server.
-const source = z.enum(["MANUAL", "TACO", "OPEN_FOOD_FACTS", "MIXED"]).optional();
+// Values typed by the person, from the food table of the app, from a package or from both. TEXT and IMAGE are AI
+// estimates, which reach the diary only after the person reviews and saves them.
+const source = z.enum(["MANUAL", "TACO", "OPEN_FOOD_FACTS", "MIXED", "TEXT", "IMAGE"]).optional();
 const keys = { id: uuidSchema, owner: uuidSchema };
 // The app refuses future meals. One day of tolerance keeps a fast device clock from blocking the queue.
 const consumedAt = z
@@ -91,7 +91,17 @@ const consumedAt = z
   .refine((x) => Date.parse(x) <= Date.now() + DAY);
 const goal = (max, step) => z.number().positive().max(max).multipleOf(step).nullable();
 const change = z.discriminatedUnion("action", [
-  z.object({ ...keys, action: z.literal("add"), consumedAt, source, ...content }).strict(),
+  z
+    .object({
+      ...keys,
+      action: z.literal("add"),
+      consumedAt,
+      source,
+      // When the person changed the estimate before saving it.
+      at: z.string().datetime().optional(),
+      ...content,
+    })
+    .strict(),
   z
     .object({ ...keys, action: z.literal("edit"), at: z.string().datetime(), consumedAt, source, ...content })
     .strict(),
@@ -114,6 +124,9 @@ const change = z.discriminatedUnion("action", [
     .strict(),
 ]);
 
+// A device with a fast clock must not win over later changes.
+const notLater = (at) => new Date(Math.min(Date.parse(at), Date.now()));
+
 /** PUT /api/v1/nutrition/diary, one change from the device queue. */
 export const changeDiary = mutation(
   200,
@@ -124,11 +137,13 @@ export const changeDiary = mutation(
     const { action, id, owner, at, name, ...data } = op;
     const mine = { id, userId };
     if (action === "add")
-      await tx.meal.create({ data: { source: "MANUAL", ...data, ...mine, description: name } });
+      await tx.meal.create({
+        data: { source: "MANUAL", ...data, ...mine, description: name, editedAt: at && notLater(at) },
+      });
     else if (action === "edit") {
       // The device may have been offline. The latest correction made by the person prevails, and a
       // correction never brings back a meal deleted on another device.
-      const editedAt = new Date(Math.min(Date.parse(at), Date.now()));
+      const editedAt = notLater(at);
       await tx.meal.updateMany({
         where: { ...mine, OR: [{ editedAt: null }, { editedAt: { lte: editedAt } }] },
         data: { ...data, description: name, editedAt },
@@ -140,7 +155,7 @@ export const changeDiary = mutation(
     else if (action === "undrink") await tx.waterEntry.deleteMany({ where: mine });
     else {
       // As with corrections, the latest decision prevails when two devices changed the goals.
-      const goalsSetAt = new Date(Math.min(Date.parse(at), Date.now()));
+      const goalsSetAt = notLater(at);
       await tx.user.updateMany({
         where: { id: userId, OR: [{ goalsSetAt: null }, { goalsSetAt: { lte: goalsSetAt } }] },
         data: { goalsSetAt, ...Object.fromEntries(Object.entries(goalColumns).map(([k, column]) => [column, data[k]])) },

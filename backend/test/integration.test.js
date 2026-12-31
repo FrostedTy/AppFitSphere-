@@ -1302,7 +1302,7 @@ test("diary: manual meals keep missing values, replay safely and stay isolated",
     { fatGrams: 1.234 },
     { proteinGrams: "10" },
     { consumedAt: new Date(Date.now() + 2 * 86400000).toISOString() },
-    { source: "IMAGE" },
+    { source: "OTHER" },
     { userId: b.user.id },
   ])
     await write8(a, meal8(a, bad), 400);
@@ -1325,7 +1325,7 @@ test("diary: values from the food table keep their origin and open in installed 
     write8(a, { ...rest, action: "edit", at: new Date().toISOString(), ...extra }, status);
   await fix({ name: "Outro nome" });
   assert.deepEqual([(await day())[0].source, (await day())[0].name], ["TACO", "Outro nome"]);
-  await fix({ source: "TEXT" }, 400);
+  await fix({ source: "OTHER" }, 400);
   await fix({ source: "MANUAL" });
   assert.equal((await day())[0].source, "MANUAL");
   await fix({ source: "TACO" });
@@ -1553,6 +1553,129 @@ test("consents: proof, replay, withdrawal, erasure, order of decisions and isola
   await decide(b, decision(b, "revoke", ai));
   await post(b, "/nutrition/analyze", { description: "rice" }, 403);
 });
+test("estimate: a draft is never saved, one request is sent and bad answers are refused", async (t) => {
+  const { env } = await import("../src/config/env.js");
+  const { draftOf } = await import("../src/nutrition/estimate.js");
+  const url = "/nutrition/estimate",
+    ask = { description: "arroz e frango" },
+    real = globalThis.fetch,
+    asked = [];
+  const food = (extra) => ({ name: "Arroz", grams: 150, calories: 128, proteinGrams: 2.5, carbohydratesGrams: 28, fatGrams: 0.2, ...extra });
+  const reply = (value, status = "completed") => () =>
+    Response.json({ id: "x", status, steps: [{ type: "model_output", content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value) }] }] });
+  let answer = reply({ items: [food(), food({ name: "Molho", grams: null, calories: 5000, fatGrams: null })] });
+  globalThis.fetch = async (target, options) => {
+    const request = target instanceof Request ? target : null;
+    if (!(request?.url ?? String(target)).startsWith("https://generativelanguage.googleapis.com/")) return real(target, options);
+    asked.push(await (request ?? new Request(target, options)).text());
+    return answer();
+  };
+  t.after(() => {
+    globalThis.fetch = real;
+    Object.assign(env, { GEMINI_API_KEY: "", NUTRITION_AI_DAILY_PER_USER: 10, NUTRITION_AI_DAILY_TOTAL: 90 });
+  });
+  // Created in the database, because the limit for new accounts is shared by the whole suite.
+  const person = async (name) => {
+    const user = await prisma.user.create({ data: { name, email: name + "@example.org", passwordHash: "x" } });
+    const { id: sid } = await prisma.authSession.create({ data: { userId: user.id, expiresAt: new Date(Date.now() + 3600000) } });
+    const accessToken = jwt.sign({ sid, sub: user.id }, process.env.JWT_SECRET, { issuer: "hipertrofia-app-api", expiresIn: "15m" });
+    return { user, accessToken };
+  };
+  const [ia, other] = [await person("ia"), await person("ia-b")];
+  // The limit per minute is also active. This starts another minute for both.
+  const { pace } = await import("../src/routes/nutrition.routes.js");
+  const nextMinute = () => [ia, other].forEach((x) => pace.resetKey(x.user.id));
+  const meals = () => prisma.meal.count({ where: { userId: { in: [ia.user.id, other.user.id] } } });
+
+  await post(null, url, ask, 401);
+  // Even with CONSENT_REQUIRED off, nothing goes without an authorization.
+  assert.equal((await post(ia, url, ask, 403)).error, "CONSENT_REQUIRED");
+  for (const user of [ia, other]) await decide(user, decision(user, "accept", { purpose: "meal_ai" }));
+  await post(ia, url, ask, 503);
+  env.GEMINI_API_KEY = "test-key";
+  await post(ia, url, {}, 400);
+  await post(ia, url, { ...ask, userId: other.user.id }, 400);
+  assert.equal(asked.length, 0);
+  assert.equal(await prisma.aiUsage.count({ where: { userId: ia.user.id } }), 0, "refused requests are not counted");
+
+  const result = await post(ia, url, ask, 200);
+  assert.deepEqual(result, {
+    items: [food(), food({ name: "Molho", grams: null, calories: null, fatGrams: null })],
+    left: 9,
+    simulated: false,
+  });
+  assert.equal(await meals(), 0);
+  const sent = JSON.parse(asked[0]);
+  assert.equal(sent.store, false);
+  assert.deepEqual(sent.generation_config, { max_output_tokens: 4000, thinking_level: "low" });
+  assert.ok(!asked[0].includes(ia.user.id) && !asked[0].includes(ia.user.email));
+
+  // Cut, invalid or failed answers reach the app as a failure, after a single request.
+  const silent = console.error;
+  console.error = () => {};
+  try {
+    for (const bad of [reply('{"items":[', "incomplete"), reply("texto"), reply({ items: [{ name: "x" }] }), () => Response.json({}, { status: 503 })]) {
+      const before = asked.length;
+      nextMinute();
+      answer = bad;
+      await post(ia, url, ask, 502);
+      assert.equal(asked.length, before + 1);
+    }
+  } finally {
+    console.error = silent;
+  }
+  answer = reply({ items: [] });
+  assert.deepEqual((await post(ia, url, ask, 200)).items, []);
+
+  nextMinute();
+  for (let i = 0; i < 8; i++) await post(ia, url, {}, 400);
+  assert.equal((await post(ia, url, ask, 429)).error, "RATE_LIMIT");
+  nextMinute();
+  env.NUTRITION_AI_DAILY_PER_USER = 7;
+  const count = async (userId) => (await prisma.aiUsage.findUnique({ where: { userId } })).count;
+  assert.equal(await count(ia.user.id), 6);
+  const total = asked.length;
+  // Two at once: only one fits.
+  const race = await Promise.all([0, 1].map(() => fetch(base + url, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + ia.accessToken }, body: JSON.stringify(ask) })));
+  assert.deepEqual(race.map((x) => x.status).sort(), [200, 429]);
+  assert.equal((await post(ia, url, ask, 429)).error, "AI_LIMIT");
+  assert.equal(asked.length, total + 1);
+  assert.equal((await post(other, url, ask, 200)).left, 6, "the limit of one person does not affect another");
+  await prisma.aiUsage.update({ where: { userId: ia.user.id }, data: { day: new Date("2026-01-01") } });
+  assert.equal((await post(ia, url, ask, 200)).left, 6, "a new day starts over");
+  // The total survives the deletion of an account and blocks everybody.
+  const spent = (await prisma.aiDailyTotal.findMany()).reduce((sum, x) => sum + x.count, 0);
+  assert.equal(spent, asked.length);
+  env.NUTRITION_AI_DAILY_TOTAL = spent;
+  await prisma.user.delete({ where: { id: ia.user.id } });
+  assert.equal(await prisma.aiUsage.count({ where: { userId: ia.user.id } }), 0);
+  assert.match((await post(other, url, ask, 429)).message, /para todos/);
+  assert.equal(await count(other.user.id), 1, "a refused request is not counted");
+  assert.equal(asked.length, spent);
+
+  // Installed versions: the same limits, and an incomplete estimate never becomes zero.
+  env.NUTRITION_AI_DAILY_TOTAL = 90;
+  answer = reply({ items: [food(), food({ name: "Feijão", grams: 100 })] });
+  const old = await post(other, "/nutrition/analyze", ask);
+  assert.deepEqual([old.source, old.calories, old.proteinGrams], ["TEXT", 320, 6.25]);
+  answer = reply({ items: [food({ grams: null })] });
+  await post(other, "/nutrition/analyze", ask, 502);
+  assert.equal(await meals(), 1);
+
+  // The diary accepts a reviewed estimate and remembers whether it was changed.
+  const at = "2026-05-23T12:00:00.000Z";
+  for (const [extra, edited] of [[{ source: "IMAGE" }, false], [{ source: "TEXT", at }, true]]) {
+    const op = meal8(other, { consumedAt: at, ...extra });
+    await write8(other, op);
+    const day = await get(other, "/nutrition/diary?from=2026-05-23T00:00:00.000Z&to=2026-05-24T00:00:00.000Z");
+    assert.deepEqual([day.meals[0].source, day.meals[0].edited], [extra.source, edited]);
+    await write8(other, { action: "remove", id: op.id, owner: other.user.id });
+  }
+
+  const [odd] = draftOf({ items: [food({ name: " <i>\u0000Bolo ", proteinGrams: 60, carbohydratesGrams: 60, fatGrams: -1 }), food({ name: " " })] });
+  assert.deepEqual(odd, food({ name: "i Bolo", proteinGrams: null, carbohydratesGrams: null, fatGrams: null }));
+  assert.throws(() => draftOf({ items: Array(21).fill(food()) }));
+});
 test("two devices: offline measurement after a remote withdrawal waits for a new decision", async (t) => {
   const { DatabaseSync } = await import("node:sqlite");
   const { training, sqlite } = await import("../../frontend/src/utils/local.ts");
@@ -1634,6 +1757,7 @@ test("export: every kind of account data, nothing secret and nothing from others
     meals: "refeicoes",
     favoriteMeals: "refeicoesFavoritas",
     water: "agua",
+    aiUsage: "usoDaIa",
     workouts: "treinos",
     bodyWeightEntries: "medidas",
   };

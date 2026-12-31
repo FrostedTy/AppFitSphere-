@@ -2,14 +2,37 @@
 
 Todos os endpoints exigem `Authorization: Bearer <accessToken>`; o usuário é obtido exclusivamente de `req.auth.userId`.
 
-## Analisar e salvar uma refeição
+## Estimar uma refeição (app atual)
+
+`POST /api/v1/nutrition/estimate` recebe `{ "description": "200 g de frango" }` ou `multipart/form-data` com `image` (JPEG, PNG ou WebP, até 10 MB) e `description` opcional. **Não grava** o conteúdo nem a resposta.
+
+```json
+{
+  "items": [
+    { "name": "Arroz branco cozido", "grams": 150, "calories": 128, "proteinGrams": 2.5, "carbohydratesGrams": 28.1, "fatGrams": 0.2 }
+  ],
+  "left": 9,
+  "simulated": false
+}
+```
+
+- Os valores são por 100 g. `null` quer dizer que a IA não soube, ou que o valor era impossível. Em `grams`, a pessoa informa a quantidade.
+- Lista vazia: nenhum alimento reconhecido. `left`: estimativas que restam hoje.
+- Sempre exige a autorização `meal_ai` (403 `CONSENT_REQUIRED`).
+- Limites: 8 por minuto por pessoa, somando as duas rotas (429 `RATE_LIMIT`); por dia, `NUTRITION_AI_DAILY_PER_USER` (10) e `NUTRITION_AI_DAILY_TOTAL` (90), no horário de Brasília (429 `AI_LIMIT`). A contagem fica no banco e inclui tentativas que falharam.
+- Sem IA no servidor: 503. Falha ou resposta inválida: 502. A API não tenta de novo sozinha, porque cada envio pode ser cobrado.
+
+A refeição revisada entra pelo diário, com `source` `TEXT` ou `IMAGE`.
+
+## Analisar e salvar uma refeição (versões instaladas)
 
 `POST /api/v1/nutrition/analyze`
 
 - Texto: `application/json` com `{ "description": "200 g de frango e 150 g de arroz" }`.
 - Foto: `multipart/form-data`, campo `image` e campo `description` opcional.
 - A imagem é mantida em memória para a chamada Gemini e nunca é gravada na coluna `image_uri`.
-- Só após a resposta Gemini ser validada contra o schema de macros, o backend cria uma linha em `meals` com `user_id`, origem (`TEXT` ou `IMAGE`), descrição, macros e timestamps.
+- Usa a mesma estimativa e os mesmos limites da rota acima e soma os itens. Se faltar algum valor, responde 502, porque este formato não aceita ausência.
+- Só após a validação, o backend cria uma linha em `meals` com `user_id`, origem (`TEXT` ou `IMAGE`), descrição, macros e timestamps.
 
 Resposta `201 Created` — objeto da refeição persistida:
 
@@ -59,8 +82,8 @@ Erros da Gemini ou validação acontecem antes da escrita; falha no banco retorn
 
 | `action` | Outros campos |
 | --- | --- |
-| `add` | `consumedAt`, os dados da refeição e, opcional, `source` (`MANUAL`, o padrão, `TACO`, `OPEN_FOOD_FACTS` ou `MIXED`) |
-| `edit` | O mesmo, mais `at`, a hora em que a pessoa corrigiu. Sem `source`, a origem não muda |
+| `add` | `consumedAt`, os dados da refeição e, opcional, `source` (`MANUAL`, o padrão, `TACO`, `OPEN_FOOD_FACTS`, `MIXED`, `TEXT` ou `IMAGE`). `at`, também opcional, diz que a pessoa ajustou a estimativa antes de salvar |
+| `edit` | O mesmo, com `at` obrigatório, a hora em que a pessoa corrigiu. Sem `source`, a origem não muda |
 | `remove` | Nenhum |
 | `favorite` | Os dados da refeição, sem `consumedAt` |
 | `unfavorite` | Nenhum |
@@ -114,6 +137,6 @@ O resultado contém somente refeições do usuário autenticado e do dia solicit
 
 ## Frontend
 
-O diário grava primeiro no aparelho e envia por uma fila separada por conta ([`meals.ts`](../frontend/src/utils/meals.ts)). Funciona sem internet, avisa o que aguarda envio e nunca trata um dia não carregado como vazio. A estimativa por IA continua usando o POST acima e exige conexão. O app não inventa metas nem dados de refeições.
+O diário grava primeiro no aparelho e envia por uma fila separada por conta ([`meals.ts`](../frontend/src/utils/meals.ts)). Funciona sem internet, avisa o que aguarda envio e nunca trata um dia não carregado como vazio. A estimativa por IA exige conexão; salvar o rascunho revisado, não. O app não inventa metas nem dados de refeições.
 
 O modelo `Meal` já consta no `schema.prisma`. A migração inicial versionada `20260927123000_init` cria `meals` e as demais tabelas do starter. Em banco novo, aplique-a conforme o README raiz (`npx prisma migrate dev`). Em banco existente com tabelas já criadas fora das migrations, não reaplique a migração inicial sem antes fazer baseline/verificar o estado, para evitar tentativa de recriar tabelas.

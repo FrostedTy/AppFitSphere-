@@ -9,13 +9,13 @@ const latest = (db, userId, purpose) =>
   db.consent.findFirst({ where: { userId, purpose }, orderBy: [{ recordedAt: "desc" }, { id: "desc" }] });
 
 // Earlier app versions cannot ask. Until CONSENT_REQUIRED is on, only an explicit withdrawal blocks them.
-export async function requireConsent(db, userId, purpose) {
+export async function requireConsent(db, userId, purpose, always = env.CONSENT_REQUIRED) {
   const row = await latest(db, userId, purpose);
-  if (row ? row.revokedAt : env.CONSENT_REQUIRED)
+  if (row ? row.revokedAt : always)
     throw new HttpError(403, "Esta ação precisa da sua autorização.", { code: "CONSENT_REQUIRED" });
 }
-export const consentFor = (purpose) => (req, _res, next) =>
-  requireConsent(prisma, req.auth.userId, purpose).then(() => next(), next);
+export const consentFor = (purpose, always) => (req, _res, next) =>
+  requireConsent(prisma, req.auth.userId, purpose, always).then(() => next(), next);
 
 export const listConsents = asyncHandler(async (req, res) => {
   const items = await prisma.consent.findMany({

@@ -1,6 +1,6 @@
 # Etapa 8, entrega 5 • IA com revisão e voz, plano
 
-Situação em 31/12/2026: **proposta, sem código**. Nada foi ligado nem contratado. Os preços e as regras vieram da documentação do Google nesta data.
+Situação em 31/12/2026: **parte A feita só no código**, com IA simulada. As partes B, C e D não começaram. Nada foi ligado nem contratado. Os preços e as regras vieram da documentação do Google nesta data.
 
 ## Recomendação
 
@@ -9,7 +9,7 @@ Situação em 31/12/2026: **proposta, sem código**. Nada foi ligado nem contrat
 3. Usar só a **cota paga** com pessoas reais, com limite por pessoa e teto mensal.
 4. Começar o teste pelo Gemini 3.5 Flash-Lite. Só subir para o 3.8 Flash se a diferença de acerto compensar um custo cerca de 6 vezes maior.
 
-## Como está hoje
+## Como era antes da parte A
 
 | Item | Situação no código |
 | --- | --- |
@@ -92,22 +92,37 @@ Os [termos](https://aistudio.google.com/docs/terms) também proíbem usar o serv
 ## Mudanças técnicas
 
 - **API:** nova rota que devolve o rascunho sem gravar. A rota atual continua para versões instaladas.
-- **Banco:** uma tabela com a contagem diária por pessoa, sem descrição nem foto. Entra em "Baixar meus dados" e na exclusão da conta.
+- **Banco:** uma tabela com a contagem do dia por pessoa, sem descrição nem foto, e outra com o total do dia, sem dado pessoal. A primeira entra em "Baixar meus dados" e na exclusão da conta.
 - **Diário:** passa a aceitar a origem de IA quando a pessoa confirma o rascunho.
 - **IA:** lista de alimentos em formato fixo, conferida no servidor. Pensamento no nível mais baixo e folga no limite de resposta. Texto escrito na foto é tratado como conteúdo, não como ordem.
 - **Autorização:** o texto atual cita os dois tipos de cota. Definida a paga, vale uma nova versão, mais clara, com revisão jurídica.
 - **Beta:** ligar a IA exige mudar a trava de segurança do ambiente. Isso seria um passo separado, com sua autorização.
 
+## Como ficou a parte A (só no código)
+
+- "Estimar com IA" abre um rascunho com cada alimento. A pessoa corrige a quantidade, retira, acrescenta ou troca pelo alimento parecido da TACO. Só "Salvar no diário" grava.
+- A resposta tem folga de 4.000 tokens e pensamento baixo. A biblioteca do Google faria até cinco tentativas sozinha; agora é só uma.
+- Limites guardados no banco: 10 por pessoa e 90 no total, por dia, no horário de Brasília. Noventa por dia custariam cerca de US$ 5 por mês no 3.5 Flash-Lite. Toda tentativa enviada conta, mesmo se falhar.
+- A rota antiga, usada pelas versões instaladas, passou a seguir os mesmos limites. Ela ainda grava direto e recusa estimativa incompleta.
+- A rota nova sempre exige a autorização da pessoa.
+- A foto é reduzida para 1.600 pixels no maior lado.
+
+**Evidência:** 66 testes de integração da API em banco isolado, com a migração em banco vazio e com dados, e 1 teste da Beta; 126 testes do app; TypeScript; exportações Android e web. Nos testes, um serviço falso no lugar do Google confirmou um só envio por pedido e a recusa de resposta cortada ou inválida. Na versão web, com IA simulada: autorização, foto, quantidade faltando, troca pela TACO, servidor fora do ar, limite diário e resposta perdida sem duplicar.
+
+**Falta:** qualquer chamada real ao Gemini (parte C) e câmera em Android real. O texto da autorização diz que o app guarda a descrição; na rota nova, ele guarda só o que a pessoa salva. Ajustar na parte D, junto com a cota.
+
+**Publicação:** a migração `20261231210000_ai_usage` só cria duas tabelas. A ordem é banco, API e app.
+
 ## Entrega em partes
 
 | Parte | O que inclui | Custo | Depende de você |
 | --- | --- | --- | --- |
-| A. Revisão | Rascunho por alimento, limites e correção da resposta cortada, com IA simulada | Zero | Só aprovar |
+| A. Revisão (feita só no código) | Rascunho por alimento, limites e correção da resposta cortada, com IA simulada | Zero | Autorizar o envio ao GitHub |
 | B. Voz | Ditar a refeição, também sem IA | Zero | Teste no celular |
 | C. Teste de qualidade | 30 refeições pesadas, em 2 modelos | Menos de US$ 1 de uso, mais a compra mínima se for na cota paga | Fotos, pesos e chave do Gemini |
 | D. Ligar | Cota paga, tetos, texto de autorização e publicação | Conforme o uso | Idade mínima, revisão jurídica e autorização |
 
-As partes A e B podem ser feitas agora, só no computador e sem APK novo. A e B completam o código da entrega 5; sem C e D, a IA continua desligada.
+A parte B pode ser feita agora, só no computador e sem APK novo. A e B completam o código da entrega 5; sem C e D, a IA continua desligada.
 
 ## Teste de qualidade (parte C)
 
@@ -130,7 +145,7 @@ A chave deve ser criada por você e guardada só no servidor ou no arquivo local
 
 ## Decisões do responsável
 
-1. Aprovar as partes A e B.
+1. Aprovar a parte B. A parte A foi aprovada em 31/12/2026.
 2. Cota paga ou IA desligada no lançamento. Recomendo a paga, e desligada até o teste de qualidade.
 3. Teto mensal. Sugestão para começar: US$ 5.
 4. Limite por pessoa. Sugestão: 10 análises por dia.

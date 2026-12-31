@@ -1,13 +1,14 @@
 import { taco } from "../data/taco.ts";
 import { normalize } from "./analysis.ts";
-import { lookedUp, macroKeys, type Dish, type Macro, type Source } from "./meals.ts";
+import { isEstimate, lookedUp, macroKeys, type Dish, type Macro, type Source } from "./meals.ts";
 
 // Per 100 g of edible portion, or per 100 ml of a drink with a package. null means the source does not inform it.
 export type Food = Record<Macro, number | null> & {
-  // Number in the table or barcode.
+  // Number in the table, barcode or position in the estimate.
   id: number | string;
   name: string;
-  source?: "OPEN_FOOD_FACTS";
+  // Absent in foods from the table.
+  source?: "OPEN_FOOD_FACTS" | "TEXT" | "IMAGE";
   unit?: "g" | "ml";
   serving?: number | null;
 };
@@ -124,6 +125,9 @@ export function mealOf(items: Item[]): Omit<Dish, "kind"> {
 
 /** Where the values of a meal built here come from. */
 export function originOf(items: Item[]): Source {
+  // One estimated food is enough for the total to be an estimate.
+  const estimate = items.find((x) => x.food.source && isEstimate(x.food.source));
+  if (estimate) return estimate.food.source!;
   const packages = items.filter((x) => x.food.source).length;
   return !packages ? "TACO" : packages === items.length ? "OPEN_FOOD_FACTS" : "MIXED";
 }
@@ -138,12 +142,24 @@ export function sourceOf(
   rows: (Record<Macro, number | null> & { name: string | null; source: string })[],
 ): Source | undefined {
   if (macroKeys.every((k) => dish[k] === null)) return meal && !own(meal.source) ? undefined : "MANUAL";
-  if (given && same(dish, given)) return given.source;
+  // An estimate corrected by hand is still an estimate.
+  if (given && (same(dish, given) || isEstimate(given.source))) return given.source;
   if (meal && same(dish, meal)) return own(meal.source) ? meal.source : undefined;
   // Repeating a meal or a favorite keeps the origin of the values that were copied.
-  const copied = rows.find((x) => x.source in lookedUp && x.name === dish.name && same(dish, x));
+  const copied = rows.find((x) => x.source !== "MANUAL" && known(x.source) && x.name === dish.name && same(dish, x));
   if (copied) return copied.source as Source;
-  // An estimate corrected by hand is still an estimate.
   return meal && !own(meal.source) ? undefined : "MANUAL";
+}
+const known = (source: string) => source in lookedUp || isEstimate(source);
+/** Whether a new record saved as an estimate differs from what the AI answered. */
+export function adjustedFrom(
+  dish: Dish,
+  base: Record<Macro, number | null> | null | undefined,
+  rows: (Record<Macro, number | null> & { name: string | null; source: string; edited: boolean })[],
+) {
+  // undefined: no estimate in this record, so it repeats an earlier one.
+  if (base === undefined)
+    return !!rows.find((x) => isEstimate(x.source) && x.name === dish.name && same(dish, x))?.edited;
+  return base === null || !same(dish, base);
 }
 const own = (source: string): source is Source => source === "MANUAL" || source in lookedUp;

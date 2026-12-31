@@ -39,7 +39,8 @@ O Fit Sphere é destinado a pessoas com `[[18 anos]]` ou mais. Se soubermos que 
 | Peso, medidas corporais e observações | Mostrar sua evolução. Podem revelar informações de saúde | Seu consentimento |
 | Refeições que você digita: nome, horário, porção, calorias e nutrientes, e suas favoritas | Montar seu diário alimentar | `[[Base legal a confirmar na revisão jurídica.]]` |
 | Suas metas diárias de calorias, nutrientes e água, e a água que você registra | Mostrar seu dia ao lado das metas que você definiu | `[[Base legal a confirmar na revisão jurídica.]]` |
-| Descrição da refeição enviada à IA, calorias e nutrientes estimados | Estimar e mostrar sua ingestão | Seu consentimento |
+| Descrição da refeição enviada à IA | Fazer a estimativa. Guardamos só a refeição que você revisar e salvar | Seu consentimento |
+| Quantas estimativas por IA você pediu no último dia de uso | Aplicar o limite diário | `[[Base legal a confirmar na revisão jurídica.]]` |
 | Foto da refeição | Fazer a estimativa. Não guardamos a foto em nossos servidores | Seu consentimento |
 | Registros de entrada na conta, de autorizações e de envios do aparelho | Manter sua conta segura, provar suas escolhas e evitar registros repetidos | Segurança e cumprimento de obrigações legais |
 
@@ -65,14 +66,14 @@ O app só pede cada permissão quando você usa o recurso, e você pode recusar:
 
 `[[Manter esta seção apenas se a IA estiver ligada no lançamento.]]`
 
-Quando você autoriza e toca em "Analisar refeição", enviamos a descrição e a foto ao Google, que usa a IA Gemini para estimar calorias e nutrientes. Não enviamos seu nome, seu e-mail nem suas medidas corporais.
+Quando você autoriza e toca em "Estimar com IA", enviamos a descrição e a foto ao Google, que usa a IA Gemini para estimar calorias e nutrientes. Não enviamos seu nome, seu e-mail nem suas medidas corporais.
 
 - Não inclua rostos, documentos nem informações de saúde.
 - Antes do envio, o app retira da foto as informações gravadas pela câmera, como data, modelo do aparelho e localização.
 - `[[Cota paga: descrever o uso conforme os termos vigentes do Google. Cota gratuita: o Google pode usar o conteúdo para melhorar os próprios produtos, inclusive com leitura por pessoas.]]`
 - O resultado é uma estimativa e pode errar. Não substitui a orientação de nutricionista ou médico.
 
-Você pode retirar a autorização na tela de Nutrição. Novos envios param, mas o que já foi enviado não volta.
+Você pode retirar a autorização em "Estimar com IA", ao registrar uma refeição. Novos envios param, mas o que já foi enviado não volta.
 
 ### 7. Com quem compartilhamos
 

@@ -85,7 +85,7 @@ Cadastro e login ficam em `/api/v1/auth/register` e `/api/v1/auth/login`. Ambos 
 
 A API de treinos inclui catálogo de exercícios, CRUD de treinos, início/finalização de sessão, registro de séries e consulta de progressão. Os endpoints usam o usuário autenticado, sem confiar em `userId` fornecido pelo cliente. Veja [docs/treinos-api.md](docs/treinos-api.md).
 
-Análise nutricional por texto ou imagem em `POST /api/v1/nutrition/analyze` exige Bearer JWT. Após validar a resposta do Gemini, o backend salva macros, origem e descrição na tabela `meals`, vinculada ao usuário do JWT. `GET /api/v1/nutrition/history` retorna refeições e totais do dia no fuso solicitado. A imagem é processada em memória e não é persistida; a chave Gemini permanece exclusivamente no backend. Veja [docs/nutricao-api.md](docs/nutricao-api.md).
+A estimativa por texto ou imagem em `POST /api/v1/nutrition/estimate` exige Bearer JWT e devolve um rascunho, sem gravar. A pessoa revisa e salva pelo diário. `POST /api/v1/nutrition/analyze` continua para versões instaladas. `GET /api/v1/nutrition/history` retorna refeições e totais do dia no fuso solicitado. A imagem é processada em memória e não é persistida; a chave Gemini permanece exclusivamente no backend. Veja [docs/nutricao-api.md](docs/nutricao-api.md).
 
 O frontend Expo inclui Login/Registro com sessão JWT, rastreamento alimentar por texto ou câmera/galeria e Gestão de Treinos. A tela de treinos cria sessões avulsas e exercícios, registra carga/repetições/descanso, marca séries concluídas e mostra a progressão de carga. Veja [frontend/README.md](frontend/README.md) para configuração e execução; para executar o fluxo completo num aparelho com IA simulada, siga [docs/teste-e2e-dispositivo.md](docs/teste-e2e-dispositivo.md).
 

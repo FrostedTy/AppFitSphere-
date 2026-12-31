@@ -42,6 +42,7 @@ model User {
   meals             Meal[]
   favoriteMeals     FavoriteMeal[]
   water             WaterEntry[]
+  aiUsage           AiUsage?
   workouts          Workout[]
   bodyWeightEntries BodyWeightEntry[]
 
@@ -83,6 +84,25 @@ model WaterEntry {
 
   @@index([userId, consumedAt])
   @@map("water_entries")
+}
+
+/// Requests made to the AI on the latest day of use. One row per person, without any content.
+model AiUsage {
+  userId String   @id @map("user_id") @db.Uuid
+  day    DateTime @db.Date
+  count  Int
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ai_usage")
+}
+
+/// Requests from everybody in a day, to limit the cost.
+model AiDailyTotal {
+  day   DateTime @id @db.Date
+  count Int
+
+  @@map("ai_daily_totals")
 }
 
 model FavoriteMeal {

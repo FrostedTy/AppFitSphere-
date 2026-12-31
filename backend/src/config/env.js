@@ -27,6 +27,9 @@ const envSchema = z
         return seconds > 0 && seconds <= 1800;
       }),
     CORS_ORIGIN: z.string().default(""),
+    // Requests to the AI in one day. The total is what limits the cost if many accounts are created.
+    NUTRITION_AI_DAILY_PER_USER: z.coerce.number().int().min(1).max(100).default(10),
+    NUTRITION_AI_DAILY_TOTAL: z.coerce.number().int().min(1).max(100000).default(90),
     // Public address sent to Open Food Facts, which asks every app for one. Empty turns the lookup off.
     FOOD_DATA_CONTACT: z.union([z.literal(""), z.string().email()]).default(""),
     // Turn on once app versions that cannot ask for consent are retired.

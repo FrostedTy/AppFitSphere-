@@ -4,10 +4,12 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { colors as c } from "../theme";
 import { localTime } from "../utils/body";
 import type { Lookup } from "../utils/barcode";
-import { originOf, sourceOf, type Item } from "../utils/foods";
+import { isAi, untouched, withEstimate, type Estimate } from "../utils/estimate";
+import { adjustedFrom, originOf, sourceOf, type Item } from "../utils/foods";
 import {
   dishOf,
   draftOf,
+  isEstimate,
   kinds,
   macroKeys,
   macros,
@@ -18,10 +20,12 @@ import {
   type Draft,
   type Favorite,
   type Kind,
+  type Macro,
   type Meal,
   type Source,
 } from "../utils/meals";
 import { FoodPicker } from "./FoodPicker";
+import { MealAnalysis, type EstimateRequest } from "./MealAnalysis";
 import { Btn, Field, s } from "./PlanEditor";
 
 export function MealEditor({
@@ -31,6 +35,7 @@ export function MealEditor({
   rows,
   favorites,
   lookup,
+  ai,
   close,
   save,
 }: {
@@ -42,8 +47,10 @@ export function MealEditor({
   favorites: Favorite[];
   // Absent when the server cannot look products up.
   lookup?: (code: string) => Promise<Lookup>;
+  // Absent when the server has no AI.
+  ai?: { owner: string; token: string };
   close: () => void;
-  save: (dish: Dish, consumedAt: string, source?: Source) => void;
+  save: (dish: Dish, consumedAt: string, source?: Source, adjusted?: boolean) => void;
 }) {
   const [first] = useState<Draft>(() =>
     draftOf(meal ?? copy ?? {}, meal ? localTime(new Date(meal.consumedAt)) : day + " " + localTime().slice(11)),
@@ -51,10 +58,14 @@ export function MealEditor({
   const [draft, set] = useState(first);
   const [error, fail] = useState("");
   const [leaving, leave] = useState(false);
-  const [picking, pick] = useState(false),
+  const [step, go] = useState<"meal" | "foods" | "ai">("meal"),
     [items, setItems] = useState<Item[]>([]),
     // What the search filled in last. Used to tell the origin and not to replace a name typed by hand.
     [given, give] = useState<(Omit<Dish, "kind"> & { source: Source }) | null>(null);
+  const [request, ask] = useState<EstimateRequest>({ description: "", photo: null }),
+    [estimate, receive] = useState<Estimate | null>(null),
+    // What the AI answered, to tell whether the person changed it. undefined: this record has no estimate.
+    [base, compare] = useState<Record<Macro, number | null> | null>();
   const change = (patch: Partial<Draft>) => {
     set((x) => ({ ...x, ...patch }));
     fail("");
@@ -63,17 +74,28 @@ export function MealEditor({
   const fill = (x: Favorite | Meal) => {
     const { date, time, ...rest } = draftOf(x, day + " 00:00");
     change(rest);
+    // The values now come from another record.
+    give(null);
+    compare(undefined);
+  };
+  const review = (answer: Estimate) => {
+    const next = withEstimate(items, answer, !!request.photo);
+    setItems(next);
+    receive(answer);
+    compare(untouched(next));
+    go("foods");
   };
   const use = (x: Omit<Dish, "kind">) => {
     const { name, portion, calories, proteinGrams, carbohydratesGrams, fatGrams } = draftOf(x, day + " 00:00");
     const typed = draft.name.trim() && draft.name !== given?.name;
     change({ name: typed ? draft.name : name, portion, calories, proteinGrams, carbohydratesGrams, fatGrams });
     give({ ...x, source: originOf(items) });
-    pick(false);
+    go("meal");
   };
   const back = () => {
-    if (picking) return pick(false);
-    if (!leaving && JSON.stringify(draft) !== JSON.stringify(first)) leave(true);
+    if (step !== "meal") return go("meal");
+    const pending = (!!items.length && !given) || !!request.photo || !!request.description.trim();
+    if (!leaving && (pending || JSON.stringify(draft) !== JSON.stringify(first))) leave(true);
     else close();
   };
   let expected: number | null = null;
@@ -90,7 +112,9 @@ export function MealEditor({
       const dish = dishOf(draft);
       // The fields show minutes. Keep the original instant when it was not touched.
       const same = meal && draft.date === first.date && draft.time === first.time;
-      save(dish, same ? meal.consumedAt : momentOf(draft), sourceOf(dish, given, meal, rows));
+      const source = sourceOf(dish, given, meal, rows);
+      const adjusted = !!source && isEstimate(source) && adjustedFrom(dish, base, rows);
+      save(dish, same ? meal.consumedAt : momentOf(draft), source, adjusted);
     } catch (e) {
       fail(e instanceof Error ? e.message : "Não foi possível salvar neste aparelho. Confira o espaço disponível.");
     }
@@ -121,19 +145,41 @@ export function MealEditor({
           <KeyboardAvoidingView style={s.root} behavior={Platform.OS === "ios" ? "padding" : undefined}>
             <View style={s.bar}>
               <Text accessibilityRole="header" style={s.h}>
-                {picking ? "Buscar alimento" : meal ? "Corrigir refeição" : copy ? "Repetir refeição" : "Registrar refeição"}
+                {step === "ai"
+                  ? "Estimar com IA"
+                  : step === "foods"
+                    ? items.some((x) => isAi(x.food))
+                      ? "Revisar estimativa"
+                      : "Buscar alimento"
+                    : meal ? "Corrigir refeição" : copy ? "Repetir refeição" : "Registrar refeição"}
               </Text>
             </View>
             <ScrollView
-              key={picking ? "foods" : "meal"}
+              key={step}
               contentContainerStyle={s.body}
               keyboardShouldPersistTaps="handled"
             >
-              {picking ? (
-                <FoodPicker items={items} setItems={setItems} lookup={lookup} use={use} close={() => pick(false)} />
+              {step === "foods" ? (
+                <FoodPicker
+                  items={items}
+                  setItems={setItems}
+                  lookup={lookup}
+                  estimate={estimate}
+                  use={use}
+                  close={() => go("meal")}
+                />
+              ) : step === "ai" && ai ? (
+                <MealAnalysis
+                  {...ai}
+                  request={request}
+                  change={(patch) => ask((x) => ({ ...x, ...patch }))}
+                  done={review}
+                  close={() => go("meal")}
+                />
               ) : (
                 <>
-                  <Btn t={lookup ? "Buscar alimento ou código de barras" : "Buscar alimento na tabela"} go={() => pick(true)} />
+                  <Btn t={lookup ? "Buscar alimento ou código de barras" : "Buscar alimento na tabela"} go={() => go("foods")} />
+                  {!!ai && <Btn t="Estimar com IA" go={() => go("ai")} />}
                   {!meal && !copy && list("Favoritas", favorites)}
                   {!meal && !copy && list("Registradas antes", recent)}
                   <Field label="O que você comeu" value={draft.name} max={2000} change={(name) => change({ name })} />

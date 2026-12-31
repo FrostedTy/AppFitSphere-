@@ -46,6 +46,7 @@ export const exportAccount = asyncHandler(async (req, res) => {
       refeicoes: await tx.meal.findMany({ where, omit, orderBy: { consumedAt: "asc" } }),
       refeicoesFavoritas: await tx.favoriteMeal.findMany({ where, omit, orderBy: { createdAt: "asc" } }),
       agua: await tx.waterEntry.findMany({ where, omit, orderBy: { consumedAt: "asc" } }),
+      usoDaIa: await tx.aiUsage.findMany({ where, omit }),
       exerciciosProprios: await tx.exercise.findMany({
         where: { ownerId: userId },
         omit: { ownerId: true, searchTerms: true },

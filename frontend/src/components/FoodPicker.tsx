@@ -3,6 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { colors as c } from "../theme";
 import { credit, gramsOf, mealOf, searchFoods, valuesOf, type Food, type Item } from "../utils/foods";
 import type { Lookup } from "../utils/barcode";
+import { isAi, type Estimate } from "../utils/estimate";
 import { macroKeys, macros, type Dish, type Macro } from "../utils/meals";
 import { BarcodeCard } from "./BarcodeCard";
 import { Btn, Field, s } from "./PlanEditor";
@@ -17,12 +18,15 @@ export function FoodPicker({
   items,
   setItems,
   lookup,
+  estimate,
   use,
   close,
 }: {
   items: Item[];
   setItems: Dispatch<SetStateAction<Item[]>>;
   lookup?: (code: string) => Promise<Lookup>;
+  // The latest answer from the AI, when there is one.
+  estimate?: Estimate | null;
   use: (dish: Omit<Dish, "kind">) => void;
   close: () => void;
 }) {
@@ -48,6 +52,28 @@ export function FoodPicker({
   };
   return (
     <>
+      {items.some((x) => isAi(x.food)) && (
+        <View style={s.card}>
+          <Text style={s.tag}>RASCUNHO, AINDA NÃO SALVO</Text>
+          <Text style={s.text}>
+            Confira cada alimento e a quantidade. A IA pode errar, esquecer ou incluir algo que não estava no prato.
+          </Text>
+          {!!estimate?.simulated && (
+            <Text style={{ color: c.orange, fontSize: 14, lineHeight: 20 }}>
+              Modo simulado: valores fixos de teste, sem análise real.
+            </Text>
+          )}
+          {!!estimate && (
+            <Text style={s.muted}>
+              {estimate.left === 0
+                ? "Esta foi a última estimativa de hoje."
+                : estimate.left === 1
+                  ? "Resta 1 estimativa hoje."
+                  : "Restam " + estimate.left + " estimativas hoje."}
+            </Text>
+          )}
+        </View>
+      )}
       {!!items.length && (
         <View style={{ gap: 10 }}>
           {items.map((x) => (
@@ -81,7 +107,16 @@ export function FoodPicker({
                 />
               )}
               <Text style={s.muted}>{summaryFor(x)}</Text>
-              {!!x.food.source && (
+              {isAi(x.food) && (
+                <Swap
+                  food={x.food}
+                  choose={(food) => {
+                    setItems(items.map((y) => (y.key === x.key ? { ...y, food } : y)));
+                    fail("");
+                  }}
+                />
+              )}
+              {x.food.source === "OPEN_FOOD_FACTS" && (
                 <Text style={{ color: c.orange, fontSize: 14, lineHeight: 20 }}>
                   Compare com a embalagem antes de salvar. Os dados são digitados por voluntários e podem ter erros.
                 </Text>
@@ -97,7 +132,7 @@ export function FoodPicker({
           {!!gaps.length && (
             <Text style={{ color: c.orange, fontSize: 14, lineHeight: 20 }}>
               Falta {gaps.join(", ")} em algum destes alimentos. O total fica como não informado, e você pode completar
-              com o valor da embalagem.
+              na próxima tela, se souber.
             </Text>
           )}
           {!!error && (
@@ -163,6 +198,29 @@ export function FoodPicker({
       </Text>
       <Text style={s.muted}>{credit}</Text>
     </>
+  );
+}
+/** Foods from the table with a similar name. The person decides, because a similar name may be another food. */
+function Swap({ food, choose }: { food: Food; choose: (food: Food) => void }) {
+  const [open, show] = useState(false);
+  const { rows } = useMemo(() => searchFoods(food.name, 3), [food.name]);
+  if (!rows.length) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <Btn
+        t={open ? "Manter a estimativa" : "Trocar por um alimento da tabela"}
+        label={(open ? "Manter a estimativa de " : "Trocar por um alimento da tabela: ") + food.name}
+        go={() => show(!open)}
+      />
+      {open &&
+        rows.map((x) => (
+          <Btn
+            key={x.id}
+            t={x.name + (x.calories === null ? "" : " · " + number(x.calories) + " kcal em 100 g")}
+            go={() => choose(x)}
+          />
+        ))}
+    </View>
   );
 }
 function summaryFor({ food, grams }: Item) {

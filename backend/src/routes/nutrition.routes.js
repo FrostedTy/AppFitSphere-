@@ -6,7 +6,7 @@ import { env } from "../config/env.js";
 import { readBarcode } from "../controllers/barcode.js";
 import { changeDiary, readDiary } from "../controllers/diary.js";
 import { consentFor } from "../controllers/consents.js";
-import { analyzeMeal, deleteMeal, getDailyMealHistory } from "../controllers/nutrition.controller.js";
+import { analyzeMeal, deleteMeal, estimateMeal, getDailyMealHistory } from "../controllers/nutrition.controller.js";
 
 const router = Router();
 
@@ -39,7 +39,7 @@ const upload = multer({
   },
 });
 
-// Kept for installed versions. The current app uses /diary.
+// /history, /meals and /analyze are kept for installed versions. The current app uses /diary and /estimate.
 router.get("/history", getDailyMealHistory);
 router.delete("/meals/:id", deleteMeal);
 router.route("/diary").get(readDiary).put(changeDiary);
@@ -53,15 +53,14 @@ router.get(
   }),
   readBarcode,
 );
-router.post(
-  "/analyze",
-  rateLimit({
-    windowMs: 60000,
-    limit: 8,
-    keyGenerator: (req) => req.auth.userId,
-    message: { error: "RATE_LIMIT", message: "Limite de análises atingido." },
-  }),
-  consentFor("meal_ai"),
+// One limiter for both routes, so using the two does not double the allowance.
+export const pace = rateLimit({
+  windowMs: 60000,
+  limit: 8,
+  keyGenerator: (req) => req.auth.userId,
+  message: { error: "RATE_LIMIT", message: "Muitas estimativas seguidas. Tente de novo em um minuto." },
+});
+const readPhoto = [
   upload.single("image"),
   (req, res, next) => {
     if (!req.file) return next();
@@ -77,7 +76,9 @@ router.post(
     };
     next(valid[mimetype] ? undefined : new HttpError(415, "Imagem incompatível."));
   },
-  analyzeMeal,
-);
+];
+// The current app always asks first, so here a missing authorization is never accepted.
+router.post("/estimate", pace, consentFor("meal_ai", true), readPhoto, estimateMeal);
+router.post("/analyze", pace, consentFor("meal_ai"), readPhoto, analyzeMeal);
 
 export default router;
