@@ -78,6 +78,8 @@ const content = {
   carbohydratesGrams: amount(5000),
   fatGrams: amount(5000),
 };
+// Values typed by the person or taken from the food table of the app. Estimates are only created by the server.
+const source = z.enum(["MANUAL", "TACO"]).optional();
 const keys = { id: uuidSchema, owner: uuidSchema };
 // The app refuses future meals. One day of tolerance keeps a fast device clock from blocking the queue.
 const consumedAt = z
@@ -86,8 +88,10 @@ const consumedAt = z
   .refine((x) => Date.parse(x) <= Date.now() + DAY);
 const goal = (max, step) => z.number().positive().max(max).multipleOf(step).nullable();
 const change = z.discriminatedUnion("action", [
-  z.object({ ...keys, action: z.literal("add"), consumedAt, ...content }).strict(),
-  z.object({ ...keys, action: z.literal("edit"), at: z.string().datetime(), consumedAt, ...content }).strict(),
+  z.object({ ...keys, action: z.literal("add"), consumedAt, source, ...content }).strict(),
+  z
+    .object({ ...keys, action: z.literal("edit"), at: z.string().datetime(), consumedAt, source, ...content })
+    .strict(),
   z.object({ ...keys, action: z.literal("remove") }).strict(),
   z.object({ ...keys, action: z.literal("favorite"), ...content }).strict(),
   z.object({ ...keys, action: z.literal("unfavorite") }).strict(),
@@ -117,7 +121,7 @@ export const changeDiary = mutation(
     const { action, id, owner, at, name, ...data } = op;
     const mine = { id, userId };
     if (action === "add")
-      await tx.meal.create({ data: { ...data, ...mine, source: "MANUAL", description: name } });
+      await tx.meal.create({ data: { source: "MANUAL", ...data, ...mine, description: name } });
     else if (action === "edit") {
       // The device may have been offline. The latest correction made by the person prevails, and a
       // correction never brings back a meal deleted on another device.

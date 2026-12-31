@@ -12,6 +12,7 @@ enum MealSource {
   TEXT
   IMAGE
   MANUAL
+  TACO
 }
 
 model User {

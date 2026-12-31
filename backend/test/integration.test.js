@@ -1313,6 +1313,25 @@ test("diary: manual meals keep missing values, replay safely and stay isolated",
 function without({ action, ...rest }) {
   return rest;
 }
+test("diary: values from the food table keep their origin and open in installed versions", async () => {
+  const at = "2026-05-21T12:00:00.000Z";
+  const day = async () =>
+    (await get(a, "/nutrition/diary?from=2026-05-21T00:00:00.000Z&to=2026-05-22T00:00:00.000Z")).meals;
+  const op = meal8(a, { source: "TACO", consumedAt: at });
+  await write8(a, op);
+  assert.equal((await day())[0].source, "TACO");
+  const { action, source, ...rest } = op;
+  const fix = (extra, status) =>
+    write8(a, { ...rest, action: "edit", at: new Date().toISOString(), ...extra }, status);
+  await fix({ name: "Outro nome" });
+  assert.deepEqual([(await day())[0].source, (await day())[0].name], ["TACO", "Outro nome"]);
+  await fix({ source: "TEXT" }, 400);
+  await fix({ source: "MANUAL" });
+  assert.equal((await day())[0].source, "MANUAL");
+  await fix({ source: "TACO" });
+  assert.equal((await get(a, "/nutrition/history?date=2026-05-21")).meals[0].source, "TEXT");
+  await write8(a, { action: "remove", id: op.id, owner: a.user.id });
+});
 test("diary: installed versions still open the day and see what is missing", async () => {
   const day = await get(a, "/nutrition/history?date=2026-05-19");
   const [row] = day.meals;

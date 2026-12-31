@@ -25,11 +25,13 @@ export type Meal = Omit<Dish, "name"> & {
 export const origin = ({ source, edited }: Pick<Meal, "source" | "edited">) =>
   source === "MANUAL"
     ? "Manual"
-    : source === "TEXT" || source === "IMAGE"
-      ? edited
-        ? "Estimativa por IA, corrigida por você"
-        : "Estimativa por IA"
-      : "Outra origem";
+    : source === "TACO"
+      ? "Tabela TACO"
+      : source === "TEXT" || source === "IMAGE"
+        ? edited
+          ? "Estimativa por IA, corrigida por você"
+          : "Estimativa por IA"
+        : "Outra origem";
 
 export const dayOf = (at: string | Date) => localTime(new Date(at)).slice(0, 10);
 export function shiftDay(day: string, n: number) {
@@ -168,9 +170,11 @@ const plain = ({ name, kind, portion, calories, proteinGrams, carbohydratesGrams
   fatGrams,
 });
 
+// Where typed or looked up values come from. Estimates keep the source given by the server.
+export type Source = "MANUAL" | "TACO";
 type Operation =
-  | ({ action: "add"; id: string; consumedAt: string } & Dish)
-  | ({ action: "edit"; id: string; consumedAt: string; at: string } & Dish)
+  | ({ action: "add"; id: string; consumedAt: string; source?: Source } & Dish)
+  | ({ action: "edit"; id: string; consumedAt: string; at: string; source?: Source } & Dish)
   | ({ action: "favorite"; id: string } & Dish)
   | { action: "drink"; id: string; ml: number; consumedAt: string }
   | ({ action: "goals"; id: string; at: string } & Goals)
@@ -206,16 +210,17 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
     const { since, days } = read();
     return (!!since && day >= since) || days.includes(day);
   };
-  function add(input: Dish, consumedAt: string) {
+  function add(input: Dish, consumedAt: string, source: Source = "MANUAL") {
     const dish = plain(input),
       book = read(),
       id = uuid();
-    book.rows = sorted([...book.rows, { ...dish, id, consumedAt, source: "MANUAL", edited: false }]);
-    book.queue.push({ key: uuid(), op: { action: "add", id, consumedAt, ...dish } });
+    book.rows = sorted([...book.rows, { ...dish, id, consumedAt, source, edited: false }]);
+    book.queue.push({ key: uuid(), op: { action: "add", id, consumedAt, source, ...dish } });
     save(book);
     return id;
   }
-  function edit(id: string, input: Dish, consumedAt: string) {
+  // Without a source, the one already recorded is kept.
+  function edit(id: string, input: Dish, consumedAt: string, source?: Source) {
     const dish = plain(input),
       book = read(),
       row = book.rows.find((x) => x.id === id);
@@ -223,15 +228,15 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
     if (sameDish(row, dish) && row.consumedAt === consumedAt) return;
     // A request already sent may have been applied. Only what was never sent can be rewritten.
     const last = book.queue.findLast((j) => j.op.id === id);
-    const fresh = last && !last.sent && last.op.action === "add";
-    if (fresh) last.op = { action: "add", id, consumedAt, ...dish };
+    const fresh = last && !last.sent && last.op.action === "add" ? last.op : null;
+    if (fresh) Object.assign(fresh, dish, { consumedAt }, source && { source });
     else {
-      const op: Operation = { action: "edit", id, consumedAt, at: new Date().toISOString(), ...dish };
+      const op: Operation = { action: "edit", id, consumedAt, at: new Date().toISOString(), ...(source && { source }), ...dish };
       if (last && !last.sent) last.op = op;
       else book.queue.push({ key: uuid(), op });
     }
     book.rows = sorted(
-      book.rows.map((x) => (x.id === id ? { ...x, ...dish, consumedAt, edited: x.edited || !fresh } : x)),
+      book.rows.map((x) => (x.id === id ? { ...x, ...dish, consumedAt, source: source ?? x.source, edited: x.edited || !fresh } : x)),
     );
     save(book);
   }

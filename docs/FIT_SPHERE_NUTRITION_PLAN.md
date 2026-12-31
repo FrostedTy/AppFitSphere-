@@ -1,6 +1,6 @@
 # Etapa 8 • Nutrição e hidratação, plano
 
-Situação em 30/12/2026: entregas 0 e 1 feitas só no código. As demais são proposta, sem código. Não substitui revisão de nutricionista nem jurídica.
+Situação em 31/12/2026: entregas 0 a 3 feitas só no código. As demais são proposta, sem código. Não substitui revisão de nutricionista nem jurídica.
 
 ## Recomendação
 
@@ -11,11 +11,11 @@ Fazer o diário funcionar **sem IA** primeiro. Hoje, a única forma de registrar
 | 0. Ajuste do peso na tela inicial (feita só no código) | A autorização das medidas vale também ali | Não muda | Não |
 | 1. Diário manual (feita só no código) | Registrar, corrigir e repetir refeições, também sem internet | Migração | Não |
 | 2. Metas e água (feita só no código) | Definir as próprias metas e registrar água | Migração | Não |
-| 3. Busca de alimentos | Escolher o alimento e a porção, e o app calcula | A definir na entrega | Fonte da tabela |
+| 3. Busca de alimentos (feita só no código) | Escolher o alimento e a porção, e o app calcula | Migração | Confirmar a TACO antes do lançamento |
 | 4. Código de barras | Ler a embalagem e conferir os valores | A definir na entrega | Fonte, e-mail de contato e celular |
 | 5. IA com revisão e voz | Corrigir a estimativa antes de salvar e ditar a refeição | A definir na entrega | Cota da IA |
 
-**Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e ainda faltam testes no celular. A primeira rodada da Beta 4 teve relato positivo em 30/12/2026; fotos da galeria e voz também funcionaram. Restam troca de conta, câmera e dois aparelhos, entre outros. A entrega 0 é correção e já foi feita. Em 30/12/2026 o responsável decidiu adiantar o diário (entrega 1). No mesmo dia, adiantou também as metas e a água (entrega 2). Os testes no celular seguem abertos. Da entrega 3 em diante, a regra continua valendo.
+**Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e ainda faltam testes no celular. A primeira rodada da Beta 4 teve relato positivo em 30/12/2026; fotos da galeria e voz também funcionaram. Restam troca de conta, câmera e dois aparelhos, entre outros. A entrega 0 é correção e já foi feita. Em 30/12/2026 o responsável decidiu adiantar o diário (entrega 1). No mesmo dia, adiantou também as metas e a água (entrega 2). Em 31/12/2026, adiantou a busca de alimentos (entrega 3) e deixou a confirmação com a Unicamp para antes do lançamento. Os testes no celular seguem abertos. Da entrega 4 em diante, a regra continua valendo.
 
 As entregas 1 e 2 não têm impedimento técnico. Cada uma é aprovada, testada e enviada em separado. Nenhuma gera APK: ele continua no fim da Fase 2.
 
@@ -98,7 +98,7 @@ A entrega de aceite deixou uma falha. O campo "Registrar pesagem" da tela inicia
 
 | Fonte | O que encontrei | Proposta |
 | --- | --- | --- |
-| [TACO](https://www.nescon.medicina.ufmg.br/biblioteca/imagem/1549.pdf), Unicamp | Permite reprodução total ou parcial com citação da fonte. Valores por 100 g de parte comestível. Não fala em uso comercial | **Usar**, depois de confirmar por escrito com o NEPA/Unicamp |
+| [TACO](https://www.nescon.medicina.ufmg.br/biblioteca/imagem/1549.pdf), Unicamp | Permite reprodução total ou parcial com citação da fonte. Valores por 100 g de parte comestível. Não fala em uso comercial | **Em uso no desenvolvimento**, com a fonte citada. Confirmar por escrito com o NEPA/Unicamp **antes de lançar ou cobrar** |
 | [TBCA](https://www.tbca.net.br/), USP | Proíbe reprodução e comercialização. Uso comercial só com os coordenadores | Não usar sem acordo |
 | [USDA FoodData Central](https://fdc.nal.usda.gov/faq/), EUA | Cita uso em aplicativos comerciais. A licença não aparece na página lida | Reserva. Alimentos e nomes em inglês |
 
@@ -106,6 +106,28 @@ A entrega de aceite deixou uma falha. O campo "Registrar pesagem" da tela inicia
 - A pessoa escolhe o alimento e informa os gramas. Medidas caseiras, como colher e concha, ficam para depois da revisão de nutricionista.
 - Dado ausente na tabela continua ausente.
 - Guardar no diário os valores usados no dia. Uma atualização da tabela não muda o passado.
+
+**Como ficou (só no código)**
+
+- "Registrar refeição" ganhou "Buscar alimento na tabela". Funciona sem internet: os 597 alimentos da 4ª edição vão dentro do app.
+- A pessoa monta a refeição com até 20 alimentos, informa os gramas de cada um e confere antes de salvar. Tudo continua editável.
+- A busca ignora acento, ordem, gênero e plural, e conhece alguns nomes regionais, como aipim e mexerica. Sem resultado completo, avisa e mostra os mais parecidos.
+- Origem "Tabela TACO" só enquanto os valores forem os da tabela. Se a pessoa mudar um número, passa a "Manual".
+- A fonte aparece na tela de busca.
+
+**Dados**
+
+- Vêm da planilha oficial do [NEPA](https://nepa.unicamp.br/) (arquivo com SHA-256 `A66B8EC5…02D14`). `frontend/scripts/build-taco.mjs` gera `frontend/src/data/taco.ts`, com os mesmos arredondamentos da publicação.
+- Uma comparação automática com o PDF oficial confirmou 588 dos 597 alimentos. Conferi os outros 9 no texto do PDF: 8 estão iguais, e a aguardente está explicada abaixo.
+- Duas correções de nome em relação à planilha: o alimento 540 aparece nela como "L" e no PDF como "Feijoada"; "mingnon" virou "mignon".
+- "Tr" (traço) e "NA" (não aplicável) valem zero. "*" (em reavaliação) e em branco ficam como não informado. É o caso do leite de vaca integral e do desnatado UHT, que a própria TACO publica sem valores, e dos macronutrientes da aguardente, em branco na planilha.
+- Se um alimento não tem um valor, o total da refeição também fica sem ele, com aviso.
+
+**Limites:** são médias de alimentos, não de marcas. Medidas caseiras continuam de fora até a revisão de nutricionista, que também deve conferir as regras acima.
+
+**Evidência:** 65 testes da API em banco isolado, com a migração em banco vazio e com dados; 118 testes do app; TypeScript; exportações Android e web. Na versão web, com contas fictícias: busca e refeição com dois alimentos sem servidor, quantidade em branco recusada, alimento sem valores avisado, resposta perdida reenviada sem duplicar, repetir mantendo a origem, corrigir à mão mudando a origem e segunda conta sem ver nada. **Falta conferir em Android real.**
+
+**Publicação:** a migração `20261231120000_food_table` só acrescenta a origem `TACO`. A ordem é banco, API e app: uma API anterior recusaria a refeição, que ficaria guardada no aparelho.
 
 ## Entrega 4: código de barras
 
@@ -150,13 +172,13 @@ Metas calculadas e nutrição adaptativa (14), geladeira e ingredientes por foto
 
 ## Decisões do responsável
 
-1. Dizer se a entrega 3 (busca de alimentos) também é adiantada ou espera os testes da Beta 4. As entregas 0 a 2 já foram feitas. A 3 depende também da decisão 2.
-2. Escrever ao NEPA/Unicamp sobre o uso da TACO em um app que terá plano pago. Posso redigir a mensagem para você enviar.
+1. Dizer se a entrega 4 (código de barras) também é adiantada ou espera os testes da Beta 4. As entregas 0 a 3 já foram feitas.
+2. **Antes de lançar ou cobrar:** confirmar com o NEPA/Unicamp o uso da TACO em um app com plano pago. A mensagem já está redigida. Se a resposta for não, a fonte precisa ser trocada.
 3. Aceitar o Open Food Facts, com crédito visível no app.
 4. IA no lançamento: cota paga ou desligada. Já pendente na política.
 5. Quem será o nutricionista que revisará porções, avisos e textos antes do lançamento.
 
-As entregas 0 a 2 não dependem das decisões 2 a 5.
+O desenvolvimento das entregas 0 a 3 não depende das decisões 2 a 5. O lançamento depende da 2.
 
 ## Aceite
 

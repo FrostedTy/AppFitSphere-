@@ -50,7 +50,7 @@ Erros da Gemini ou validação acontecem antes da escrita; falha no banco retorn
 ```
 
 - `null` quer dizer não informado. É diferente de zero. Em `goals`, quer dizer sem meta: o servidor não calcula nem sugere valores.
-- `source`: `MANUAL`, `TEXT` ou `IMAGE`. Os dois últimos são estimativas por IA. O app aceita origens novas sem quebrar.
+- `source`: `MANUAL`, `TACO` (valores da tabela que vai no app), `TEXT` ou `IMAGE`. Os dois últimos são estimativas por IA e só o servidor os cria. O app aceita origens novas sem quebrar.
 - `kind`: `breakfast`, `lunch`, `dinner`, `snack` ou `null`.
 - `analysis` informa se este servidor tem IA.
 
@@ -58,8 +58,8 @@ Erros da Gemini ou validação acontecem antes da escrita; falha no banco retorn
 
 | `action` | Outros campos |
 | --- | --- |
-| `add` | `consumedAt` e os dados da refeição |
-| `edit` | O mesmo, mais `at`, a hora em que a pessoa corrigiu |
+| `add` | `consumedAt`, os dados da refeição e, opcional, `source` (`MANUAL`, o padrão, ou `TACO`) |
+| `edit` | O mesmo, mais `at`, a hora em que a pessoa corrigiu. Sem `source`, a origem não muda |
 | `remove` | Nenhum |
 | `favorite` | Os dados da refeição, sem `consumedAt` |
 | `unfavorite` | Nenhum |
@@ -90,7 +90,7 @@ Os dois parâmetros são opcionais. Sem `date`, usa o dia atual no fuso informad
 }
 ```
 
-O resultado contém somente refeições do usuário autenticado e do dia solicitado, em ordem decrescente de consumo. Macros Decimal são serializados como números JSON. Uma refeição manual aparece como `TEXT`. Se faltar algum valor, a descrição começa com `(Não informado: …)`, porque este formato antigo exige um número.
+O resultado contém somente refeições do usuário autenticado e do dia solicitado, em ordem decrescente de consumo. Macros Decimal são serializados como números JSON. Uma refeição manual ou da tabela aparece como `TEXT`. Se faltar algum valor, a descrição começa com `(Não informado: …)`, porque este formato antigo exige um número.
 
 ## Frontend
 

@@ -79,7 +79,8 @@ test("origin covers manual, estimates and sources created later", () => {
   assert.equal(origin({ source: "MANUAL", edited: true }), "Manual");
   assert.equal(origin({ source: "IMAGE", edited: false }), "Estimativa por IA");
   assert.equal(origin({ source: "TEXT", edited: true }), "Estimativa por IA, corrigida por você");
-  assert.equal(origin({ source: "TABLE", edited: false }), "Outra origem");
+  assert.equal(origin({ source: "TACO", edited: true }), "Tabela TACO");
+  assert.equal(origin({ source: "LATER", edited: false }), "Outra origem");
 });
 test("offline changes survive a restart, a lost answer and never duplicate", async () => {
   const db = memory();
@@ -145,7 +146,7 @@ test("only fields known by the server are queued, even when the screen passes a 
   const fields = Object.keys(dish());
   assert.deepEqual(
     store.read().queue.map(({ op }) => Object.keys(op).sort()),
-    [["action", "consumedAt", "id", ...fields].sort(), ["action", "id", ...fields].sort()],
+    [["action", "consumedAt", "id", "source", ...fields].sort(), ["action", "id", ...fields].sort()],
   );
   assert.ok(store.read().queue.every(({ op }) => op.id !== "x"));
   assert.throws(() => store.toggleFavorite(dish({ calories: 99999999 })));

@@ -272,10 +272,10 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
           rows={book.rows}
           favorites={book.favorites}
           close={() => edit(null)}
-          save={(dish, at) => {
+          save={(dish, at, source) => {
             // Errors stay inside the editor, with what was typed.
-            if (editing.meal) db.meals.edit(editing.meal.id, dish, at);
-            else db.meals.add(dish, at);
+            if (editing.meal) db.meals.edit(editing.meal.id, dish, at, source);
+            else db.meals.add(dish, at, source);
             edit(null);
             go(dayOf(at));
             say(editing.meal ? "Correção salva." : "Refeição salva.");
