@@ -5,7 +5,9 @@ import NetInfo from "@react-native-community/netinfo";
 import { apiRequest } from "./api";
 import { storage } from "./local";
 import { pages } from "./history";
-import { bodyStore, isDecision, type BodyRow } from "../utils/body";
+import { bodyStore, type BodyRow } from "../utils/body";
+import { isDecision } from "../utils/consented";
+import { sleepStore, type SleepRow } from "../utils/sleep";
 import { loadConsent } from "./consents";
 import { blockStore } from "../utils/blocks";
 import { mealStore } from "../utils/meals";
@@ -22,6 +24,7 @@ export function connect(owner: string, token: string) {
   const body = bodyStore(store, owner, randomUUID);
   const profile = profileStore(store, owner, randomUUID);
   const meals = mealStore(store, owner, randomUUID);
+  const sleep = sleepStore(store, owner, randomUUID);
   const listeners = new Set<() => void>();
   const publish = () => listeners.forEach((l) => l());
   let planRevision = 0,
@@ -139,6 +142,31 @@ export function connect(owner: string, token: string) {
     publish();
     void syncMeals(true);
   }
+  // Sleep has its own queue too, so a failure here never holds workouts.
+  const attemptSleep = oneAtATime(async () => {
+    if (closed) return;
+    try {
+      await sleep.drain((body, idempotencyKey) => {
+        if (closed) throw Error("Conta encerrada.");
+        return apiRequest(isDecision(body) ? "/api/v1/consents" : "/api/v1/progress/sleep", {
+          token,
+          body,
+          method: "PUT",
+          idempotencyKey,
+        });
+      });
+    } finally {
+      publish();
+    }
+  });
+  function syncSleep(force = false) {
+    if (!closed && sleep.read().queue.length) return attemptSleep(force);
+  }
+  function changeSleep(change: () => void) {
+    change();
+    publish();
+    void syncSleep(true);
+  }
   const blocks = blockStore(store, {
     async ready() {
       await syncProfile(true);
@@ -159,6 +187,7 @@ export function connect(owner: string, token: string) {
   const syncAll = (force = false) => {
     void syncProfile(force);
     void syncMeals(force);
+    void syncSleep(force);
     return flush(force);
   };
   // Used by the home screen and Fit Sphere Body: send what is waiting, then read the account.
@@ -235,6 +264,23 @@ export function connect(owner: string, token: string) {
       refresh: () => syncProfile(true, true),
     },
     blocks,
+    sleep: {
+      read: sleep.read,
+      accept: () => changeSleep(sleep.accept),
+      revoke: (erase: boolean) => changeSleep(() => sleep.revoke(erase)),
+      record: (...args: Parameters<typeof sleep.record>) => changeSleep(() => sleep.record(...args)),
+      remove: (id: string) => changeSleep(() => sleep.remove(id)),
+      // Fails without a connection. The screen keeps showing the device copy.
+      async refresh() {
+        await syncSleep(true);
+        if (closed) return;
+        await sleep.pull(
+          () => pages<SleepRow>("sleep", token, 200),
+          () => loadConsent("sleep", token),
+        );
+        publish();
+      },
+    },
     meals: {
       read: meals.read,
       onDay: meals.onDay,
@@ -294,6 +340,7 @@ export function connect(owner: string, token: string) {
         onReconnect(() => {
           void syncProfile(true);
           void syncMeals(true);
+          void syncSleep(true);
           // Wait for an attempt already failing offline, then send without its accumulated delay.
           void Promise.resolve(running).then(() => {
             attempts = 0;

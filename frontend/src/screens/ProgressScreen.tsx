@@ -208,11 +208,13 @@ export function ProgressScreen({
   db,
   back,
   body,
+  sleep,
 }: {
   token: string;
   db: TrainingService;
   back: () => void;
   body: () => void;
+  sleep: () => void;
 }) {
   const [tab, tabTo] = useState<Tab>("Painel"),
     [chosen, choose] = useState<Session>(),
@@ -369,6 +371,7 @@ export function ProgressScreen({
             <Text style={s.tag}>FIT SPHERE / EVOLUÇÃO</Text>
             <Text style={s.h}>{chosen ? "Sessão" : tab}</Text>
           </View>
+          <Btn t="Sono" go={sleep} />
           <Btn t="Body" go={body} />
         </View>
         {!chosen && (

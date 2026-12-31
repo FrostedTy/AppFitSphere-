@@ -1169,6 +1169,9 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
   await prisma.favoriteMeal.create({ data: { id: randomUUID(), userId, name: "Vitamina" } });
   await prisma.waterEntry.create({ data: { id: randomUUID(), userId, ml: 200, consumedAt: new Date() } });
   await prisma.bodyWeightEntry.create({ data: { userId, weightKg: 70, measuredAt: new Date() } });
+  await prisma.sleepEntry.create({
+    data: { id: randomUUID(), userId, sleptAt: new Date(0), wokeAt: new Date(3600000), sleptOffset: 0, wokeOffset: 0 },
+  });
   await put4(
     c,
     "/consents",
@@ -1180,7 +1183,7 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
   for (const table of [
     "users", "exercises", "workouts", "workout_exercises", "workout_sets", "workout_templates", "template_exercises",
     "training_plans", "exercise_favorites", "meals", "body_weight_entries", "auth_sessions", "refresh_tokens",
-    "mutation_receipts", "consents", "favorite_meals", "water_entries",
+    "mutation_receipts", "consents", "favorite_meals", "water_entries", "sleep_entries",
   ])
     assert.ok(full[table] > before[table], table);
 
@@ -1679,7 +1682,8 @@ test("estimate: a draft is never saved, one request is sent and bad answers are 
 test("two devices: offline measurement after a remote withdrawal waits for a new decision", async (t) => {
   const { DatabaseSync } = await import("node:sqlite");
   const { training, sqlite } = await import("../../frontend/src/utils/local.ts");
-  const { bodyStore, isDecision } = await import("../../frontend/src/utils/body.ts");
+  const { bodyStore } = await import("../../frontend/src/utils/body.ts");
+  const { isDecision } = await import("../../frontend/src/utils/consented.ts");
   function device() {
     const db = new DatabaseSync(":memory:");
     t.after(() => db.close());
@@ -1743,6 +1747,97 @@ test("two devices: offline measurement after a remote withdrawal waits for a new
   await second.pull(load, consent);
   assert.ok(second.read().consent && !second.read().refused);
 });
+const night9 = (user, extra = {}) => ({
+  action: "add",
+  id: randomUUID(),
+  owner: user.user.id,
+  salt: randomUUID(),
+  sleptAt: "2026-06-10T02:00:00.000Z",
+  wokeAt: "2026-06-10T10:00:00.000Z",
+  sleptOffset: -180,
+  wokeOffset: -180,
+  awakeMinutes: null,
+  quality: 4,
+  ...extra,
+});
+const sleep9 = (user, op, status = 200, key = randomUUID()) => put4(user, "/progress/sleep", op, status, key);
+const nights = async (user) => (await get(user, "/progress/sleep")).items;
+test("sleep: authorization, limits, replay, late corrections, deletion, erasure and isolation", async () => {
+  await new Promise((resolve) => server.close(resolve));
+  server = (await import("../src/app.js?sleep")).default.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  base = "http://127.0.0.1:" + server.address().port + "/api/v1";
+  const purpose = { purpose: "sleep" },
+    op = night9(a),
+    key = randomUUID();
+  await get(null, "/progress/sleep", 401);
+  // Always required: no installed version records sleep.
+  assert.equal((await sleep9(a, op, 403)).error, "CONSENT_REQUIRED");
+  await decide(a, decision(a, "accept", purpose));
+  for (const bad of [
+    { wokeAt: op.sleptAt }, { wokeAt: "2026-06-11T02:00:00.001Z" }, { awakeMinutes: 480 }, { awakeMinutes: -1 },
+    { quality: 0 }, { quality: 6 }, { quality: 2.5 }, { sleptOffset: 900 }, { salt: undefined }, { source: "WATCH" },
+    { sleptAt: new Date(Date.now() + 2 * 86400000).toISOString(), wokeAt: new Date(Date.now() + 2.2 * 86400000).toISOString() },
+  ])
+    await sleep9(a, { ...op, ...bad }, 400);
+  await sleep9(b, op, 403);
+  await sleep9(a, op, 200, key);
+  await sleep9(a, op, 200, key);
+  const { action, owner, salt, ...stored } = op;
+  assert.deepEqual(await nights(a), [{ ...stored, source: "MANUAL" }]);
+  assert.deepEqual(await nights(b), []);
+
+  // The receipt cannot be used to guess the answers: every other field is known here.
+  const { createHash } = await import("node:crypto");
+  const digest = (body) => createHash("sha256").update(JSON.stringify(["PUT", "/sleep", body])).digest("hex");
+  const receipt = await prisma.mutationReceipt.findUnique({ where: { userId_key: { userId: a.user.id, key } } });
+  assert.equal(digest(op), receipt.digest);
+  assert.notEqual(digest({ ...op, salt: undefined }), receipt.digest);
+  assert.ok(!JSON.stringify([receipt, await prisma.sleepEntry.findMany()]).includes(salt));
+
+  const edit = (extra, at) => ({ ...op, action: "edit", at: new Date(at).toISOString(), ...extra });
+  await sleep9(a, edit({ quality: 2 }, Date.now()));
+  await sleep9(a, edit({ quality: 5 }, Date.now() - 60000));
+  assert.equal((await nights(a))[0].quality, 2);
+  await sleep9(a, edit({ quality: null, awakeMinutes: 20 }, Date.now()));
+  assert.deepEqual([(await nights(a))[0].quality, (await nights(a))[0].awakeMinutes], [null, 20]);
+  // Another account can neither change nor delete it, even knowing the id.
+  await decide(b, decision(b, "accept", purpose));
+  await sleep9(b, { ...edit({ quality: 1 }, Date.now()), owner: b.user.id });
+  await sleep9(b, { action: "remove", id: op.id, owner: b.user.id });
+  assert.equal((await nights(a))[0].quality, null);
+  // The same night from another device is kept, for the person to choose.
+  const twin = night9(a);
+  await sleep9(a, twin);
+  assert.equal((await nights(a)).length, 2);
+  const first = await get(a, "/progress/sleep?limit=1");
+  const rest = await get(a, "/progress/sleep?limit=1&" + new URLSearchParams(first.next));
+  assert.deepEqual([first.items[0].id, rest.items[0].id].sort(), [op.id, twin.id].sort());
+  await get(a, "/progress/sleep?limit=201", 400);
+  for (let i = 0; i < 2; i++) await sleep9(a, { action: "remove", id: op.id, owner: a.user.id });
+  await sleep9(a, edit({}, Date.now()));
+  assert.deepEqual((await nights(a)).map((x) => x.id), [twin.id]);
+
+  await sleep9(b, night9(b));
+  const weights = await bodies(a);
+  await decide(a, decision(a, "revoke", { ...purpose, erase: true }));
+  assert.deepEqual([(await nights(a)).length, (await nights(b)).length, await bodies(a)], [0, 1, weights]);
+  await sleep9(a, night9(a), 403);
+  // One purpose never covers the other.
+  await decide(a, decision(a, "accept"));
+  await sleep9(a, night9(a), 403);
+});
+test("body: the salt is accepted and never stored; earlier versions still work without it", async () => {
+  await decide(a, decision(a, "accept"));
+  const op = { ...measure(a), salt: randomUUID() },
+    key = randomUUID();
+  for (let i = 0; i < 2; i++) await put4(a, "/progress/body", op, 200, key);
+  await put4(a, "/progress/body", { ...op, id: randomUUID(), salt: "x" }, 400, randomUUID());
+  await put4(a, "/progress/body", { ...measure(a), measuredAt: "2026-06-01T10:00:00.000Z" }, 200, randomUUID());
+  const row = await prisma.bodyWeightEntry.findUnique({ where: { id: op.id } });
+  const receipt = await prisma.mutationReceipt.findUnique({ where: { userId_key: { userId: a.user.id, key } } });
+  assert.ok(!JSON.stringify([row, receipt]).includes(op.salt));
+});
 test("export: every kind of account data, nothing secret and nothing from others", async () => {
   const { Prisma } = await import("@prisma/client");
   // A new table linked to the account must be added to the file, and then to this list.
@@ -1757,6 +1852,7 @@ test("export: every kind of account data, nothing secret and nothing from others
     meals: "refeicoes",
     favoriteMeals: "refeicoesFavoritas",
     water: "agua",
+    sleep: "sono",
     aiUsage: "usoDaIa",
     workouts: "treinos",
     bodyWeightEntries: "medidas",
@@ -1772,6 +1868,8 @@ test("export: every kind of account data, nothing secret and nothing from others
     data: { userId, source: "TEXT", description: "Arroz", calories: 100.5, proteinGrams: 1, carbohydratesGrams: 1, fatGrams: 1 },
   });
   await prisma.favoriteMeal.create({ data: { id: randomUUID(), userId, name: "Vitamina", calories: 210.5 } });
+  await decide(a, decision(a, "accept", { purpose: "sleep" }));
+  await sleep9(a, night9(a));
   await get(null, "/auth/export", 401);
   const file = await get(a, "/auth/export");
   assert.equal(file.conta.email, "ana@example.org");
@@ -1781,6 +1879,7 @@ test("export: every kind of account data, nothing secret and nothing from others
   const vitamin = file.refeicoesFavoritas.at(-1);
   assert.deepEqual([vitamin.calories, vitamin.fatGrams], [210.5, null]);
   assert.match(file.autorizacoes[0].text, /^Autorizo/);
+  assert.deepEqual([file.sono.length, file.sono[0].quality, file.sono[0].sleptOffset], [1, 4, -180]);
   assert.ok(file.modelosAvulsos.every((x) => x.planId === null));
   const where = { userId };
   const totals = {

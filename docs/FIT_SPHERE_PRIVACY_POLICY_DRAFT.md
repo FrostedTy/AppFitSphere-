@@ -13,7 +13,7 @@ Versão `[[1.0]]`, válida a partir de `[[data]]`.
 ### Em resumo
 
 - Guardamos o necessário para o app funcionar: sua conta, seus treinos e o que você decidir registrar.
-- Medidas corporais e análise de refeições por IA só funcionam se você autorizar. Você pode retirar a autorização quando quiser.
+- Medidas corporais, registro de sono e análise de refeições por IA só funcionam se você autorizar. Você pode retirar a autorização quando quiser.
 - Fotos corporais ficam só no seu aparelho.
 - Não vendemos seus dados, não mostramos anúncios e não usamos ferramentas de rastreamento.
 - Você pode baixar seus dados e excluir sua conta no próprio app.
@@ -37,6 +37,7 @@ O Fit Sphere é destinado a pessoas com `[[18 anos]]` ou mais. Se soubermos que 
 | Objetivo, experiência, dias, tempo, locais e equipamentos | Sugerir opções ao criar fichas. Responder é opcional | Prestar o serviço que você pediu |
 | Exercícios que você prefere evitar ou bloqueia | Tirá-los das sugestões e pedir confirmação antes do uso. Não perguntamos o motivo | Prestar o serviço que você pediu |
 | Peso, medidas corporais e observações | Mostrar sua evolução. Podem revelar informações de saúde | Seu consentimento |
+| Horários de sono, tempo acordado, qualidade informada e diferença de fuso | Mostrar seu histórico de sono. Podem revelar informações de saúde | Seu consentimento |
 | Refeições que você digita: nome, horário, porção, calorias e nutrientes, e suas favoritas | Montar seu diário alimentar | `[[Base legal a confirmar na revisão jurídica.]]` |
 | Suas metas diárias de calorias, nutrientes e água, e a água que você registra | Mostrar seu dia ao lado das metas que você definiu | `[[Base legal a confirmar na revisão jurídica.]]` |
 | Descrição da refeição enviada à IA | Fazer a estimativa. Guardamos só a refeição que você revisar e salvar | Seu consentimento |
@@ -52,7 +53,7 @@ Evite escrever informações de saúde nos campos de anotação de treinos e ref
 - **Voz:** o comando de voz dos treinos e o ditado de refeições usam só o reconhecimento do próprio aparelho, no Android 13 ou mais novo, e o app não guarda o áudio. O texto reconhecido aparece para você conferir.
 - **Lembretes:** horários e avisos ficam no aparelho.
 
-O app também mantém no aparelho uma cópia dos seus treinos, do seu perfil e das suas medidas, para funcionar sem internet. Essa cópia é protegida pelas defesas do Android, por isso mantenha o bloqueio de tela ativo. Ela continua no aparelho quando você toca em "Sair da conta". Para apagá-la, use "Sair e apagar dados deste aparelho".
+O app também mantém no aparelho uma cópia dos seus treinos, do seu perfil, das suas medidas e do seu sono, para funcionar sem internet. Essa cópia é protegida pelas defesas do Android, por isso mantenha o bloqueio de tela ativo. Ela continua no aparelho quando você toca em "Sair da conta". Para apagá-la, use "Sair e apagar dados deste aparelho".
 
 ### 5. Permissões do aparelho
 
@@ -97,7 +98,7 @@ Os serviços da lista acima processam dados fora do Brasil, enquanto sua conta e
 
 | Dado | Prazo |
 | --- | --- |
-| Conta, treinos, perfil, medidas e refeições | Até você apagar o item, quando houver essa opção, ou excluir a conta |
+| Conta, treinos, perfil, medidas, sono e refeições | Até você apagar o item, quando houver essa opção, ou excluir a conta |
 | Registro das suas autorizações | Até a exclusão da conta, mesmo que você retire a autorização |
 | Registros de entrada na conta | Até a exclusão da conta |
 | Registros técnicos de envios do aparelho | Mais de 180 dias: apagados na próxima vez que você entrar na conta. Senão, na exclusão da conta |
@@ -111,6 +112,8 @@ Os serviços da lista acima processam dados fora do Brasil, enquanto sua conta e
 | Ver e levar seus dados | Perfil → "Baixar meus dados" |
 | Retirar a autorização das medidas | Fit Sphere Body → Medir → "Retirar autorização". Você escolhe se as medidas são apagadas |
 | Retirar a autorização da IA | Nutrição → "Retirar autorização" |
+| Retirar a autorização do sono | Evolução → Sono → "Retirar autorização". Você escolhe se os registros são apagados |
+| Apagar um registro de sono | Evolução → Sono → "Excluir" |
 | Apagar uma medida | Fit Sphere Body → Evolução → "Excluir registro" |
 | Apagar uma refeição | Nutrição → "Excluir" |
 | Apagar as fotos corporais | Fit Sphere Body → Fotos |

@@ -42,6 +42,7 @@ model User {
   meals             Meal[]
   favoriteMeals     FavoriteMeal[]
   water             WaterEntry[]
+  sleep             SleepEntry[]
   aiUsage           AiUsage?
   workouts          Workout[]
   bodyWeightEntries BodyWeightEntry[]
@@ -121,6 +122,26 @@ model FavoriteMeal {
 
   @@index([userId, createdAt])
   @@map("favorite_meals")
+}
+
+/// Times are instants. The offsets, in minutes from UTC, keep the hours the person saw.
+model SleepEntry {
+  id           String    @id @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  source       String    @default("MANUAL")
+  sleptAt      DateTime  @map("slept_at")
+  wokeAt       DateTime  @map("woke_at")
+  sleptOffset  Int       @map("slept_offset")
+  wokeOffset   Int       @map("woke_offset")
+  awakeMinutes Int?      @map("awake_minutes")
+  quality      Int?
+  editedAt     DateTime? @map("edited_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, wokeAt, id])
+  @@map("sleep_entries")
 }
 
 model BodyWeightEntry {

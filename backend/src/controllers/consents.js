@@ -5,6 +5,9 @@ import { consentTexts } from "../consents/texts.js";
 import { asyncHandler, HttpError, parseOrThrow, uuidSchema } from "../lib/http.js";
 import { mutation } from "./workouts.controller.js";
 
+// What each withdrawal can erase.
+const records = { body: "bodyWeightEntry", sleep: "sleepEntry" };
+
 const latest = (db, userId, purpose) =>
   db.consent.findFirst({ where: { userId, purpose }, orderBy: [{ recordedAt: "desc" }, { id: "desc" }] });
 
@@ -56,12 +59,12 @@ export const changeConsent = mutation(
         await tx.consent.create({ data: { id, userId, purpose, version: op.version, acceptedAt: at } });
       }
     } else {
-      if (op.erase && purpose !== "body") throw new HttpError(400, "Nada a apagar para esta finalidade.");
+      if (op.erase && !records[purpose]) throw new HttpError(400, "Nada a apagar para esta finalidade.");
       // Likewise, a delayed withdrawal keeps what was authorized and saved after it.
       const stale = active?.acceptedAt > at;
       if (active && !stale) await close(tx, active, at);
       if (op.erase)
-        await tx.bodyWeightEntry.deleteMany({
+        await tx[records[purpose]].deleteMany({
           where: { userId, ...(stale ? { createdAt: { lt: active.acceptedAt } } : {}) },
         });
     }

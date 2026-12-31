@@ -5,12 +5,12 @@ import { mealStore } from "../src/utils/meals.ts";
 import { unfinished, unsent } from "../src/utils/unsent.ts";
 
 const queue = (...items) => ({ read: () => ({ queue: items }) });
-const db = (extra = {}) => ({ list: () => [], body: queue(), meals: queue(), profile: queue(), ...extra });
+const db = (extra = {}) => ({ list: () => [], body: queue(), meals: queue(), sleep: queue(), profile: queue(), ...extra });
 const run = (ended, ...pending) => ({ list: () => [{ pending, run: { ended } }] });
 
 test("leaving warns about each kind of data waiting to be sent, alone", () => {
   assert.equal(unfinished(db()), false);
-  for (const kind of ["body", "meals", "profile"]) {
+  for (const kind of ["body", "meals", "sleep", "profile"]) {
     assert.equal(unsent(db({ [kind]: queue({}) })), true, kind);
     assert.equal(unfinished(db({ [kind]: queue({}) })), true, kind);
   }

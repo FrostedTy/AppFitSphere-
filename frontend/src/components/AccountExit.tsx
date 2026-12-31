@@ -31,10 +31,11 @@ const contents = {
     "Perfil de treino e preferências",
     "Peso, medidas e observações",
     "Refeições registradas e favoritas",
+    "Registros de sono",
     "Neste aparelho: fotos corporais, lembretes e cópias locais",
   ],
   device: [
-    "Cópias locais de treinos, perfil, medidas e refeições",
+    "Cópias locais de treinos, perfil, medidas, sono e refeições",
     "Fotos corporais, que só existem neste aparelho",
     "Lembretes",
   ],

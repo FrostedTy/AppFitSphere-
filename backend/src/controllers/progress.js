@@ -4,17 +4,18 @@ import { asyncHandler, parseOrThrow, HttpError, uuidSchema } from "../lib/http.j
 import { mutation, found } from "./workouts.controller.js";
 import { requireConsent } from "./consents.js";
 
-const query = z
+const query = (max) => z
   .object({
-    limit: z.coerce.number().int().min(1).max(25).default(15),
+    limit: z.coerce.number().int().min(1).max(max).default(15),
     before: z.string().datetime().optional(),
     id: uuidSchema.optional(),
   })
   .strict()
   .refine((q) => !!q.before === !!q.id);
-function page(field, fetchRows, serialize) {
+export function page(field, fetchRows, serialize, max = 25) {
+  const schema = query(max);
   return asyncHandler(async (req, res) => {
-    const { limit, before, id } = parseOrThrow(query, req.query);
+    const { limit, before, id } = parseOrThrow(schema, req.query);
     const when = before && new Date(before);
     const rows = await fetchRows({
       where: {
@@ -142,6 +143,8 @@ const change = z.discriminatedUnion("action", [
     .object({
       ...keys,
       action: z.literal("add"),
+      // Only part of the receipt's digest, never stored. Installed versions do not send it.
+      salt: uuidSchema.optional(),
       weightKg: z.number().min(20).max(500).multipleOf(0.01).nullable(),
       measurements,
       notes: z.string().max(500).nullable(),
@@ -158,7 +161,7 @@ export const changeBody = mutation(
     const op = parseOrThrow(change, req.body);
     if (!req.get("Idempotency-Key")) throw new HttpError(400, "Operação sem chave.");
     if (op.owner !== userId) throw new HttpError(403, "Conta divergente.");
-    const { action, id, owner, ...data } = op;
+    const { action, id, owner, salt, ...data } = op;
     if (action === "remove") {
       const row = await tx.bodyWeightEntry.deleteMany({ where: { userId, id } });
       found(row.count);

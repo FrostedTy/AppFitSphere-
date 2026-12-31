@@ -1,6 +1,6 @@
-# Etapa 9 • Sono, disposição e check-in, plano para aprovação
+# Etapa 9 • Sono, disposição e check-in
 
-Situação em 31/12/2026: **proposta, sem código e sem dado coletado**. Não substitui revisão jurídica nem de profissional de saúde.
+Situação em 31/12/2026: **entrega 1 feita só no código; 2 e 3 aguardam aprovação**. Nada foi publicado e nenhum dado real foi coletado. Não substitui revisão jurídica nem de profissional de saúde.
 
 ## Recomendação
 
@@ -8,7 +8,7 @@ Fazer em três entregas, sem relógio, sem IA e sem custo:
 
 | Entrega | O que a pessoa ganha | Banco | Depende de você |
 | --- | --- | --- | --- |
-| 1. Sono manual | Registrar a que horas dormiu e acordou, e como foi a noite | Migração | Aprovar onde os dados ficam |
+| 1. Sono manual (feita só no código) | Registrar a que horas dormiu e acordou, e como foi a noite | Migração | Não |
 | 2. Check-in do dia | Responder em segundos como está a disposição, o cansaço, o estresse e a recuperação | Migração | Aprovar as perguntas |
 | 3. Histórico | Ver sono e check-in ao longo das semanas, ao lado dos treinos | Não muda | Não |
 
@@ -23,7 +23,7 @@ O app **mostra** o que a pessoa registrou. Nesta etapa, ele não dá nota, não 
 - "Baixar meus dados", exclusão da conta e aviso de dados não enviados ao sair.
 - Tela de lembretes e gráfico de evolução.
 
-Não existe hoje nenhum registro de sono, cansaço, estresse ou esforço percebido do treino inteiro.
+Antes da entrega 1, não existia nenhum registro de sono. Ainda não existe registro de cansaço, estresse ou esforço percebido do treino inteiro.
 
 ## Entrega 1: sono manual
 
@@ -45,6 +45,20 @@ Não existe hoje nenhum registro de sono, cansaço, estresse ou esforço percebi
 - A duração é uma estimativa da pessoa, e o app diz isso.
 
 **Referência na tela:** só um texto de ajuda, sem cor de aprovado ou reprovado. A academia americana de medicina do sono recomenda [7 horas ou mais para adultos de 18 a 60 anos](https://aasm.org/advocacy/position-statements/adult-sleep-duration-health-advisory/), mas reconhece que a necessidade varia de pessoa para pessoa.
+
+**Feito em 31/12/2026, só no código:**
+
+- Evolução → "Sono": autorizar, registrar, corrigir e excluir, também sem internet. A pessoa informa o dia em que acordou e os dois horários; o app deduz se dormiu na véspera, então o período sempre tem menos de 24 horas.
+- A lista mostra os últimos 7 dias, com "Não registrado" quando falta, e os dias anteriores que têm registro. As médias ficam para a entrega 3.
+- Um registro feito em outro fuso é mostrado e corrigido naquele fuso.
+- Dois aparelhos sem internet podem gravar a mesma noite. O app guarda os dois registros, não soma o dia e pede que a pessoa escolha um.
+- Retirar a autorização permite apagar os registros da conta e do aparelho. O sono entra em "Baixar meus dados", na exclusão da conta e no aviso ao sair.
+- Cada envio de sono e de medidas leva um valor aleatório que o servidor não guarda, para que o controle de duplicidade não revele o conteúdo. Versões instaladas, que não mandam esse valor, continuam funcionando. Os controles de medidas já gravados não mudam e expiram em até 180 dias.
+- Uma exclusão de medida ou de sono agora é enviada mesmo que outro registro esteja esperando autorização.
+
+**Evidência:** 68 testes da API em banco isolado, com a migração em banco vazio e com dados; 142 testes do app; teste da Beta; TypeScript; exportações Android e web. Na versão web, com uma conta fictícia: autorizar e registrar sem servidor, alerta acima de 16 horas, resposta perdida reenviada sem duplicar, correção, sobreposição com outro aparelho, cochilo somado e retirada apagando tudo. **Falta conferir em Android real**, inclusive o TalkBack, a mudança de fuso e o fechamento forçado.
+
+**Publicação:** a migração `20261231230000_sleep` cria uma tabela e aceita a nova autorização. A ordem é banco, API e app: uma API anterior recusaria o sono e também as medidas do app novo, que ficariam guardadas no aparelho.
 
 ## Entrega 2: check-in do dia
 
@@ -86,7 +100,7 @@ Questionários prontos podem exigir licença. O PSQI, de qualidade do sono, [só
 
 Recomendo a primeira porque o valor está no histórico longo, e as medidas corporais já funcionam assim. Limitações físicas continuam com a proposta de ficar só no aparelho.
 
-**Problema a resolver antes:** o servidor guarda um resumo técnico de cada envio, por até 180 dias, para não duplicar. O resumo não mostra o conteúdo. Mas, com só cinco respostas possíveis, quem tivesse acesso ao banco poderia testar combinações e **descobrir a resposta mesmo depois de excluída**. A solução é incluir em cada envio um valor aleatório que não fica guardado. As medidas corporais têm uma versão mais difícil do mesmo problema; proponho corrigir as duas juntas na entrega 1.
+**Problema resolvido na entrega 1:** o servidor guarda um resumo técnico de cada envio, por até 180 dias, para não duplicar. O resumo não mostra o conteúdo. Mas, com só cinco respostas possíveis, quem tivesse acesso ao banco poderia testar combinações e **descobrir a resposta mesmo depois de excluída**. Cada envio passou a incluir um valor aleatório que não fica guardado. As medidas corporais tinham uma versão mais difícil do mesmo problema e receberam a mesma correção.
 
 ## Autorização
 
@@ -127,12 +141,12 @@ Duas finalidades separadas, cada uma pedida só ao abrir a função. Recusar nã
 
 ## Decisões do responsável
 
-1. Guardar na conta e no aparelho, como recomendo, ou só no aparelho.
+1. Guardar na conta e no aparelho. **Aprovado em 31/12/2026.**
 2. Aprovar as quatro perguntas do check-in.
-3. Aprovar duas autorizações separadas.
+3. Duas autorizações separadas. **Aprovado em 31/12/2026;** os textos ainda precisam de revisão jurídica.
 4. Idade mínima do app, já pendente na [política](FIT_SPHERE_PRIVACY_POLICY_DRAFT.md).
 5. Indicar quem revisa as escalas e os textos de saúde antes do lançamento.
-6. Adiantar o código agora ou esperar os testes no celular.
+6. Adiantar o código. **Aprovado em 31/12/2026 só para a entrega 1.**
 
 As decisões 4 e 5 não impedem o desenvolvimento, mas são necessárias antes do lançamento.
 
