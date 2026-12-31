@@ -188,7 +188,7 @@ Plano detalhado, com custos e partes: [IA com revisão e voz](FIT_SPHERE_MEAL_AI
 | 8. Nutrição | Este plano | |
 | 9. Sono, fadiga, disposição e check-in manual | [Sono manual, check-in e histórico](FIT_SPHERE_SLEEP_PLAN.md) feitos só no código; falta testar em celular | É dado de saúde: precisa de um novo texto de autorização |
 | 10. Huawei, Health Connect e relógios | Não iniciada | Precisa de conta de desenvolvedor, aprovação da Huawei e aparelhos reais |
-| 11. Painel integrado | Não iniciada | Depende das etapas 8, 9 e 10. Funciona com lacunas |
+| 11. Painel integrado | [Painel do dia](FIT_SPHERE_PHASE_2_CLOSING_PLAN.md) feito só no código, sem nota de prontidão | O índice Readiness exige regra fundamentada, revisão profissional e nova autorização |
 
 **Atenção à regra do APK:** a etapa 10 só pode ser conferida com o app instalado em um celular. Quando chegarmos nela, vou precisar combinar com você um APK de teste antes do fim da fase, ou deixar a etapa 10 para depois dele.
 

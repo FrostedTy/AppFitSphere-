@@ -63,7 +63,7 @@ export function CheckInCard({ db, open }: { db: TrainingService; open: () => voi
     row = db.checkIn.on(day ?? today);
   if (!day && db.checkIn.hidden()) return null;
   return (
-    <View style={[s.card, { marginTop: 12, marginBottom: 20 }]}>
+    <View style={[s.card, { marginTop: 12 }]}>
       <Text style={s.tag}>CHECK-IN DO DIA</Text>
       {allowed && day ? (
         <>

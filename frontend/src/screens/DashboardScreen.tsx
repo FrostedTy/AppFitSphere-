@@ -31,6 +31,7 @@ export function DashboardScreen({
   onOpenWorkouts,
   onProgress,
   onCheckIn,
+  onPanel,
   onOpenReminders,
   onLogout
 }: {
@@ -40,6 +41,7 @@ export function DashboardScreen({
   onOpenNutrition: () => void;
   onProgress: () => void;
   onCheckIn: () => void;
+  onPanel: () => void;
   onOpenWorkouts: () => void;
   onOpenReminders: () => void;
   onLogout: () => void;
@@ -171,6 +173,7 @@ export function DashboardScreen({
 
           <TrainToday db={training} token={token}/>
           <CheckInCard db={training} open={onCheckIn}/>
+          <Pressable accessibilityRole="button" onPress={onPanel} style={({ pressed }) => [styles.weightCard, { marginTop: 12, marginBottom: 20 }, pressed && styles.pressed]}><Text style={styles.kicker}>PAINEL DO DIA   ↗</Text><Text style={styles.actionTitle}>Treino, sono, check-in, refeições e água</Text></Pressable>
           <View style={styles.sectionHeading}>
             <View><Text style={styles.sectionTitle}>Nutrição de hoje</Text><Text style={styles.sectionSub}>Ingestão registrada no diário alimentar</Text></View>
             <Pressable onPress={onOpenNutrition} style={styles.textLink}><Text style={styles.textLinkLabel}>Ver diário  ↗</Text></Pressable>

@@ -1,14 +1,14 @@
 # Fim da Fase 2 • Plano até o APK
 
-Situação em 31/12/2026: proposta para aprovação. Nenhum código, publicação ou build faz parte deste documento.
+Situação em 31/12/2026: **plano aprovado pelo responsável e passo 1 (painel do dia) feito, só no código**. Os demais passos continuam dependendo de autorização própria.
 
 ## Resumo
 
-As Etapas 7, 8 e 9 estão no código, mas a Fase 2 **ainda tem duas etapas não iniciadas**: a 10 (relógio e outros dispositivos) e a 11 (painel integrado e Readiness).
+As Etapas 7, 8 e 9 estão no código. A 11 (painel integrado e Readiness) foi entregue em parte, com o painel do dia. **A 10 (relógio e outros dispositivos) ainda não começou.**
 
-Recomendo fazer uma versão enxuta das duas, sem nota de prontidão, e só então gerar **um APK, a Beta 5**. O que depende de profissional, advogado ou IA paga fica desligado e não segura o APK.
+O plano é fazer uma versão enxuta das duas, sem nota de prontidão, e só então gerar **um APK, a Beta 5**. O que depende de profissional, advogado ou IA paga fica desligado e não segura o APK.
 
-A primeira coisa a fazer não é código: **conferir no celular se o Huawei Health oferece o Health Connect**. Isso decide o caminho da Etapa 10.
+O próximo passo não é código: **conferir no celular se o Huawei Health oferece o Health Connect**. Isso decide o caminho da Etapa 10.
 
 ## Onde estamos
 
@@ -18,7 +18,7 @@ A primeira coisa a fazer não é código: **conferir no celular se o Huawei Heal
 | 8. Nutrição | Diário, metas, água, tabela TACO, código de barras, ditado e revisão da IA | IA real desligada; consulta de produtos sem e-mail de contato |
 | 9. Sono e check-in | Registro, check-in, lembrete e histórico | Revisão profissional das perguntas |
 | 10. Dispositivos | Nada | Tudo |
-| 11. Painel e Readiness | Nada | Tudo |
+| 11. Painel e Readiness | Painel do dia, sem nota | Índice Readiness: exige regra fundamentada, revisão profissional e nova autorização |
 
 **Distância até o celular:** o APK instalado é a Beta 4 (`0914099`). Desde então, só no código, há:
 
@@ -67,6 +67,17 @@ O Health Connect é o lugar do Android onde apps de saúde compartilham dados, c
 
 A Etapa 11 fica, portanto, **entregue em parte**, e isso deve constar no roadmap.
 
+**Feito em 31/12/2026 (passo 1):**
+
+- Atalho "Painel do dia" no Início. A tela mostra treino, sono, check-in, refeições e água de hoje, com valor, origem e um botão para abrir cada área. Voltar retorna ao painel.
+- "Não registrado" quando não há dado e "Ainda não carregado" quando o aparelho ainda não leu a conta. Nenhum dos dois vira zero.
+- Treino: em andamento, feitos hoje ou o que está na ficha. Sono: soma as noites e os cochilos pelo dia em que a pessoa acordou; registros sobrepostos não são somados. Refeições: totais, com aviso do que está incompleto. Metas só aparecem se a pessoa as definiu.
+- Sem nota, comparação ou conselho. Funciona sem internet e muda sozinho à meia-noite. Atualizar envia o que estava pendente.
+- Sem mudança na API ou no banco.
+- **Corrigido junto:** no Android, o botão Voltar do aparelho saía da tela de sono sem perguntar se a pessoa queria descartar o que tinha digitado.
+
+**Evidência:** 163 testes do app, 69 da API, 8 da IA simulada, teste da Beta, TypeScript e exportações Android e web. Na versão web, em 375 px e com dados fictícios: servidor fora do ar, água e série registradas nessa condição e enviadas depois, treino em andamento, navegação entre as áreas e segunda conta vazia. **Falta conferir em Android real**, incluindo o botão Voltar, TalkBack e fonte grande.
+
 ## Caminho até o APK
 
 Cada passo tem sua própria autorização.
@@ -74,7 +85,7 @@ Cada passo tem sua própria autorização.
 | Passo | O que acontece | Quem | Mexe em |
 | --- | --- | --- | --- |
 | 0 | Conferir o Huawei Health no celular | Você | Nada |
-| 1 | Etapa 11: painel do dia | Eu | Só código |
+| 1 | Etapa 11: painel do dia. **Feito** | Eu | Só código |
 | 2 | Etapa 10: sono pelo Health Connect, se o passo 0 permitir | Eu | Código e migração |
 | 3 | Revisão geral e ensaio da publicação | Eu | Só código |
 | 4 | Enviar à `develop` e conferir o CI | Eu, com seu OK | GitHub |
@@ -131,6 +142,8 @@ Use uma conta de teste para excluir conta e apagar dados, **nunca a sua**. A edi
 A Fase 3 deve começar depois do item 2. Ela usa os dados desta fase, e um erro de base se espalharia.
 
 ## Decisões do responsável
+
+As decisões 1 a 3 foram **aprovadas em 31/12/2026**. A 4 e a 5 continuam abertas.
 
 1. Aprovar um só APK depois das Etapas 10 e 11 enxutas. Alternativa: gerar a Beta 5 já com as Etapas 7 a 9 e testar o relógio depois, com um APK a mais.
 2. Aprovar o painel **sem** nota de prontidão nesta fase.

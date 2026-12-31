@@ -30,6 +30,8 @@ import { BodyScreen } from "./src/screens/BodyScreen";
 import { SleepScreen } from "./src/screens/SleepScreen";
 import { CheckInScreen } from "./src/screens/CheckInScreen";
 import { RecoveryHistoryScreen } from "./src/screens/RecoveryHistoryScreen";
+import { TodayScreen } from "./src/screens/TodayScreen";
+import { fromPanel, parentOf, tabOf, type Screen } from "./src/utils/navigation";
 import { ProgressScreen } from "./src/screens/ProgressScreen";
 import { WorkoutsScreen } from "./src/screens/WorkoutsScreen";
 import { DashboardScreen } from "./src/screens/DashboardScreen";
@@ -68,7 +70,12 @@ export default function App() { return <SafeAreaProvider><SafeAreaView style={{f
 function Root() {
   const [mode, setMode] = useState<AuthMode>("login");
   const [session, setSession] = useState<{ token: string; user: AuthUser } | null>(null);
-  const [activeScreen, setActiveScreen] = useState<"dashboard" | "nutrition" | "workouts" | "body" | "sleep" | "checkin" | "recovery" | "progress" | "reminders" | "profile">("dashboard");
+  const [activeScreen, setActiveScreen] = useState<Screen>("dashboard");
+  const [viaPanel, setViaPanel] = useState(false);
+  const openScreen = (next: Screen) => {
+    setViaPanel(fromPanel(activeScreen, next, viaPanel));
+    setActiveScreen(next);
+  };
   const [checkingSession, setCheckingSession] = useState(true);
 
   const training=useMemo(()=>session?connect(session.user.id,session.token):null,[session]);
@@ -177,13 +184,14 @@ function Root() {
   },[session?.user.id,checkingSession,restoreError]);
 
   useEffect(() => {
-    if (!session || activeScreen === "dashboard") return;
+    // The sleep screen handles this button itself, to ask before discarding what was typed.
+    if (!session || activeScreen === "dashboard" || activeScreen === "sleep") return;
     const handler=BackHandler.addEventListener("hardwareBackPress",()=>{
-      setActiveScreen(activeScreen==="body"||activeScreen==="sleep"||activeScreen==="checkin"||activeScreen==="recovery"?"progress":activeScreen==="reminders"?"profile":"dashboard");
+      openScreen(parentOf(activeScreen,viaPanel));
       return true;
     });
     return ()=>handler.remove();
-  },[activeScreen,session]);
+  },[activeScreen,viaPanel,session]);
   if (checkingSession) return <LoadingScreen />;
   if (restoreError) return <View style={styles.loadingScreen}>
     <Text style={{color:C.text}}>{restoreError}</Text>
@@ -195,7 +203,7 @@ function Root() {
     </Pressable>
   </View>;
   if (orphan) return <DeletedAccount keep={()=>setOrphan(null)} erase={async()=>{await erase(orphan,"Os dados deste aparelho foram apagados.");setOrphan(null);}}/>;
-  if (session && training) return <Member remove={handleDelete} eraseLocal={handleEraseDevice} key={session.user.id} token={session.token} user={session.user} training={training} screen={activeScreen} go={setActiveScreen} logout={handleLogout}/>;
+  if (session && training) return <Member remove={handleDelete} eraseLocal={handleEraseDevice} key={session.user.id} token={session.token} user={session.user} training={training} screen={activeScreen} viaPanel={viaPanel} go={openScreen} logout={handleLogout}/>;
   return <AuthScreen notice={notice} mode={mode} onModeChange={setMode} onAuthenticated={handleAuthenticated} />;
 }
 
@@ -209,27 +217,28 @@ function DeletedAccount({keep,erase}:{keep:()=>void;erase:()=>Promise<void>}) {
   <Text style={s.muted}>Se mantiver, só será possível removê-los limpando os dados do app ou desinstalando.</Text></ScrollView>;
 }
 
-type Screen = "dashboard" | "workouts" | "nutrition" | "progress" | "profile" | "body" | "sleep" | "checkin" | "recovery" | "reminders";
 const tabs = [["dashboard","Início","⌂"],["workouts","Treinos","↔"],["nutrition","Nutrição","◒"],["progress","Evolução","↗"],["profile","Perfil","◎"]] as const;
-function Member({token,user,training,screen,go,logout,remove,eraseLocal}:{remove:(password:string)=>Promise<void>;eraseLocal:()=>Promise<void>;token:string;user:AuthUser;training:ReturnType<typeof connect>;screen:Screen;go:(s:Screen)=>void;logout:()=>void}) {
+function Member({token,user,training,screen,viaPanel,go,logout,remove,eraseLocal}:{viaPanel:boolean;remove:(password:string)=>Promise<void>;eraseLocal:()=>Promise<void>;token:string;user:AuthUser;training:ReturnType<typeof connect>;screen:Screen;go:(s:Screen)=>void;logout:()=>void}) {
  const [visited,visit]=useState<Screen[]>([screen]);
  useEffect(()=>{visit(v=>v.includes(screen)?v:[...v,screen])},[screen]);
  const home=()=>go("dashboard");
+ const up=()=>go(parentOf(screen,viaPanel));
  function render(name:Screen) {
   switch(name){
-    case "dashboard":return <DashboardScreen token={token} user={user} training={training} onOpenNutrition={()=>go("nutrition")} onOpenWorkouts={()=>go("workouts")} onOpenReminders={()=>go("reminders")} onProgress={()=>go("progress")} onCheckIn={()=>go("checkin")} onLogout={()=>go("profile")}/>;
-    case "workouts":return <WorkoutsScreen token={token} training={training} onBack={home}/>;
-    case "nutrition":return <NutritionScreen token={token} db={training} onBack={home}/>;
+    case "dashboard":return <DashboardScreen token={token} user={user} training={training} onOpenNutrition={()=>go("nutrition")} onOpenWorkouts={()=>go("workouts")} onOpenReminders={()=>go("reminders")} onProgress={()=>go("progress")} onCheckIn={()=>go("checkin")} onPanel={()=>go("panel")} onLogout={()=>go("profile")}/>;
+    case "panel":return <TodayScreen token={token} db={training} back={home} go={go}/>;
+    case "workouts":return <WorkoutsScreen token={token} training={training} onBack={up}/>;
+    case "nutrition":return <NutritionScreen token={token} db={training} onBack={up}/>;
     case "progress":return <ProgressScreen token={token} db={training} back={home} body={()=>go("body")} sleep={()=>go("sleep")}/>;
     case "body":return <BodyScreen db={training} back={()=>go("progress")}/>;
-    case "sleep":return <SleepScreen db={training} back={()=>go("progress")} checkIn={()=>go("checkin")} history={()=>go("recovery")}/>;
-    case "checkin":return <CheckInScreen db={training} back={()=>go("progress")} sleep={()=>go("sleep")} history={()=>go("recovery")}/>;
-    case "recovery":return <RecoveryHistoryScreen token={token} db={training} back={()=>go("progress")} sleep={()=>go("sleep")} checkIn={()=>go("checkin")}/>;
+    case "sleep":return <SleepScreen db={training} back={up} checkIn={()=>go("checkin")} history={()=>go("recovery")}/>;
+    case "checkin":return <CheckInScreen db={training} back={up} sleep={()=>go("sleep")} history={()=>go("recovery")}/>;
+    case "recovery":return <RecoveryHistoryScreen token={token} db={training} back={up} sleep={()=>go("sleep")} checkIn={()=>go("checkin")}/>;
     case "reminders":return <RemindersScreen userId={user.id} onBack={()=>go("profile")}/>;
     case "profile":return <Profile user={user} token={token} db={training} logout={logout} remove={remove} eraseLocal={eraseLocal} reminders={()=>go("reminders")} body={()=>go("body")}/>;
   }
  }
- const active=screen==="body"||screen==="sleep"||screen==="checkin"||screen==="recovery"?"progress":screen==="reminders"?"profile":screen;
+ const active=tabOf(screen);
  return <View style={{flex:1,backgroundColor:C.background}}>
  {Array.from(new Set([...visited,screen])).map(n=><Activity key={n} mode={screen===n?"visible":"hidden"}><View style={{flex:1}}>{render(n)}</View></Activity>)}
  <View style={{flexDirection:"row",backgroundColor:C.surface,borderTopWidth:1,borderColor:C.border}}>
