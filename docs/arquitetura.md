@@ -5,6 +5,7 @@
 - **Senhas:** hashes bcrypt com custo 12; cadastro/login são limitados por IP para reduzir abuso.
 - **Rotas públicas:** health check, cadastro e login. Renovação e logout usam o refresh token. Perfil, nutrição, peso corporal, catálogo de exercícios, treinos e progressão exigem Bearer token.
 - **IA multimodal:** análise nutricional recebe texto ou imagem; Gemini recebe JSON Schema e a resposta é validada com Zod.
+- **Código de barras:** a API consulta o Open Food Facts só com o número do código, guarda respostas na memória e limita as consultas. Fica desligado sem `FOOD_DATA_CONTACT`. [Detalhes](nutricao-api.md).
 - **Mock E2E da IA:** fixture nutricional determinística só inicia com `NODE_ENV=test` e nome de banco contendo `test` ou `e2e`; a resposta e a descrição são identificadas como simuladas. O padrão permanece Gemini.
 - **Privacidade da imagem:** upload em memória e chamada ao Gemini com `store: false`; imagem não é gravada pelo backend.
 - **Fichas reutilizáveis** usam TrainingPlan para a semana, WorkoutTemplate para cada treino e TemplateExercise e SetPrescription para a composição. As fichas da Etapa 4 geram uma prescrição congelada em Workout e registram os resultados em WorkoutSet. Consulte o [contrato](treinos-api.md). Workout é a sessão, com cópias dos dados na execução. Exercícios privados são filtrados por proprietário. Veja o [relatório](FIT_SPHERE_STAGE_2_REPORT.md).

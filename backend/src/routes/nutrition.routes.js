@@ -3,6 +3,7 @@ import { rateLimit } from "express-rate-limit";
 import { HttpError } from "../lib/http.js";
 import multer from "multer";
 import { env } from "../config/env.js";
+import { readBarcode } from "../controllers/barcode.js";
 import { changeDiary, readDiary } from "../controllers/diary.js";
 import { consentFor } from "../controllers/consents.js";
 import { analyzeMeal, deleteMeal, getDailyMealHistory } from "../controllers/nutrition.controller.js";
@@ -42,6 +43,16 @@ const upload = multer({
 router.get("/history", getDailyMealHistory);
 router.delete("/meals/:id", deleteMeal);
 router.route("/diary").get(readDiary).put(changeDiary);
+router.get(
+  "/barcode/:code",
+  rateLimit({
+    windowMs: 60000,
+    limit: 10,
+    keyGenerator: (req) => req.auth.userId,
+    message: { error: "RATE_LIMIT", message: "Muitas consultas. Tente de novo em um minuto." },
+  }),
+  readBarcode,
+);
 router.post(
   "/analyze",
   rateLimit({

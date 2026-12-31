@@ -22,11 +22,17 @@ export type Meal = Omit<Dish, "name"> & {
   consumedAt: string;
   edited: boolean;
 };
+/** Values the app looked up, with the credit each source asks for. */
+export const lookedUp = {
+  TACO: "Tabela TACO",
+  OPEN_FOOD_FACTS: "Embalagem, por Open Food Facts",
+  MIXED: "Tabela TACO e Open Food Facts",
+};
 export const origin = ({ source, edited }: Pick<Meal, "source" | "edited">) =>
   source === "MANUAL"
     ? "Manual"
-    : source === "TACO"
-      ? "Tabela TACO"
+    : source in lookedUp
+      ? lookedUp[source as keyof typeof lookedUp]
       : source === "TEXT" || source === "IMAGE"
         ? edited
           ? "Estimativa por IA, corrigida por você"
@@ -171,7 +177,7 @@ const plain = ({ name, kind, portion, calories, proteinGrams, carbohydratesGrams
 });
 
 // Where typed or looked up values come from. Estimates keep the source given by the server.
-export type Source = "MANUAL" | "TACO";
+export type Source = "MANUAL" | keyof typeof lookedUp;
 type Operation =
   | ({ action: "add"; id: string; consumedAt: string; source?: Source } & Dish)
   | ({ action: "edit"; id: string; consumedAt: string; at: string; source?: Source } & Dish)
@@ -179,7 +185,7 @@ type Operation =
   | { action: "drink"; id: string; ml: number; consumedAt: string }
   | ({ action: "goals"; id: string; at: string } & Goals)
   | { action: "remove" | "unfavorite" | "undrink"; id: string };
-export type Remote = { meals: Meal[]; favorites: Favorite[]; water: Water[]; goals: Goals; analysis: boolean };
+export type Remote = { meals: Meal[]; favorites: Favorite[]; water: Water[]; goals: Goals; analysis: boolean; barcode?: boolean };
 type Range = { from: string; to: string };
 type Book = {
   rows: Meal[];
@@ -196,6 +202,7 @@ type Book = {
   // Older days opened one at a time.
   days: string[];
   analysis?: boolean;
+  barcode?: boolean;
 };
 const RECENT = 60;
 const sorted = <T extends { id: string; consumedAt: string }>(rows: T[]) =>
@@ -336,7 +343,7 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
     const from = startOf(day ?? recent),
       // Two days ahead, in case another device was in a time zone where the date had already changed.
       to = startOf(shiftDay(day ?? today, day ? 1 : 2));
-    const { meals, favorites, water, goals, analysis } = await load({ from, to });
+    const { meals, favorites, water, goals, analysis, barcode } = await load({ from, to });
     if (read().version !== current.version) return;
     const merge = <T extends { id: string; consumedAt: string }>(old: T[], fresh: T[]) => {
       const kept = old.filter((x) => x.consumedAt < from || x.consumedAt >= to);
@@ -349,6 +356,7 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
       goals,
       favorites,
       analysis,
+      barcode,
       ...(day
         ? { days: [...new Set([...current.days, day])] }
         : { since: (current.seen ?? "") >= recent && current.since! < recent ? current.since : recent, seen: today }),

@@ -13,6 +13,8 @@ enum MealSource {
   IMAGE
   MANUAL
   TACO
+  OPEN_FOOD_FACTS
+  MIXED
 }
 
 model User {

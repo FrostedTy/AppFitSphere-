@@ -34,8 +34,16 @@
         "expo-image-picker",
         {
           "photosPermission": "Escolha imagens de refeições ou fotos privadas do Body.",
-          "cameraPermission": "Use a câmera para refeições ou fotos privadas do Body.",
+          "cameraPermission": "Use a câmera para refeições, códigos de barras ou fotos privadas do Body.",
           "microphonePermission": "Permita usar o microfone apenas para comandos de treino."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Use a câmera para refeições, códigos de barras ou fotos privadas do Body.",
+          "microphonePermission": "Permita usar o microfone apenas para comandos de treino.",
+          "recordAudioAndroid": false
         }
       ],
       [

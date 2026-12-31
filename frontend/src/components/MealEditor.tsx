@@ -3,7 +3,8 @@ import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, View } from "r
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { colors as c } from "../theme";
 import { localTime } from "../utils/body";
-import { sourceOf, type Item } from "../utils/foods";
+import type { Lookup } from "../utils/barcode";
+import { originOf, sourceOf, type Item } from "../utils/foods";
 import {
   dishOf,
   draftOf,
@@ -29,6 +30,7 @@ export function MealEditor({
   day,
   rows,
   favorites,
+  lookup,
   close,
   save,
 }: {
@@ -38,6 +40,8 @@ export function MealEditor({
   day: string;
   rows: Meal[];
   favorites: Favorite[];
+  // Absent when the server cannot look products up.
+  lookup?: (code: string) => Promise<Lookup>;
   close: () => void;
   save: (dish: Dish, consumedAt: string, source?: Source) => void;
 }) {
@@ -49,8 +53,8 @@ export function MealEditor({
   const [leaving, leave] = useState(false);
   const [picking, pick] = useState(false),
     [items, setItems] = useState<Item[]>([]),
-    // What the table filled in last. Used to tell the origin and not to replace a name typed by hand.
-    [given, give] = useState<Omit<Dish, "kind"> | null>(null);
+    // What the search filled in last. Used to tell the origin and not to replace a name typed by hand.
+    [given, give] = useState<(Omit<Dish, "kind"> & { source: Source }) | null>(null);
   const change = (patch: Partial<Draft>) => {
     set((x) => ({ ...x, ...patch }));
     fail("");
@@ -64,7 +68,7 @@ export function MealEditor({
     const { name, portion, calories, proteinGrams, carbohydratesGrams, fatGrams } = draftOf(x, day + " 00:00");
     const typed = draft.name.trim() && draft.name !== given?.name;
     change({ name: typed ? draft.name : name, portion, calories, proteinGrams, carbohydratesGrams, fatGrams });
-    give(x);
+    give({ ...x, source: originOf(items) });
     pick(false);
   };
   const back = () => {
@@ -76,7 +80,8 @@ export function MealEditor({
   try {
     const dish = dishOf(draft);
     // The table measures the energy of each food. Comparing it with a rule of thumb would only confuse.
-    if (sourceOf(dish, given, meal, rows) !== "TACO") expected = mismatch(dish);
+    // Package data is typed by volunteers, so there the comparison helps.
+    if (!["TACO", "MIXED"].includes(sourceOf(dish, given, meal, rows) ?? "")) expected = mismatch(dish);
   } catch {
     // Still typing. The message appears only when saving.
   }
@@ -125,10 +130,10 @@ export function MealEditor({
               keyboardShouldPersistTaps="handled"
             >
               {picking ? (
-                <FoodPicker items={items} setItems={setItems} use={use} close={() => pick(false)} />
+                <FoodPicker items={items} setItems={setItems} lookup={lookup} use={use} close={() => pick(false)} />
               ) : (
                 <>
-                  <Btn t="Buscar alimento na tabela" go={() => pick(true)} />
+                  <Btn t={lookup ? "Buscar alimento ou código de barras" : "Buscar alimento na tabela"} go={() => pick(true)} />
                   {!meal && !copy && list("Favoritas", favorites)}
                   {!meal && !copy && list("Registradas antes", recent)}
                   <Field label="O que você comeu" value={draft.name} max={2000} change={(name) => change({ name })} />
@@ -176,7 +181,7 @@ export function MealEditor({
                     </View>
                     {expected !== null && (
                       <Text style={{ color: c.orange, fontSize: 14, lineHeight: 20 }}>
-                        Confira os valores: os macronutrientes digitados somam cerca de {expected} kcal, diferente das
+                        Confira os valores: os macronutrientes somam cerca de {expected} kcal, diferente das
                         calorias informadas. Você pode salvar assim mesmo.
                       </Text>
                     )}

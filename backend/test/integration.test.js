@@ -1332,6 +1332,77 @@ test("diary: values from the food table keep their origin and open in installed 
   assert.equal((await get(a, "/nutrition/history?date=2026-05-21")).meals[0].source, "TEXT");
   await write8(a, { action: "remove", id: op.id, owner: a.user.id });
 });
+test("barcode: only the number leaves, answers are cached and bad data never becomes a value", async (t) => {
+  const { env } = await import("../src/config/env.js");
+  const { lookup, productOf, storeCode, validBarcode } = await import("../src/controllers/barcode.js");
+  for (const ok of ["7891000100103", "3017624010701", "96385074", "036000291452"]) assert.ok(validBarcode(ok), ok);
+  for (const bad of ["7891000100104", "789100010010", "", "abc", "../../etc", "7891000100103 "]) assert.ok(!validBarcode(bad), bad);
+  assert.ok(storeCode("2000000000008") && storeCode("200000000004") && storeCode("20000004"));
+  assert.ok(!storeCode("7891000100103") && !storeCode("036000291452"));
+
+  const url = "/nutrition/barcode/7891000100103",
+    real = globalThis.fetch,
+    asked = [];
+  let answer = () => Response.json({ product: { product_name: "Leite condensado", brands: "Moça, Nestlé", product_quantity_unit: "g", serving_quantity: "20", nutriments: { "energy-kcal_100g": 325, proteins_100g: 7, carbohydrates_100g: 55.04, fat_100g: 800 } } });
+  globalThis.fetch = (target, options) => {
+    if (!String(target).startsWith("https://world.openfoodfacts.org/")) return real(target, options);
+    asked.push([String(target), options]);
+    return Promise.resolve().then(answer);
+  };
+  t.after(() => {
+    globalThis.fetch = real;
+    env.FOOD_DATA_CONTACT = "";
+  });
+  await get(null, url, 401);
+  // Without a contact the lookup stays off and the app is told so.
+  assert.deepEqual(await get(a, url), { status: "unavailable" });
+  assert.equal((await diary8(a)).barcode, false);
+  assert.equal(asked.length, 0);
+  env.FOOD_DATA_CONTACT = "contato@example.org";
+  assert.equal((await diary8(a)).barcode, true);
+  await get(a, "/nutrition/barcode/7891000100104", 400);
+  const found = {
+    status: "found",
+    product: { code: "7891000100103", name: "Leite condensado, Moça", unit: "g", serving: 20, calories: 325, proteinGrams: 7, carbohydratesGrams: 55, fatGrams: null },
+  };
+  assert.deepEqual(await Promise.all([get(a, url), get(b, url)]), [found, found]);
+  assert.equal(asked.length, 1, "one request for everybody");
+  const [target, options] = asked[0];
+  assert.ok(target.includes("/7891000100103?fields="));
+  assert.deepEqual(Object.keys(options.headers).sort(), ["Accept", "User-Agent"]);
+  assert.ok(!JSON.stringify(asked).includes(a.user.id) && !JSON.stringify(asked).includes(a.user.email));
+
+  answer = () => Response.json({ result: { id: "product_not_found" } }, { status: 404 });
+  assert.deepEqual(await lookup("3017624010701"), { status: "not_found" });
+  assert.deepEqual(await lookup("3017624010701"), { status: "not_found" });
+  assert.equal(asked.length, 2);
+  assert.deepEqual(await lookup("2000000000008"), { status: "store" });
+  // A failure is not remembered.
+  for (const failure of [() => new Response("x", { status: 503 }), () => new Response("<html>", { status: 404 }), () => { throw Error("offline"); }]) {
+    answer = failure;
+    assert.deepEqual(await lookup("96385074"), { status: "unavailable" });
+  }
+  assert.equal(asked.length, 5);
+  while (asked.length < 12) await lookup("96385074");
+  assert.deepEqual(await lookup("96385074"), { status: "busy" });
+  assert.equal(asked.length, 12, "stays below the limit of the service");
+  assert.deepEqual(await get(a, url), found, "cached answers continue");
+
+  const empty = productOf("96385074", { product_name: " <b>\u0000 ", serving_quantity: "x", nutriments: { proteins_100g: "7", fat_100g: -1 } });
+  assert.deepEqual(empty, { code: "96385074", name: "b", unit: "g", serving: null, calories: null, proteinGrams: null, carbohydratesGrams: null, fatGrams: null });
+  assert.equal(productOf("96385074", { product_quantity_unit: "ml" }).unit, "ml");
+  assert.equal(productOf("96385074", {}).name, "Produto 96385074");
+
+  const at = "2026-05-22T12:00:00.000Z";
+  for (const source of ["OPEN_FOOD_FACTS", "MIXED"]) {
+    const op = meal8(a, { source, consumedAt: at });
+    await write8(a, op);
+    const { meals } = await get(a, "/nutrition/diary?from=2026-05-22T00:00:00.000Z&to=2026-05-23T00:00:00.000Z");
+    assert.equal(meals[0].source, source);
+    assert.equal((await get(a, "/nutrition/history?date=2026-05-22")).meals[0].source, "TEXT");
+    await write8(a, { action: "remove", id: op.id, owner: a.user.id });
+  }
+});
 test("diary: installed versions still open the day and see what is missing", async () => {
   const day = await get(a, "/nutrition/history?date=2026-05-19");
   const [row] = day.meals;

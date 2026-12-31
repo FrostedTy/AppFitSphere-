@@ -5,6 +5,7 @@ import { MealAnalysis } from "../components/MealAnalysis";
 import { MealEditor } from "../components/MealEditor";
 import { Btn, s } from "../components/PlanEditor";
 import { WaterCard } from "../components/WaterCard";
+import { readBarcode } from "../services/nutrition";
 import type { TrainingService } from "../services/training";
 import { colors as c } from "../theme";
 import { localTime } from "../utils/body";
@@ -271,6 +272,7 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
           day={editing.copy ? today : day}
           rows={book.rows}
           favorites={book.favorites}
+          lookup={book.barcode ? (code) => readBarcode(token, code) : undefined}
           close={() => edit(null)}
           save={(dish, at, source) => {
             // Errors stay inside the editor, with what was typed.

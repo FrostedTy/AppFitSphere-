@@ -1,6 +1,6 @@
 # Etapa 8 • Nutrição e hidratação, plano
 
-Situação em 31/12/2026: entregas 0 a 3 feitas só no código. As demais são proposta, sem código. Não substitui revisão de nutricionista nem jurídica.
+Situação em 31/12/2026: entregas 0 a 4 feitas só no código. A 5 é proposta, sem código. Não substitui revisão de nutricionista nem jurídica.
 
 ## Recomendação
 
@@ -12,10 +12,10 @@ Fazer o diário funcionar **sem IA** primeiro. Hoje, a única forma de registrar
 | 1. Diário manual (feita só no código) | Registrar, corrigir e repetir refeições, também sem internet | Migração | Não |
 | 2. Metas e água (feita só no código) | Definir as próprias metas e registrar água | Migração | Não |
 | 3. Busca de alimentos (feita só no código) | Escolher o alimento e a porção, e o app calcula | Migração | Confirmar a TACO antes do lançamento |
-| 4. Código de barras | Ler a embalagem e conferir os valores | A definir na entrega | Fonte, e-mail de contato e celular |
+| 4. Código de barras (feita só no código) | Ler a embalagem e conferir os valores | Migração | E-mail de contato e teste no celular |
 | 5. IA com revisão e voz | Corrigir a estimativa antes de salvar e ditar a refeição | A definir na entrega | Cota da IA |
 
-**Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e ainda faltam testes no celular. A primeira rodada da Beta 4 teve relato positivo em 30/12/2026; fotos da galeria e voz também funcionaram. Restam troca de conta, câmera e dois aparelhos, entre outros. A entrega 0 é correção e já foi feita. Em 30/12/2026 o responsável decidiu adiantar o diário (entrega 1). No mesmo dia, adiantou também as metas e a água (entrega 2). Em 31/12/2026, adiantou a busca de alimentos (entrega 3) e deixou a confirmação com a Unicamp para antes do lançamento. Os testes no celular seguem abertos. Da entrega 4 em diante, a regra continua valendo.
+**Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e ainda faltam testes no celular. A primeira rodada da Beta 4 teve relato positivo em 30/12/2026; fotos da galeria e voz também funcionaram. Restam troca de conta, câmera e dois aparelhos, entre outros. A entrega 0 é correção e já foi feita. Em 30/12/2026 o responsável decidiu adiantar o diário (entrega 1). No mesmo dia, adiantou também as metas e a água (entrega 2). Em 31/12/2026, adiantou a busca de alimentos (entrega 3) e deixou a confirmação com a Unicamp para antes do lançamento. No mesmo dia, adiantou o código de barras (entrega 4). Os testes no celular seguem abertos. Da entrega 5 em diante, a regra continua valendo.
 
 As entregas 1 e 2 não têm impedimento técnico. Cada uma é aprovada, testada e enviada em separado. Nenhuma gera APK: ele continua no fim da Fase 2.
 
@@ -134,9 +134,33 @@ A entrega de aceite deixou uma falha. O campo "Registrar pesagem" da tela inicia
 - O leitor do Google para Android, disponível pelo [módulo de câmera do Expo](https://docs.expo.dev/versions/v57.0.0/sdk/camera.md), dispensa a permissão de câmera no app. Exige biblioteca nova, com versão compatível, e teste em celular.
 - Fonte proposta: [Open Food Facts](https://world.openfoodfacts.org/terms-of-use). Permite uso comercial, com crédito e link. Bases derivadas dela precisam ser compartilhadas sob a mesma licença, por isso ficaria separada da TACO.
 - A base é colaborativa e não garante exatidão. O app mostra os valores para conferir com a embalagem antes de salvar.
-- Produto não encontrado leva ao registro manual, já com o código preenchido.
+- Produto não encontrado leva ao registro manual.
 - A consulta passa pela nossa API, que envia só o número do código, sem dados da pessoa. O limite é de [15 consultas por minuto por endereço](https://openfoodfacts.github.io/openfoodfacts-server/api/). Como todas sairiam do mesmo servidor, é preciso guardar as respostas e avaliar baixar a base.
 - O serviço pede um e-mail de contato na identificação do app. Usar o e-mail público da política, nunca o pessoal sem sua autorização.
+
+**Como ficou (só no código)**
+
+- A busca de alimentos ganhou "Produto com código de barras". A pessoa digita os números ou, no Android, abre o leitor do Google. Na web, só digita.
+- O leitor abre em tela própria. O app recebe só o número, não a imagem.
+- O app confere o dígito verificador antes de consultar. Código interno de loja, como o de balança, é recusado, porque o mesmo número vale para produtos diferentes.
+- O produto entra na mesma lista dos alimentos da TACO, em gramas ou mililitros, com um botão para usar a porção da embalagem e um aviso para comparar com o rótulo. Nada é salvo sem confirmação.
+- Valor ausente ou impossível fica como não informado, nunca zero.
+- Origem: "Embalagem, por Open Food Facts" ou "Tabela TACO e Open Food Facts", quando a refeição mistura as duas. Se a pessoa mudar um número, passa a "Manual".
+- Produto não encontrado, falta de internet ou serviço fora do ar mostram o que fazer. A refeição em andamento não se perde.
+- A API guarda respostas na memória, por 24 horas (produto) ou 1 hora (não encontrado), e faz no máximo 12 consultas por minuto. Os produtos não são gravados no banco nem misturados à TACO. O diário guarda apenas o que a pessoa registrou.
+
+**Falta para ligar:** a variável `FOOD_DATA_CONTACT`, com um e-mail público de contato. Vazia, que é o padrão, a API não consulta nada e o app esconde a opção.
+
+**Limites**
+
+- O limite é contado em cada cópia do servidor. Com mais de uma cópia, ou com muito uso, será preciso baixar a base.
+- A versão 3.4 da API do serviço está fixada, porque as seguintes mudam o formato dos nutrientes.
+- A biblioteca de câmera inclui um segundo leitor, que o app não usa. O tamanho do APK deve ser conferido no próximo build.
+- Conferir na revisão jurídica as obrigações da licença ODbL sobre os valores guardados no diário.
+
+**Evidência:** 66 testes da API em banco isolado, com a migração em banco vazio e com dados; 121 testes do app; TypeScript; exportações Android e web. O formato da resposta foi conferido no ambiente de testes do Open Food Facts. Na versão web, com uma conta fictícia e um serviço simulado: código inválido, código de loja, produto não encontrado, servidor fora do ar, produto em gramas e em mililitros, valores ausentes, refeição misturada com a TACO e resposta perdida reenviada sem duplicar. **Falta conferir o leitor em Android real e a primeira consulta ao serviço de produção.**
+
+**Publicação:** a migração `20261231180000_package_source` só acrescenta as origens `OPEN_FOOD_FACTS` e `MIXED`. A ordem é banco, API e app. O leitor é código nativo, então só chega com um APK novo.
 
 ## Entrega 5: IA com revisão e voz
 
@@ -172,13 +196,13 @@ Metas calculadas e nutrição adaptativa (14), geladeira e ingredientes por foto
 
 ## Decisões do responsável
 
-1. Dizer se a entrega 4 (código de barras) também é adiantada ou espera os testes da Beta 4. As entregas 0 a 3 já foram feitas.
+1. Dizer se a entrega 5 (IA com revisão e voz) também é adiantada ou espera os testes da Beta 4. As entregas 0 a 4 já foram feitas.
 2. **Antes de lançar ou cobrar:** confirmar com o NEPA/Unicamp o uso da TACO em um app com plano pago. A mensagem já está redigida. Se a resposta for não, a fonte precisa ser trocada.
-3. Aceitar o Open Food Facts, com crédito visível no app.
+3. Open Food Facts com crédito visível: aceito em 31/12/2026. Falta indicar o e-mail público de contato, sem o qual a consulta fica desligada.
 4. IA no lançamento: cota paga ou desligada. Já pendente na política.
 5. Quem será o nutricionista que revisará porções, avisos e textos antes do lançamento.
 
-O desenvolvimento das entregas 0 a 3 não depende das decisões 2 a 5. O lançamento depende da 2.
+O desenvolvimento das entregas 0 a 4 não depende das decisões 2 a 5. O lançamento depende da 2.
 
 ## Aceite
 

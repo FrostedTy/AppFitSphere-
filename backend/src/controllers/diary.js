@@ -65,6 +65,8 @@ export const readDiary = asyncHandler(async (req, res) => {
     goals: Object.fromEntries(Object.entries(goalColumns).map(([k, column]) => [k, Number(user[column]) || null])),
     // Lets the app hide the estimate when this server has no AI.
     analysis: env.NUTRITION_AI_MODE === "mock" || !!env.GEMINI_API_KEY,
+    // The same for the barcode lookup.
+    barcode: !!env.FOOD_DATA_CONTACT,
   });
 });
 
@@ -78,8 +80,9 @@ const content = {
   carbohydratesGrams: amount(5000),
   fatGrams: amount(5000),
 };
-// Values typed by the person or taken from the food table of the app. Estimates are only created by the server.
-const source = z.enum(["MANUAL", "TACO"]).optional();
+// Values typed by the person, from the food table of the app, from a package or from both. Estimates are only
+// created by the server.
+const source = z.enum(["MANUAL", "TACO", "OPEN_FOOD_FACTS", "MIXED"]).optional();
 const keys = { id: uuidSchema, owner: uuidSchema };
 // The app refuses future meals. One day of tolerance keeps a fast device clock from blocking the queue.
 const consumedAt = z

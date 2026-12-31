@@ -45,20 +45,21 @@ Erros da Gemini ou validação acontecem antes da escrita; falha no banco retorn
   "favorites": [],
   "water": [{ "id": "uuid", "ml": 200, "consumedAt": "2026-05-19T13:00:00.000Z" }],
   "goals": { "calories": 2000, "proteinGrams": 120.5, "carbohydratesGrams": null, "fatGrams": null, "water": 1800 },
-  "analysis": false
+  "analysis": false,
+  "barcode": false
 }
 ```
 
 - `null` quer dizer não informado. É diferente de zero. Em `goals`, quer dizer sem meta: o servidor não calcula nem sugere valores.
-- `source`: `MANUAL`, `TACO` (valores da tabela que vai no app), `TEXT` ou `IMAGE`. Os dois últimos são estimativas por IA e só o servidor os cria. O app aceita origens novas sem quebrar.
+- `source`: `MANUAL`, `TACO` (tabela que vai no app), `OPEN_FOOD_FACTS` (embalagem), `MIXED` (as duas), `TEXT` ou `IMAGE`. Os dois últimos são estimativas por IA e só o servidor os cria. O app aceita origens novas sem quebrar.
 - `kind`: `breakfast`, `lunch`, `dinner`, `snack` ou `null`.
-- `analysis` informa se este servidor tem IA.
+- `analysis` informa se este servidor tem IA, e `barcode`, se ele consulta produtos.
 
 `PUT /api/v1/nutrition/diary` aplica uma mudança e exige `Idempotency-Key`. Campos comuns: `action`, `id` e `owner`.
 
 | `action` | Outros campos |
 | --- | --- |
-| `add` | `consumedAt`, os dados da refeição e, opcional, `source` (`MANUAL`, o padrão, ou `TACO`) |
+| `add` | `consumedAt`, os dados da refeição e, opcional, `source` (`MANUAL`, o padrão, `TACO`, `OPEN_FOOD_FACTS` ou `MIXED`) |
 | `edit` | O mesmo, mais `at`, a hora em que a pessoa corrigiu. Sem `source`, a origem não muda |
 | `remove` | Nenhum |
 | `favorite` | Os dados da refeição, sem `consumedAt` |
@@ -68,6 +69,25 @@ Erros da Gemini ou validação acontecem antes da escrita; falha no banco retorn
 | `goals` | `at` e as cinco metas. Cada uma é `null` ou maior que zero. Vale a mudança mais recente |
 
 A resposta é `{ "id", "action" }`. Repetir a mesma chave devolve a mesma resposta, sem gravar de novo. Campo desconhecido é recusado com 400. Corrigir ou excluir algo que não existe mais, ou que é de outra conta, não altera nada.
+
+## Produto por código de barras
+
+`GET /api/v1/nutrition/barcode/:code` aceita EAN-8, UPC-A, EAN-13 e GTIN-14 com dígito verificador válido. Outro formato recebe 400. Limite de 10 consultas por minuto por pessoa.
+
+```json
+{
+  "status": "found",
+  "product": {
+    "code": "7891000100103", "name": "Leite condensado, Marca", "unit": "g", "serving": 20,
+    "calories": 325, "proteinGrams": 7, "carbohydratesGrams": 55, "fatGrams": 8
+  }
+}
+```
+
+- Valores por 100 g ou 100 ml, conforme `unit`. `null` quer dizer não informado. `serving` é a porção da embalagem.
+- Sem produto, a resposta traz só `status`: `not_found`, `store` (código interno de loja), `busy` (limite do serviço) ou `unavailable` (falha ou recurso desligado).
+- A fonte é o [Open Food Facts](https://world.openfoodfacts.org), sob a licença ODbL. A API envia só o número do código e o contato do app, nunca dados da pessoa.
+- Exige `FOOD_DATA_CONTACT`, um e-mail público. Vazio, nenhuma consulta sai do servidor.
 
 ## Histórico de um dia (versões instaladas)
 
@@ -90,7 +110,7 @@ Os dois parâmetros são opcionais. Sem `date`, usa o dia atual no fuso informad
 }
 ```
 
-O resultado contém somente refeições do usuário autenticado e do dia solicitado, em ordem decrescente de consumo. Macros Decimal são serializados como números JSON. Uma refeição manual ou da tabela aparece como `TEXT`. Se faltar algum valor, a descrição começa com `(Não informado: …)`, porque este formato antigo exige um número.
+O resultado contém somente refeições do usuário autenticado e do dia solicitado, em ordem decrescente de consumo. Macros Decimal são serializados como números JSON. Uma refeição manual, da tabela ou da embalagem aparece como `TEXT`. Se faltar algum valor, a descrição começa com `(Não informado: …)`, porque este formato antigo exige um número.
 
 ## Frontend
 

@@ -3,6 +3,7 @@ import { API_BASE_URL, apiRequest } from "./api";
 import type { MealPhoto } from "./meal-photo";
 import type { MealHistoryItem } from "../types/nutrition";
 import type { Meal, Remote } from "../utils/meals";
+import { isProduct, type Lookup } from "../utils/barcode";
 
 export type AnalyzeNutritionInput = {
   description: string;
@@ -88,6 +89,14 @@ export async function readDiary(token: string, { from, to }: { from: string; to:
   if (!Array.isArray(data.meals) || !Array.isArray(data.favorites) || !data.meals.every(valid) ||
       !Array.isArray(data.water) || !data.water.every(valid) || !data.goals)
     throw new Error("O servidor retornou um diário inválido.");
+  return data;
+}
+
+/** Our server asks Open Food Facts, so that service never sees the person or the device. */
+export async function readBarcode(token: string, code: string): Promise<Lookup> {
+  const data = await apiRequest<Lookup>("/api/v1/nutrition/barcode/" + encodeURIComponent(code), { token });
+  if (data.status === "found" ? !isProduct(data.product) : !["not_found", "store", "busy"].includes(data.status))
+    return { status: "unavailable" };
   return data;
 }
 

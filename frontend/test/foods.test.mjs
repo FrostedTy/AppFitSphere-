@@ -86,8 +86,9 @@ test("the largest meal the search can build is accepted by the diary", () => {
   assert.doesNotThrow(() => dishOf(draftOf(meal, "2026-05-19 12:30")));
 });
 test("the origin is the table only while the values are the ones it gave", () => {
-  const given = mealOf([item(3, "150")]),
-    dish = { ...given, kind: null },
+  const given = { ...mealOf([item(3, "150")]), source: "TACO" },
+    { source: _, ...values } = given,
+    dish = { ...values, kind: null },
     typed = { ...dish, calories: 300 };
   const row = (source, extra) => ({ ...dish, source, ...extra });
   assert.equal(sourceOf(dish, given, undefined, []), "TACO");
@@ -101,7 +102,10 @@ test("the origin is the table only while the values are the ones it gave", () =>
   assert.equal(sourceOf(typed, null, row("TEXT"), []), undefined);
   assert.equal(sourceOf(dish, given, row("TEXT", { calories: 1 }), []), "TACO");
   const nothing = { ...dish, calories: null, proteinGrams: null, carbohydratesGrams: null, fatGrams: null };
-  assert.equal(sourceOf(nothing, nothing, undefined, []), "MANUAL");
+  assert.equal(sourceOf(nothing, { ...nothing, source: "TACO" }, undefined, []), "MANUAL");
+  const mixed = { ...given, source: "MIXED" };
+  assert.equal(sourceOf(dish, mixed, undefined, []), "MIXED");
+  assert.equal(sourceOf(dish, null, undefined, [row("OPEN_FOOD_FACTS")]), "OPEN_FOOD_FACTS");
 });
 test("the origin reaches the queue and survives corrections", async () => {
   const data = {};

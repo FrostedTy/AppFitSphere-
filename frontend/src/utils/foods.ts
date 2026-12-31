@@ -1,9 +1,16 @@
 import { taco } from "../data/taco.ts";
 import { normalize } from "./analysis.ts";
-import { macroKeys, type Dish, type Macro } from "./meals.ts";
+import { lookedUp, macroKeys, type Dish, type Macro, type Source } from "./meals.ts";
 
-// Per 100 g of edible portion. null means the table does not inform it.
-export type Food = Record<Macro, number | null> & { id: number; name: string };
+// Per 100 g of edible portion, or per 100 ml of a drink with a package. null means the source does not inform it.
+export type Food = Record<Macro, number | null> & {
+  // Number in the table or barcode.
+  id: number | string;
+  name: string;
+  source?: "OPEN_FOOD_FACTS";
+  unit?: "g" | "ml";
+  serving?: number | null;
+};
 export const foods: Food[] = taco.map(([id, name, calories, proteinGrams, carbohydratesGrams, fatGrams]) => ({
   id,
   name,
@@ -58,7 +65,7 @@ export function searchFoods(query: string, limit = 30): { exact: boolean; total:
     return hits ? [{ food, hits, score, raw }] : [];
   });
   const most = Math.max(0, ...found.map((x) => x.hits)),
-    best = found.filter((x) => x.hits === most).sort((a, b) => b.score - a.score || +a.raw - +b.raw || a.food.id - b.food.id);
+    best = found.filter((x) => x.hits === most).sort((a, b) => b.score - a.score || +a.raw - +b.raw || +a.food.id - +b.food.id);
   return { exact: most === asked.length, total: best.length, rows: best.slice(0, limit).map((x) => x.food) };
 }
 
@@ -66,7 +73,7 @@ export type Item = { key: number; food: Food; grams: string };
 export function gramsOf(raw: string) {
   const text = raw.trim().replace(",", ".");
   if (!/^\d+(\.\d)?$/.test(text) || Number(text) <= 0 || Number(text) > 5000)
-    throw Error("Use uma quantidade maior que zero, até 5000 g, com até uma casa decimal.");
+    throw Error("Use uma quantidade maior que zero, até 5000, com até uma casa decimal.");
   return Number(text);
 }
 // Works in whole tenths, so adding portions does not accumulate binary rounding.
@@ -101,30 +108,42 @@ export function mealOf(items: Item[]): Omit<Dish, "kind"> {
       throw Error(food.name + ": " + (e as Error).message.replace(/^U/, "u"));
     }
   });
-  const total = Math.round(list.reduce((sum, x) => sum + x.grams, 0) * 10) / 10,
-    many = list.length > 1;
+  const many = list.length > 1,
+    unitOf = (food: Food) => food.unit ?? "g";
+  // Grams and milliliters are never added together.
+  const totals = (["g", "ml"] as const).flatMap((unit) => {
+    const sum = list.reduce((sum, x) => sum + (unitOf(x.food) === unit ? x.grams : 0), 0);
+    return sum ? [show(Math.round(sum * 10) / 10) + " " + unit] : [];
+  });
   return {
-    name: list.map((x) => x.food.name + (many ? " (" + show(x.grams) + " g)" : "")).join(" + "),
-    portion: show(total) + " g" + (many ? " no total" : ""),
+    name: list.map((x) => x.food.name + (many ? " (" + show(x.grams) + " " + unitOf(x.food) + ")" : "")).join(" + "),
+    portion: totals.join(" e ") + (many ? " no total" : ""),
     ...valuesOf(list),
   };
 }
 
+/** Where the values of a meal built here come from. */
+export function originOf(items: Item[]): Source {
+  const packages = items.filter((x) => x.food.source).length;
+  return !packages ? "TACO" : packages === items.length ? "OPEN_FOOD_FACTS" : "MIXED";
+}
+
 const same = (a: Record<Macro, number | null>, b: Record<Macro, number | null>) =>
   macroKeys.every((k) => a[k] === b[k]);
-/** The origin follows the values: the table only while they are exactly the ones it gave. */
+/** The origin follows the values: a looked up one only while they are exactly the ones it gave. */
 export function sourceOf(
   dish: Dish,
-  given: Record<Macro, number | null> | null,
+  given: (Record<Macro, number | null> & { source: Source }) | null,
   meal: (Record<Macro, number | null> & { source: string }) | undefined,
   rows: (Record<Macro, number | null> & { name: string | null; source: string })[],
-): "MANUAL" | "TACO" | undefined {
+): Source | undefined {
   if (macroKeys.every((k) => dish[k] === null)) return meal && !own(meal.source) ? undefined : "MANUAL";
-  if (given && same(dish, given)) return "TACO";
-  if (meal && same(dish, meal)) return own(meal.source) ? (meal.source as "MANUAL" | "TACO") : undefined;
+  if (given && same(dish, given)) return given.source;
+  if (meal && same(dish, meal)) return own(meal.source) ? meal.source : undefined;
   // Repeating a meal or a favorite keeps the origin of the values that were copied.
-  if (rows.some((x) => x.source === "TACO" && x.name === dish.name && same(dish, x))) return "TACO";
+  const copied = rows.find((x) => x.source in lookedUp && x.name === dish.name && same(dish, x));
+  if (copied) return copied.source as Source;
   // An estimate corrected by hand is still an estimate.
   return meal && !own(meal.source) ? undefined : "MANUAL";
 }
-const own = (source: string) => source === "MANUAL" || source === "TACO";
+const own = (source: string): source is Source => source === "MANUAL" || source in lookedUp;

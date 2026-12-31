@@ -57,7 +57,7 @@ O app também mantém no aparelho uma cópia dos seus treinos, do seu perfil e d
 
 O app só pede cada permissão quando você usa o recurso, e você pode recusar:
 
-- **Câmera e fotos:** refeições e fotos corporais.
+- **Câmera e fotos:** refeições e fotos corporais. O leitor de código de barras é do Google e abre em tela própria; o app recebe só o número lido.
 - **Microfone:** comando de voz.
 - **Notificações:** lembretes e aviso de descanso.
 
@@ -83,6 +83,8 @@ Usamos empresas que prestam serviços para o app funcionar:
 | Render | Hospeda o servidor do app | Estados Unidos |
 | Neon | Hospeda o banco de dados | `[[país da base de produção]]` |
 | Google (Gemini) | Analisa refeições, só com sua autorização | `[[países indicados pelo Google]]` |
+
+Quando você busca um produto pelo código de barras, nosso servidor envia só o número do código ao Open Food Facts, uma base pública de alimentos. Não enviamos nada que identifique você.
 
 Podemos entregar dados a autoridades quando a lei ou uma ordem judicial exigir. Outros usuários do app não veem seus dados.
 
@@ -171,7 +173,8 @@ Também vale decidir se os registros de entrada vencidos devem ter prazo. Hoje s
 3. O responsável se enquadra como agente de pequeno porte e pode dispensar o encarregado, mesmo com dados de saúde? O texto da Resolução CD/ANPD 2/2022 não pôde ser aberto nesta pesquisa.
 4. O app é "de acesso provável" por menores segundo o art. 1º da [Lei 15.211/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15211.htm), o ECA Digital, em vigor desde março de 2026? Declarar a idade basta? O art. 9º proíbe a autodeclaração para conteúdo impróprio a menores.
 5. É preciso guardar alguma prova do consentimento depois da exclusão da conta? Hoje ela é apagada junto.
-6. Os textos de autorização em `backend/src/consents/texts.js` estão adequados?
+6. Que obrigações a licença ODbL do Open Food Facts traz para os valores guardados no diário?
+7. Os textos de autorização em `backend/src/consents/texts.js` estão adequados?
 
 ### Como o rascunho foi conferido
 

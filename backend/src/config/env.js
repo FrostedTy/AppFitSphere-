@@ -27,6 +27,8 @@ const envSchema = z
         return seconds > 0 && seconds <= 1800;
       }),
     CORS_ORIGIN: z.string().default(""),
+    // Public address sent to Open Food Facts, which asks every app for one. Empty turns the lookup off.
+    FOOD_DATA_CONTACT: z.union([z.literal(""), z.string().email()]).default(""),
     // Turn on once app versions that cannot ask for consent are retired.
     CONSENT_REQUIRED: z
       .enum(["true", "false"])
