@@ -193,3 +193,20 @@ test("recent meals are listed once, without photo analyses that have no name", (
   const rows = [row("1", at), row("2", at), row("3", at, { name: null }), row("4", at, { portion: "2 pratos" })];
   assert.deepEqual(recents(rows).map((x) => x.id), ["1", "4"]);
 });
+test("a meal refused as invalid can be corrected or deleted, and stops holding the queue", async () => {
+  const store = open();
+  const invalid = async () => {
+    throw Object.assign(Error("invalid"), { status: 400 });
+  };
+  const id = store.add(dish(), at);
+  await assert.rejects(store.drain(invalid));
+  store.edit(id, dish({ calories: 300 }), at);
+  assert.deepEqual(store.read().queue.map((j) => [j.op.action, j.op.calories]), [["add", 300]]);
+  await assert.rejects(store.drain(invalid));
+  store.remove(id);
+  assert.equal(store.read().queue.length, 0);
+  const lost = store.add(dish(), at);
+  await assert.rejects(store.drain(async () => { throw Error("offline"); }));
+  store.remove(lost);
+  assert.deepEqual(store.read().queue.map((j) => j.op.action), ["add", "remove"]);
+});

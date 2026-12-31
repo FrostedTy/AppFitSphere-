@@ -126,7 +126,18 @@ export function BodyScreen({ db, back }: { db: TrainingService; back: () => void
           <>
             <Text style={s.text}>Descartar as medidas não salvas?</Text>
             <View style={s.row}>
-              <Btn t="Descartar" danger go={back} />
+              <Btn
+                t="Descartar"
+                danger
+                go={() => {
+                  // The screen stays in memory, so what was typed must be cleared here.
+                  fill({});
+                  note("");
+                  date(localTime());
+                  ask(undefined);
+                  back();
+                }}
+              />
               <Btn t="Continuar" go={() => ask(undefined)} />
             </View>
           </>

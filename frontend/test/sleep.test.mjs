@@ -149,3 +149,25 @@ test("withdrawal erases the device copy at once", () => {
   assert.deepEqual([store.read().rows.length, ...actions(store)], [0, "accept", "revoke"]);
   assert.throws(() => store.record(night()), /Autorize/);
 });
+test("a record refused as invalid can be corrected or deleted, and stops holding the queue", async () => {
+  const store = device().open();
+  store.accept();
+  await store.drain(ok);
+  const invalid = async () => {
+    throw Object.assign(Error("invalid"), { status: 400, code: "REQUEST_ERROR" });
+  };
+  store.record(night());
+  await assert.rejects(store.drain(invalid));
+  assert.deepEqual([store.read().rows.length, store.read().queue.length], [1, 1]);
+  store.record(night({ woke: "08:00" }), store.read().rows[0].id);
+  // Still the creation, now with the corrected values.
+  assert.deepEqual(actions(store), ["add"]);
+  await assert.rejects(store.drain(invalid));
+  store.remove(store.read().rows[0].id);
+  assert.deepEqual(actions(store), []);
+  // Without an answer the request may have been applied, so it is kept as it was.
+  store.record(night());
+  await assert.rejects(store.drain(async () => { throw Error("offline"); }));
+  store.remove(store.read().rows[0].id);
+  assert.deepEqual(actions(store), ["add", "remove"]);
+});

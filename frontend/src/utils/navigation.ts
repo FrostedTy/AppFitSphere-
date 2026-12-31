@@ -22,6 +22,8 @@ export function parentOf(screen: Screen, viaPanel: boolean): Screen {
   if (screen === "body" || recovery.includes(screen)) return "progress";
   return screen === "reminders" ? "profile" : "dashboard";
 }
+/** These handle the Android button themselves, to close a detail or to ask before leaving something typed. */
+export const ownsBack = (screen: Screen) => screen === "sleep" || screen === "body" || screen === "progress";
 export const tabOf = (screen: Screen): Screen =>
   screen === "body" || recovery.includes(screen)
     ? "progress"

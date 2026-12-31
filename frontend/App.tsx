@@ -31,7 +31,7 @@ import { SleepScreen } from "./src/screens/SleepScreen";
 import { CheckInScreen } from "./src/screens/CheckInScreen";
 import { RecoveryHistoryScreen } from "./src/screens/RecoveryHistoryScreen";
 import { TodayScreen } from "./src/screens/TodayScreen";
-import { fromPanel, parentOf, tabOf, type Screen } from "./src/utils/navigation";
+import { fromPanel, ownsBack, parentOf, tabOf, type Screen } from "./src/utils/navigation";
 import { ProgressScreen } from "./src/screens/ProgressScreen";
 import { WorkoutsScreen } from "./src/screens/WorkoutsScreen";
 import { DashboardScreen } from "./src/screens/DashboardScreen";
@@ -131,7 +131,7 @@ function Root() {
 
   const handleLogout = async () => {
     if(training && unfinished(training)){
-      const warning="Há treinos, medidas, refeições, água, metas ou perfil em andamento ou sem confirmação de envio. Os dados ficarão neste aparelho e só poderão sincronizar quando você voltar à mesma conta.";
+      const warning="Há treinos, medidas, refeições, água, metas, sono, check-ins ou perfil em andamento ou sem confirmação de envio. Os dados ficarão neste aparelho e só poderão sincronizar quando você voltar à mesma conta.";
       const leave=Platform.OS==="web"?window.confirm(warning+" Sair mesmo assim?"):await new Promise<boolean>(resolve=>Alert.alert("Sair com dados locais?",warning,[{text:"Continuar na conta",onPress:()=>resolve(false)},{text:"Sair e preservar",onPress:()=>resolve(true)}]));
       if(!leave)return;
     }
@@ -184,8 +184,7 @@ function Root() {
   },[session?.user.id,checkingSession,restoreError]);
 
   useEffect(() => {
-    // The sleep screen handles this button itself, to ask before discarding what was typed.
-    if (!session || activeScreen === "dashboard" || activeScreen === "sleep") return;
+    if (!session || activeScreen === "dashboard" || ownsBack(activeScreen)) return;
     const handler=BackHandler.addEventListener("hardwareBackPress",()=>{
       openScreen(parentOf(activeScreen,viaPanel));
       return true;

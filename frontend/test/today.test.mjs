@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fromPanel, parentOf, tabOf } from "../src/utils/navigation.ts";
+import { fromPanel, ownsBack, parentOf, tabOf } from "../src/utils/navigation.ts";
 import { todaySections } from "../src/utils/today.ts";
 
 const now = new Date("2026-06-10T21:00"); // A Wednesday.
@@ -80,4 +80,7 @@ test("back returns to the panel only for what was opened from it", () => {
   assert.deepEqual([parentOf("sleep", true), parentOf("sleep", false), parentOf("nutrition", true)], ["panel", "progress", "panel"]);
   assert.deepEqual([parentOf("panel", false), parentOf("reminders", false), parentOf("body", false)], ["dashboard", "profile", "progress"]);
   assert.deepEqual([tabOf("panel"), tabOf("recovery"), tabOf("reminders"), tabOf("workouts")], ["dashboard", "progress", "profile", "workouts"]);
+});
+test("screens with their own Android back handler are left out of the general one", () => {
+  assert.deepEqual(["sleep", "body", "progress", "nutrition", "panel", "checkin"].map(ownsBack), [true, true, true, false, false, false]);
 });

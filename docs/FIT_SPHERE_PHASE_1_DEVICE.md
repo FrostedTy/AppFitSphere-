@@ -1,6 +1,6 @@
 # Fase 1 • Homologação física da Etapa 6.1
 
-**Quatro de 57 cenários físicos aprovados, pelo relato do responsável na Beta 4:** P0-11, P0-13, P0-14 e P0-57. Os ensaios parciais estão registrados abaixo. Este roteiro substitui o procedimento antigo com preview. Usar somente o perfil homologation e o pacote com.gabriel.fitsphereapp.beta após as autorizações do [plano operacional](FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md#plano-operacional). Preparar um Android intermediário e um segundo aparelho para conflitos. Usar contas descartáveis, dados sintéticos e imagens de objetos. Não usar fotos de participantes.
+**Quatro de 73 cenários físicos aprovados, pelo relato do responsável na Beta 4:** P0-11, P0-13, P0-14 e P0-57. Os ensaios parciais estão registrados abaixo. Em 31/12/2026 entraram [16 cenários das funções da Fase 2](#funções-da-fase-2). Este roteiro substitui o procedimento antigo com preview. Usar somente o perfil homologation e o pacote com.gabriel.fitsphereapp.beta após as autorizações do [plano operacional](FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md#plano-operacional). Preparar um Android intermediário e um segundo aparelho para conflitos. Usar contas descartáveis, dados sintéticos e imagens de objetos. Não usar fotos de participantes.
 
 ## Checklist executável
 
@@ -14,7 +14,7 @@ Preencher uma cópia por tentativa com data, responsável, aparelho, Android, ve
 | P0-2 | Abrir três vezes a frio e após reiniciar | Sem encerramento, nome Beta, ícone e splash legíveis | — | — | Pendente | Crítica |
 | P0-3 | Conferir DNS, TLS, redirecionamentos, marcador de saúde e destinos antes de autenticar | Só API autorizada, nenhuma conexão à produção ou tráfego de credenciais fora dela | — | — | Pendente | Crítica |
 | P0-4 | Em bancada controlada retirar o marcador de homologação | Solicitação bloqueada antes do envio de credenciais | — | — | Pendente | Crítica |
-| P0-5 | Conferir migrações, banco e contagem após reaplicação do catálogo | Somente base isolada, sete migrações, 356 oficiais sem duplicatas | — | — | Pendente | Crítica |
+| P0-5 | Conferir migrações, banco e contagem após reaplicação do catálogo | Somente base isolada, 15 migrações, 356 oficiais sem duplicatas | — | — | Pendente | Crítica |
 | P0-6 | Cadastrar A e B com endereços descartáveis distintos | Contas separadas e nenhum dado de outro ambiente | — | — | Pendente | Crítica |
 | P0-7 | Autenticar com senha incorreta e depois correta | Recusa segura seguida de acesso à conta correta | — | — | Pendente | Crítica |
 | P0-8 | Expirar acesso, reabrir, depois revogar renovação e reconectar | Renova quando permitido, exige login ao confirmar revogação, fila preservada | — | — | Pendente | Crítica |
@@ -84,6 +84,29 @@ Os cenários P0-01 a P2-44 continuam vigentes. A rodada de correções acrescent
 | P1-55 | Registrar 60 kg × 12 e 65 kg × 8 como aquecimento; encerrar com uma meta pendente. | Resumo de 1.240 kg; aquecimento excluído da evolução; série não realizada no encerramento. | — | — | Pendente | Alta |
 | P0-57 | Com a correção do relógio instalada, bloquear a tela por mais de 2 minutos durante um descanso. Depois manter o app em segundo plano por horas, iniciar outro treino e finalizar. | Descanso e duração conferem com um relógio externo. O treino finaliza sem pedir correção da hora. | 01:47:40 em segundo plano, duração igual à do relógio | [Relato na Beta 4](#reteste-na-beta-4-em-30122026) | Aprovado | Crítica |
 | P2-56 | Revisar a ficha de um dia, uma semana, notas, navegação e telas vazias. | Plural, contraste e identidade consistentes em telas pequenas e grandes. | — | — | Pendente | Média |
+
+### Funções da Fase 2
+
+Para o próximo APK, a Beta 5. Nenhuma destas funções está na Beta 4. Usar contas descartáveis, nunca a conta real, para excluir conta ou apagar dados. IA, consulta de produtos e sono do relógio não entram aqui enquanto estiverem desligados ou não existirem.
+
+| ID | Procedimento | Esperado | Observado | Evidência | Situação | Gravidade |
+|---|---|---|---|---|---|---|
+| P0-58 | Instalar a Beta 5 por cima da Beta 4, com um treino ainda não enviado e fotos de objetos guardadas. | Conta, fichas, histórico, perfil e fotos continuam. O treino pendente é enviado uma vez. | — | — | Pendente | Crítica |
+| P0-59 | Em modo avião, registrar treino, refeição, água, metas, peso, sono e check-in. Forçar a parada, reabrir e só depois ligar a rede. | Tudo continua no aparelho e chega uma vez só à conta. | — | — | Pendente | Crítica |
+| P0-60 | Tentar registrar medida, sono e check-in antes de autorizar. Autorizar, registrar, retirar mantendo os dados e, em outra conta descartável, retirar apagando. | Nada é salvo sem autorização. A retirada respeita a escolha feita. | — | — | Pendente | Crítica |
+| P0-61 | Registrar tudo na conta A, sair e entrar na B, com lembretes ligados na A. | B não vê diário, água, metas, sono, check-in, painel nem lembretes da A. | — | — | Pendente | Crítica |
+| P0-62 | Em conta descartável, excluir com senha errada e depois certa. Abrir a mesma conta em outro aparelho. | Senha errada não apaga nada. A certa apaga a conta e os dados do aparelho. O outro aparelho avisa e oferece apagar. | — | — | Pendente | Crítica |
+| P0-63 | Sair e apagar dados deste aparelho, com envio pendente e uma foto de objeto. Entrar de novo. | Aviso sobre o que será perdido. A foto e a cópia local somem, e volta só o que já estava na conta. | — | — | Pendente | Crítica |
+| P1-64 | Baixar meus dados com um registro pendente, com e sem internet. | O arquivo abre e traz o que está na conta. O app avisa quando falta algo do aparelho. Sem internet, não cria arquivo. | — | — | Pendente | Alta |
+| P1-65 | Buscar dois alimentos na tabela, salvar, corrigir, repetir, favoritar e excluir. Deixar valores em branco. | Totais corretos. O que está em branco aparece como não informado, nunca como zero. | — | — | Pendente | Alta |
+| P1-66 | Ler um código de barras com a câmera, negar a câmera e digitar o código. | Leitura correta. Sem câmera, a digitação funciona. Com a consulta desligada, a opção não aparece. | — | — | Pendente | Alta |
+| P1-67 | Ditar uma refeição em silêncio, com ruído e em modo avião. Negar o microfone. | O texto pode ser revisto e nada é salvo sozinho. A digitação continua disponível. | — | — | Pendente | Alta |
+| P1-68 | Registrar noite que cruza a meia-noite, cochilo e horário sobreposto. Corrigir e excluir. | O dia é o de acordar. A sobreposição é recusada, sem apagar nada. | — | — | Pendente | Alta |
+| P1-69 | Responder o check-in de hoje e o de ontem em partes, corrigir e limpar respostas. | Cada resposta fica no dia certo. Pergunta sem resposta não vira valor. | — | — | Pendente | Alta |
+| P1-70 | Abrir o painel e o histórico com dias vazios, com treino aberto e na virada do dia. | Valores iguais aos das áreas de origem. "Não registrado" e "Ainda não carregado" são distinguíveis. | — | — | Pendente | Alta |
+| P1-71 | Ligar lembretes de água e de check-in, bloquear a tela e reiniciar o celular. Depois sair da conta. | Avisos na hora, sem dados pessoais na tela bloqueada. Nenhum aviso após sair. | — | — | Pendente | Alta |
+| P1-72 | Bloquear um exercício, criar ficha com as sugestões do perfil e tentar adicionar o bloqueado. | Sugestões não substituem o que foi digitado. O exercício bloqueado fica sinalizado. | — | — | Pendente | Alta |
+| P1-73 | Digitar uma medida e um sono sem salvar e usar o botão Voltar do aparelho. Repetir com um detalhe aberto em Evolução. | O app pergunta antes de descartar. Em Evolução, fecha primeiro o detalhe. | — | — | Pendente | Alta |
 
 ### Ensaio parcial de 30/12/2026
 
@@ -225,6 +248,17 @@ Só no código, ausente da Beta 4. As fotos continuam cifradas e apenas no apare
 Evidência: 84 testes do app, TypeScript e exportações Android e web. Um dos testes interrompe a edição em cada gravação e confere que sempre resta uma cópia legível. A tela foi conferida no navegador em 375 × 812, com desenhos e armazenamento simulado: guardar, filtrar, ampliar, editar, falhar ao salvar, comparar e excluir. A versão web do app continua sem fotos.
 
 Falta no aparelho: câmera, galeria, geração de miniaturas, tempo de abertura com muitas fotos, botão Voltar e abertura das fotos guardadas na Beta 4. P0-18, P0-20, P0-21 e P1-40 devem ser feitos no próximo APK.
+
+### Ensaio da publicação no computador em 31/12/2026
+
+App da Beta 4 (`0914099`) e app atual, na versão web de desenvolvimento, com a API e as migrações atuais, PostgreSQL local e isolado e contas fictícias. A Beta real não foi acessada. Nenhum cenário físico é aprovado por este ensaio.
+
+| Cenário | Resultado no computador | Falta no aparelho |
+|---|---|---|
+| P0-5 | As sete migrações da Beta 4 passaram a 15, e as 15 tabelas antigas ficaram idênticas. Repetir a migração e o catálogo não mudou nada. | Conferir na Beta. |
+| P0-15 | Beta 4 com a API nova: confirmação perdida, reenvio com a mesma chave e um único treino no banco. | Repetir no Android. |
+| P0-58 | Treino iniciado sem servidor na Beta 4 e enviado uma vez pelo app novo, com histórico e peso preservados. | Instalar o APK por cima, com fotos. |
+| P1-73 | Pergunta antes de descartar uma medida, e o valor descartado não reaparece. | Botão Voltar do Android. |
 
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 

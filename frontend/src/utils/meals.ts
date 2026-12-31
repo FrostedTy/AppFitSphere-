@@ -334,7 +334,18 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
         job.sent = true;
         save(first);
       }
-      const ack = await send({ ...job.op, owner }, job.key);
+      let ack: { id: string; action: string };
+      try {
+        ack = await send({ ...job.op, owner }, job.key);
+      } catch (e) {
+        // Refused as invalid, so it was never applied: correcting or deleting the meal may rewrite the request.
+        const latest = read();
+        if ((e as { status?: number }).status === 400 && latest.queue[0]?.key === job.key) {
+          latest.queue[0].sent = false;
+          save(latest);
+        }
+        throw e;
+      }
       if (ack.id !== job.op.id || ack.action !== job.op.action) throw Error("Confirmação inválida.");
       const book = read();
       if (book.queue[0]?.key !== job.key) return;

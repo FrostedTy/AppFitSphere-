@@ -19,7 +19,9 @@ export function MyData({ db, token }: { db: TrainingService; token: string }) {
     try {
       const save = await chooseDestination();
       if (!save) return;
-      await db.flush(true);
+      await db.sendAll();
+      // Checked before reading the account: what is sent afterwards is not in the file.
+      const partial = unsent(db);
       const data = await exportAccount(token);
       const name = "fit-sphere-dados-" + new Date().toISOString().slice(0, 19).replace(/:/g, "-") + ".json";
       save(name, JSON.stringify(data, null, 2));
@@ -27,7 +29,7 @@ export function MyData({ db, token }: { db: TrainingService; token: string }) {
         "Arquivo " +
           name +
           " salvo." +
-          (unsent(db) ? " Ele não inclui o que ainda não foi enviado deste aparelho." : ""),
+          (partial ? " Ele não inclui o que ainda não foi enviado deste aparelho." : ""),
       );
     } catch (e) {
       fail(

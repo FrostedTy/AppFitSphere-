@@ -152,7 +152,7 @@ Duas finalidades separadas, cada uma pedida só ao abrir a função. Recusar nã
 
 - **Banco:** duas tabelas novas. Sono: início, fim, fusos, minutos acordado, qualidade e origem. Check-in: dia local e quatro respostas que podem ficar vazias, com um registro por pessoa e dia.
 - **API:** leitura por período e gravação com chave contra duplicidade. A retirada da autorização passa a poder apagar também esses registros.
-- **Dois aparelhos:** no check-in, juntar respostas diferentes do mesmo dia; na mesma pergunta, vale a mais recente. No sono, um período que se sobrepõe a outro pede escolha e não apaga nenhum.
+- **Dois aparelhos:** no check-in, juntar respostas diferentes do mesmo dia; na mesma pergunta, vale a mais recente. Limite conhecido: um check-in excluído pode voltar em parte, se outro aparelho enviar depois uma resposta mais antiga feita sem internet. No sono, um período que se sobrepõe a outro pede escolha e não apaga nenhum.
 - **App:** cópia local separada por conta, com fila própria. Uma falha aqui não atrasa o envio de treinos.
 - **Conta:** as tabelas entram em "Baixar meus dados", na exclusão da conta e no aviso ao sair.
 - **Publicação:** banco, depois API e depois APK. Cada passo com sua autorização.

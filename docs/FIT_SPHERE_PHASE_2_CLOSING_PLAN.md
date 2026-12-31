@@ -1,6 +1,6 @@
 # Fim da Fase 2 • Plano até o APK
 
-Situação em 31/12/2026: **plano aprovado pelo responsável e passo 1 (painel do dia) feito, só no código**. Os demais passos continuam dependendo de autorização própria.
+Situação em 31/12/2026: **plano aprovado pelo responsável; passos 1 (painel do dia) e 3 (revisão e ensaio da publicação) feitos, só no código**. Os demais passos continuam dependendo de autorização própria.
 
 ## Resumo
 
@@ -26,7 +26,7 @@ O próximo passo não é código: **conferir no celular se o Huawei Health ofere
 - uma API mais nova que a publicada;
 - fotos, câmera, leitor de código, ditado, lembretes e exclusão de conta, que não podem ser aprovados só no computador.
 
-Dos 57 cenários do [roteiro físico](FIT_SPHERE_PHASE_1_DEVICE.md), 4 estão aprovados. Restam 24 dos 28 críticos. O roteiro ainda não cobre as Etapas 7 a 11.
+Dos 73 cenários do [roteiro físico](FIT_SPHERE_PHASE_1_DEVICE.md), 4 estão aprovados. Restam 30 dos 34 críticos. O roteiro agora cobre também as funções da Fase 2.
 
 ## Etapa 10: começar pelo Health Connect
 
@@ -87,7 +87,7 @@ Cada passo tem sua própria autorização.
 | 0 | Conferir o Huawei Health no celular | Você | Nada |
 | 1 | Etapa 11: painel do dia. **Feito** | Eu | Só código |
 | 2 | Etapa 10: sono pelo Health Connect, se o passo 0 permitir | Eu | Código e migração |
-| 3 | Revisão geral e ensaio da publicação | Eu | Só código |
+| 3 | Revisão geral e ensaio da publicação. **Feito** | Eu | Só código |
 | 4 | Enviar à `develop` e conferir o CI | Eu, com seu OK | GitHub |
 | 5 | Atualizar banco e depois API da Beta | Eu, com seu OK | Beta |
 | 6 | Gerar a Beta 5 | Eu, com seu OK | 1 build gratuito |
@@ -97,9 +97,34 @@ Cada passo tem sua própria autorização.
 **Passo 3, em detalhe:**
 
 - Revisar o código feito desde a Beta 4, com atenção a perda de dados e isolamento entre contas.
-- Ampliar o teste automático da Beta. Hoje ele cobre conta, ficha, treino, medidas, aceite e perfil, mas **não cobre** diário, água, sono, check-in, baixar dados nem exclusão de conta.
+- Ampliar o teste automático da Beta, que cobria só conta, ficha, treino, medidas, aceite e perfil.
 - Ensaiar o app da Beta 4 com a API nova, para confirmar que o celular continua funcionando entre os passos 5 e 6.
 - Incluir no roteiro físico as funções novas e corrigir o número de migrações esperado.
+
+**Feito em 31/12/2026 (passo 3):**
+
+Na revisão não encontrei mistura de dados entre contas. Encontrei e corrigi:
+
+- **Fila parada:** se o servidor recusasse um registro como inválido, por exemplo com o relógio do celular adiantado, corrigir ou excluir não adiantava. Ele segurava os envios seguintes da mesma área. Agora a correção ou a exclusão destrava a fila. Vale para refeições, água, metas, medidas, sono e check-in.
+- **Baixar meus dados:** o app podia gerar o arquivo antes de terminar os envios e não avisar que faltava algo. Agora espera as tentativas e avisa.
+- **Medidas:** no Android, o botão Voltar saía sem perguntar. E o valor descartado reaparecia ao abrir a tela de novo.
+- **Avisos de saída:** não citavam água, metas, sono e check-ins.
+
+O **teste automático da Beta** agora cobre também diário, água, metas, sono, check-in, autorizações, baixar dados e exclusão de conta. Ele usa as mesmas filas do app, repete cada envio e apaga as contas fictícias no fim, mesmo quando falha.
+
+O **ensaio da publicação** partiu de um banco com as sete migrações e dados da Beta 4:
+
+- As 8 migrações rodaram em menos de 1 segundo com poucos dados, e as tabelas antigas ficaram idênticas.
+- A Beta 4 funcionou nos três momentos: banco novo com a API antiga, banco novo com a API nova e app novo instalado por cima.
+- Uma refeição sem valores aparece na Beta 4 como 0 kcal, com "(Não informado: …)" no nome.
+- Confirmado: depois da primeira refeição manual, a API antiga responde com erro no diário daquela conta. As outras áreas continuam.
+
+**Limites conhecidos:**
+
+- Um check-in excluído pode voltar, em parte, se outro aparelho sem internet tiver uma resposta mais antiga daquele dia ainda não enviada. Basta excluir de novo.
+- O sono pelo Health Connect ainda não existe. Se o passo 2 for feito depois, essa parte precisa de revisão própria antes do APK.
+
+**Evidência:** 166 testes do app, 69 da API, 8 da IA simulada, teste ampliado da Beta, TypeScript e exportações Android e web. O ensaio foi local e na versão web. **A Beta real não foi tocada, e falta conferir em Android.**
 
 **Passo 5, em detalhe:**
 

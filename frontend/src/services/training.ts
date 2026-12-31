@@ -226,6 +226,16 @@ export function connect(owner: string, token: string) {
     void checking.sync(force);
     return flush(force);
   };
+  // Resolves when every queue has made an attempt, including those that never hold workouts.
+  const sendAll = async () => {
+    await Promise.all([
+      flush(true),
+      syncProfile(true),
+      syncMeals(true),
+      sleeping.sync(true),
+      checking.sync(true),
+    ]);
+  };
   // Used by the home screen and Fit Sphere Body: send what is waiting, then read the account.
   const refreshBody = async () => {
     await syncAll(true);
@@ -363,6 +373,7 @@ export function connect(owner: string, token: string) {
       publish();
     },
     flush: syncAll,
+    sendAll,
     status: () => message,
     listen(fn: () => void) {
       listeners.add(fn);

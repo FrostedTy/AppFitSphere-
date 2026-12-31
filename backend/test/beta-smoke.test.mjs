@@ -24,5 +24,9 @@ test("Beta smoke rejects production before access and exercises a clean PostgreS
   assert.equal(await client.exercise.count({ where: { official: true } }), 356);
   server = (await import("../src/app.js")).default.listen(0, "127.0.0.1");
   await once(server, "listening");
-  await smoke("http://127.0.0.1:" + server.address().port);
+  await smoke("http://127.0.0.1:" + server.address().port, () => {});
+  // The check must not leave anything behind on the real Beta.
+  assert.equal(await client.user.count(), 0);
+  assert.equal(await client.meal.count(), 0);
+  assert.equal(await client.exercise.count(), 356);
 });

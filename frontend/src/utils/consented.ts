@@ -80,6 +80,14 @@ export function consentedStore<R extends { id: string }, W extends Write>(
     book.queue = [...decisions, ...book.queue.filter((j) => !isDecision(j.op))];
     save(decisions.length ? book : { ...book, consent: null, refused: true });
   }
+  // Refused as invalid, so it was never applied: correcting or deleting the record may rewrite the request.
+  function reopen(key: string) {
+    const book = read(),
+      job = book.queue.find((j) => j.key === key);
+    if (!job) return;
+    job.sent = false;
+    save(book);
+  }
   async function drain(
     send: (op: Operation<W> & { owner: string }, key: string) => Promise<{ id: string; action: string }>,
   ) {
@@ -96,9 +104,13 @@ export function consentedStore<R extends { id: string }, W extends Write>(
       try {
         ack = await send({ ...job.op, owner }, job.key);
       } catch (e) {
-        if (!isWrite(job.op) || (e as { code?: string }).code !== "CONSENT_REQUIRED") throw e;
-        refuse(job.key);
-        continue;
+        const { status, code } = e as { status?: number; code?: string };
+        if (isWrite(job.op) && code === "CONSENT_REQUIRED") {
+          refuse(job.key);
+          continue;
+        }
+        if (status === 400) reopen(job.key);
+        throw e;
       }
       if (ack.id !== job.op.id || ack.action !== job.op.action) throw Error("Confirmação inválida.");
       const book = read(),
