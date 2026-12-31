@@ -197,6 +197,19 @@ Código atual da develop, sem Android, câmera ou microfone. Passaram os 30 test
 
 Achado corrigido no código, presente na Beta 4 e sem perda de dados: "vinte e dois e meio quilos" e "vinte e dois quilos e meio" não eram entendidos, e os campos ficavam como estavam. Agora preenchem 22,5. "Meio" também vale para RPE e para descanso em minutos, como "um minuto e meio". Frases ambíguas continuam recusadas. Conferido por testes automáticos com frases escritas. Falta falar no aparelho, no próximo APK.
 
+### Troca de conta no computador em 30/12/2026
+
+Código atual da develop (`a319296`), posterior à Beta 4, na versão web de desenvolvimento, com API e PostgreSQL locais e isolados e duas contas fictícias. A queda do servidor foi simulada. O responsável estava sem o celular e pediu o ensaio. Nenhum cenário físico é aprovado por ele.
+
+| Cenário | Resultado no computador | Falta no aparelho |
+|---|---|---|
+| P0-9 | Sem servidor, com treino aberto, série de 33 kg e refeição pendentes, sair mostrou o aviso, e recusar manteve a conta aberta. A conta B não viu ficha, treino nem refeições da A, e nada foi enviado durante o acesso dela. Após recarregar e voltar à A, a série e a refeição foram recuperadas e enviadas uma vez. O treino foi finalizado e apareceu uma vez no histórico. Um rascunho de série não salva também foi recuperado, com confirmação. | Repetir com as duas contas, incluindo alerta e foto. |
+| P0-18 | Os testes automáticos do cofre recusaram a leitura por outra conta. | Câmera, foto em modo avião e conferência na segunda conta. |
+
+O alerta de descanso só foi conferido pela leitura do código: sair da conta cancela a notificação agendada. Falta confirmar no Android.
+
+Achado aberto, sem perda de dados: se só houver refeição pendente, o app sai da conta sem mostrar "Sair com dados locais?". Ao voltar à mesma conta, a refeição foi recuperada e enviada uma vez. Vale só para o diário novo, ausente da Beta 4. A verificação da saída considera treinos, medidas e perfil, mas não refeições.
+
 ### Nova área de fotos em 30/12/2026
 
 Só no código, ausente da Beta 4. As fotos continuam cifradas e apenas no aparelho.
