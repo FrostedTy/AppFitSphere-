@@ -5,6 +5,7 @@ import { exportAccount } from "../services/auth";
 import { ApiError } from "../services/session";
 import { chooseDestination } from "../services/save-file";
 import type { TrainingService } from "../services/training";
+import { unsent } from "../utils/unsent";
 import { Btn, s } from "./PlanEditor";
 
 export function MyData({ db, token }: { db: TrainingService; token: string }) {
@@ -22,16 +23,11 @@ export function MyData({ db, token }: { db: TrainingService; token: string }) {
       const data = await exportAccount(token);
       const name = "fit-sphere-dados-" + new Date().toISOString().slice(0, 19).replace(/:/g, "-") + ".json";
       save(name, JSON.stringify(data, null, 2));
-      const unsent =
-        db.list().some((x) => x.pending.length) ||
-        !!db.body.read().queue.length ||
-        !!db.meals.read().queue.length ||
-        !!db.profile.read().queue.length;
       finish(
         "Arquivo " +
           name +
           " salvo." +
-          (unsent ? " Ele não inclui o que ainda não foi enviado deste aparelho." : ""),
+          (unsent(db) ? " Ele não inclui o que ainda não foi enviado deste aparelho." : ""),
       );
     } catch (e) {
       fail(

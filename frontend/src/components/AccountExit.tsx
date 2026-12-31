@@ -5,6 +5,7 @@ import { colors as c } from "../theme";
 import { forgetReminders } from "../services/reminders";
 import { ApiError } from "../services/session";
 import { notify, type TrainingService } from "../services/training";
+import { unfinished } from "../utils/unsent";
 import { Btn, s } from "./PlanEditor";
 import { erasePhotos } from "./PrivatePhotos";
 
@@ -57,11 +58,7 @@ export function AccountExit({
     [busy, lock] = useState(false),
     [error, fail] = useState("");
   const account = kind === "account";
-  const unsent =
-    db.list().some((x) => x.pending.length || !x.run.ended) ||
-    !!db.body.read().queue.length ||
-    !!db.meals.read().queue.length ||
-    !!db.profile.read().queue.length;
+  const waiting = unfinished(db);
   async function confirm() {
     lock(true);
     fail("");
@@ -113,7 +110,7 @@ export function AccountExit({
                   </Text>
                 ))}
               </View>
-              {!account && unsent && (
+              {!account && waiting && (
                 <Text style={{ color: c.orange, fontSize: 15 }}>
                   Há treinos, medidas, refeições ou perfil que ainda não foram enviados. Eles serão perdidos.
                 </Text>

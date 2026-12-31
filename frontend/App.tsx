@@ -1,4 +1,5 @@
 import {PlanEditor,Btn,s} from "./src/components/PlanEditor";
+import { unfinished } from "./src/utils/unsent";
 import {Execution,fromPlan} from "./src/components/Execution";
 import {TrainingProfile,profileLines,profileState} from "./src/components/TrainingProfile";
 import {SafeAreaProvider,SafeAreaView} from "react-native-safe-area-context";
@@ -119,8 +120,8 @@ function Root() {
   };
 
   const handleLogout = async () => {
-    if(training && (training.list().some(x=>x.pending.length||!x.run.ended)||training.body.read().queue.length||training.profile.read().queue.length)){
-      const warning="Há treinos, medidas ou perfil locais em andamento ou sem confirmação. Os dados ficarão neste aparelho e só poderão sincronizar quando você voltar à mesma conta.";
+    if(training && unfinished(training)){
+      const warning="Há treinos, medidas, refeições ou perfil em andamento ou sem confirmação de envio. Os dados ficarão neste aparelho e só poderão sincronizar quando você voltar à mesma conta.";
       const leave=Platform.OS==="web"?window.confirm(warning+" Sair mesmo assim?"):await new Promise<boolean>(resolve=>Alert.alert("Sair com dados locais?",warning,[{text:"Continuar na conta",onPress:()=>resolve(false)},{text:"Sair e preservar",onPress:()=>resolve(true)}]));
       if(!leave)return;
     }

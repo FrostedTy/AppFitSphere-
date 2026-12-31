@@ -208,7 +208,7 @@ Código atual da develop (`a319296`), posterior à Beta 4, na versão web de des
 
 O alerta de descanso só foi conferido pela leitura do código: sair da conta cancela a notificação agendada. Falta confirmar no Android.
 
-Achado aberto, sem perda de dados: se só houver refeição pendente, o app sai da conta sem mostrar "Sair com dados locais?". Ao voltar à mesma conta, a refeição foi recuperada e enviada uma vez. Vale só para o diário novo, ausente da Beta 4. A verificação da saída considera treinos, medidas e perfil, mas não refeições.
+Achado corrigido no código, sem perda de dados: se só houvesse refeição pendente, o app saía da conta sem mostrar "Sair com dados locais?". O aviso agora considera treinos, medidas, refeições e perfil, com a mesma verificação usada ao apagar o aparelho e ao baixar os dados. Repetido na versão web: sem pendência não avisa, com uma refeição pendente avisa, recusar mantém a conta, e a refeição foi enviada uma vez na volta. Vale só para o diário novo, ausente da Beta 4.
 
 ### Nova área de fotos em 30/12/2026
 
