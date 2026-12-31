@@ -28,6 +28,7 @@ import { ApiError } from "./src/services/session";
 import { NutritionScreen } from "./src/screens/NutritionScreen";
 import { BodyScreen } from "./src/screens/BodyScreen";
 import { SleepScreen } from "./src/screens/SleepScreen";
+import { CheckInScreen } from "./src/screens/CheckInScreen";
 import { ProgressScreen } from "./src/screens/ProgressScreen";
 import { WorkoutsScreen } from "./src/screens/WorkoutsScreen";
 import { DashboardScreen } from "./src/screens/DashboardScreen";
@@ -66,7 +67,7 @@ export default function App() { return <SafeAreaProvider><SafeAreaView style={{f
 function Root() {
   const [mode, setMode] = useState<AuthMode>("login");
   const [session, setSession] = useState<{ token: string; user: AuthUser } | null>(null);
-  const [activeScreen, setActiveScreen] = useState<"dashboard" | "nutrition" | "workouts" | "body" | "sleep" | "progress" | "reminders" | "profile">("dashboard");
+  const [activeScreen, setActiveScreen] = useState<"dashboard" | "nutrition" | "workouts" | "body" | "sleep" | "checkin" | "progress" | "reminders" | "profile">("dashboard");
   const [checkingSession, setCheckingSession] = useState(true);
 
   const training=useMemo(()=>session?connect(session.user.id,session.token):null,[session]);
@@ -177,7 +178,7 @@ function Root() {
   useEffect(() => {
     if (!session || activeScreen === "dashboard") return;
     const handler=BackHandler.addEventListener("hardwareBackPress",()=>{
-      setActiveScreen(activeScreen==="body"||activeScreen==="sleep"?"progress":activeScreen==="reminders"?"profile":"dashboard");
+      setActiveScreen(activeScreen==="body"||activeScreen==="sleep"||activeScreen==="checkin"?"progress":activeScreen==="reminders"?"profile":"dashboard");
       return true;
     });
     return ()=>handler.remove();
@@ -207,7 +208,7 @@ function DeletedAccount({keep,erase}:{keep:()=>void;erase:()=>Promise<void>}) {
   <Text style={s.muted}>Se mantiver, só será possível removê-los limpando os dados do app ou desinstalando.</Text></ScrollView>;
 }
 
-type Screen = "dashboard" | "workouts" | "nutrition" | "progress" | "profile" | "body" | "sleep" | "reminders";
+type Screen = "dashboard" | "workouts" | "nutrition" | "progress" | "profile" | "body" | "sleep" | "checkin" | "reminders";
 const tabs = [["dashboard","Início","⌂"],["workouts","Treinos","↔"],["nutrition","Nutrição","◒"],["progress","Evolução","↗"],["profile","Perfil","◎"]] as const;
 function Member({token,user,training,screen,go,logout,remove,eraseLocal}:{remove:(password:string)=>Promise<void>;eraseLocal:()=>Promise<void>;token:string;user:AuthUser;training:ReturnType<typeof connect>;screen:Screen;go:(s:Screen)=>void;logout:()=>void}) {
  const [visited,visit]=useState<Screen[]>([screen]);
@@ -215,17 +216,18 @@ function Member({token,user,training,screen,go,logout,remove,eraseLocal}:{remove
  const home=()=>go("dashboard");
  function render(name:Screen) {
   switch(name){
-    case "dashboard":return <DashboardScreen token={token} user={user} training={training} onOpenNutrition={()=>go("nutrition")} onOpenWorkouts={()=>go("workouts")} onOpenReminders={()=>go("reminders")} onProgress={()=>go("progress")} onLogout={()=>go("profile")}/>;
+    case "dashboard":return <DashboardScreen token={token} user={user} training={training} onOpenNutrition={()=>go("nutrition")} onOpenWorkouts={()=>go("workouts")} onOpenReminders={()=>go("reminders")} onProgress={()=>go("progress")} onCheckIn={()=>go("checkin")} onLogout={()=>go("profile")}/>;
     case "workouts":return <WorkoutsScreen token={token} training={training} onBack={home}/>;
     case "nutrition":return <NutritionScreen token={token} db={training} onBack={home}/>;
     case "progress":return <ProgressScreen token={token} db={training} back={home} body={()=>go("body")} sleep={()=>go("sleep")}/>;
     case "body":return <BodyScreen db={training} back={()=>go("progress")}/>;
-    case "sleep":return <SleepScreen db={training} back={()=>go("progress")}/>;
+    case "sleep":return <SleepScreen db={training} back={()=>go("progress")} checkIn={()=>go("checkin")}/>;
+    case "checkin":return <CheckInScreen db={training} back={()=>go("progress")} sleep={()=>go("sleep")}/>;
     case "reminders":return <RemindersScreen userId={user.id} onBack={()=>go("profile")}/>;
     case "profile":return <Profile user={user} token={token} db={training} logout={logout} remove={remove} eraseLocal={eraseLocal} reminders={()=>go("reminders")} body={()=>go("body")}/>;
   }
  }
- const active=screen==="body"||screen==="sleep"?"progress":screen==="reminders"?"profile":screen;
+ const active=screen==="body"||screen==="sleep"||screen==="checkin"?"progress":screen==="reminders"?"profile":screen;
  return <View style={{flex:1,backgroundColor:C.background}}>
  {Array.from(new Set([...visited,screen])).map(n=><Activity key={n} mode={screen===n?"visible":"hidden"}><View style={{flex:1}}>{render(n)}</View></Activity>)}
  <View style={{flexDirection:"row",backgroundColor:C.surface,borderTopWidth:1,borderColor:C.border}}>

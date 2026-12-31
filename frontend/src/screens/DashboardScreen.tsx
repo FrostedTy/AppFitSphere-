@@ -1,4 +1,5 @@
 import { TrainToday } from "../components/TrainToday";
+import { CheckInCard } from "../components/CheckIn";
 import { Image } from "react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { randomUUID } from "expo-crypto";
@@ -29,6 +30,7 @@ export function DashboardScreen({
   onOpenNutrition,
   onOpenWorkouts,
   onProgress,
+  onCheckIn,
   onOpenReminders,
   onLogout
 }: {
@@ -37,6 +39,7 @@ export function DashboardScreen({
   user: AuthUser;
   onOpenNutrition: () => void;
   onProgress: () => void;
+  onCheckIn: () => void;
   onOpenWorkouts: () => void;
   onOpenReminders: () => void;
   onLogout: () => void;
@@ -85,6 +88,8 @@ export function DashboardScreen({
   useEffect(() => {
     void loadDaily();
     void loadWeight();
+    // Without a connection the card keeps using the device copy.
+    training.checkIn.refresh().catch(() => {});
     return training.listen(() => {
       setBook(training.body.read());
       redraw((n) => n + 1);
@@ -146,7 +151,7 @@ export function DashboardScreen({
               <View><Text style={styles.brandName}>FIT SPHERE</Text></View>
             </View>
             <View style={styles.headerActions}>
-              <Pressable onPress={onOpenReminders} style={({ pressed }) => [styles.remindersButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Configurar lembretes de refeições, água e treinos">
+              <Pressable onPress={onOpenReminders} style={({ pressed }) => [styles.remindersButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Configurar lembretes de refeições, água, treinos e check-in">
                 <Text style={styles.remindersGlyph}>◷</Text><Text style={styles.remindersLabel}>LEMBRETES</Text>
               </Pressable>
               <Pressable onPress={onLogout} style={({ pressed }) => [styles.logoutButton, pressed && styles.pressed]} accessibilityRole="button">
@@ -165,6 +170,7 @@ export function DashboardScreen({
           </View>
 
           <TrainToday db={training} token={token}/>
+          <CheckInCard db={training} open={onCheckIn}/>
           <View style={styles.sectionHeading}>
             <View><Text style={styles.sectionTitle}>Nutrição de hoje</Text><Text style={styles.sectionSub}>Ingestão registrada no diário alimentar</Text></View>
             <Pressable onPress={onOpenNutrition} style={styles.textLink}><Text style={styles.textLinkLabel}>Ver diário  ↗</Text></Pressable>

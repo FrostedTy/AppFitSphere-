@@ -1,5 +1,5 @@
 import { apiRequest } from "./api";
-export async function pages<T>(resource: "body" | "history" | "sleep", token: string, limit = 25) {
+export async function pages<T>(resource: "body" | "history" | "sleep" | "check-ins", token: string, limit = 25) {
   type Page = { items: T[]; next: null | { before: string; id: string } };
   const items: T[] = [];
   let cursor = "";

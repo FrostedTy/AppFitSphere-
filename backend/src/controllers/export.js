@@ -47,6 +47,10 @@ export const exportAccount = asyncHandler(async (req, res) => {
       refeicoesFavoritas: await tx.favoriteMeal.findMany({ where, omit, orderBy: { createdAt: "asc" } }),
       agua: await tx.waterEntry.findMany({ where, omit, orderBy: { consumedAt: "asc" } }),
       sono: await tx.sleepEntry.findMany({ where, omit, orderBy: { wokeAt: "asc" } }),
+      checkIns: (await tx.checkIn.findMany({ where, omit, orderBy: { day: "asc" } })).map((x) => ({
+        ...x,
+        day: x.day.toISOString().slice(0, 10),
+      })),
       usoDaIa: await tx.aiUsage.findMany({ where, omit }),
       exerciciosProprios: await tx.exercise.findMany({
         where: { ownerId: userId },
@@ -87,6 +91,7 @@ export const exportAccount = asyncHandler(async (req, res) => {
       "Dados que o servidor do Fit Sphere guarda da sua conta. Horários em UTC, pesos em quilos e medidas em centímetros. " +
       "Nas refeições e metas, valor nulo quer dizer não informado. A água está em mililitros. " +
       "No sono, a diferença de fuso está em minutos e a qualidade vai de 1, muito ruim, a 5, muito boa. " +
+      "Nos check-ins, disposição, cansaço, estresse e recuperação vão de 1, o mínimo, a 5, o máximo. " +
       "Não inclui a senha nem as chaves de acesso, guardadas apenas como código irreversível, e resume os registros técnicos de envio à quantidade. " +
       "Fotos corporais e lembretes ficam só no aparelho.",
     ...plain(data),

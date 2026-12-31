@@ -371,7 +371,7 @@ export function ProgressScreen({
             <Text style={s.tag}>FIT SPHERE / EVOLUÇÃO</Text>
             <Text style={s.h}>{chosen ? "Sessão" : tab}</Text>
           </View>
-          <Btn t="Sono" go={sleep} />
+          <Btn t="Sono" label="Sono e check-in" go={sleep} />
           <Btn t="Body" go={body} />
         </View>
         {!chosen && (

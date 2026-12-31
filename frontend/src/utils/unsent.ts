@@ -4,11 +4,12 @@ type Local = {
   body: Queue;
   meals: Queue;
   sleep: Queue;
+  checkIn: Queue;
   profile: Queue;
 };
 // One place for every screen that warns before leaving, erasing or exporting. A new queue goes here.
 export const unsent = (db: Local) =>
   db.list().some((x) => x.pending.length > 0) ||
-  [db.body, db.meals, db.sleep, db.profile].some((x) => x.read().queue.length > 0);
+  [db.body, db.meals, db.sleep, db.checkIn, db.profile].some((x) => x.read().queue.length > 0);
 // Leaving also interrupts a workout still open, even when all of it was already sent.
 export const unfinished = (db: Local) => unsent(db) || db.list().some((x) => !x.run.ended);

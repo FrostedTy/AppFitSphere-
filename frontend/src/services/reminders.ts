@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import type { MealReminderId, ReminderPermissionState, ReminderSettings } from "../types/reminders";
-import { buildReminderPlan, cloneDefaultReminderSettings, mealNotificationContent, readStoredReminders, validateReminderSettings, waterNotificationContent } from "../utils/reminder-settings";
+import { buildReminderPlan, checkInNotificationContent, cloneDefaultReminderSettings, mealNotificationContent, readStoredReminders, validateReminderSettings, waterNotificationContent } from "../utils/reminder-settings";
 
 const keyFor = (userId:string) => "fitsphere.reminders.v2." + userId;
 const APP_TAG = "hipertrofia-local-reminder";
@@ -48,7 +48,7 @@ async function ensurePermission(): Promise<void> {
   // Android 13+ exige um canal criado antes de exibir o prompt do sistema.
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
-      name: "Lembretes de refeições, água e treinos",
+      name: "Lembretes de refeições, água, treinos e check-in",
       importance: Notifications.AndroidImportance.HIGH,
       sound: "default",
       vibrationPattern: [0, 250, 150, 250],
@@ -79,7 +79,7 @@ async function scheduleSettings(settings: ReminderSettings): Promise<void> {
     const mealId = item.key.replace("meal-", "") as MealReminderId;
     const content = isWorkout
       ? { title: "Horário do seu treino", body: "Sua sessão está prevista para agora. Abra o Fit Sphere e acompanhe suas séries." }
-      : item.kind === "water" ? waterNotificationContent : mealNotificationContent[mealId];
+      : item.kind === "water" ? waterNotificationContent : item.kind === "checkIn" ? checkInNotificationContent : mealNotificationContent[mealId];
     const trigger: Notifications.NotificationTriggerInput = isWorkout
       ? {
           type: Notifications.SchedulableTriggerInputTypes.WEEKLY,

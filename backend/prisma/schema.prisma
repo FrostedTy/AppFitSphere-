@@ -43,6 +43,7 @@ model User {
   favoriteMeals     FavoriteMeal[]
   water             WaterEntry[]
   sleep             SleepEntry[]
+  checkIns          CheckIn[]
   aiUsage           AiUsage?
   workouts          Workout[]
   bodyWeightEntries BodyWeightEntry[]
@@ -142,6 +143,27 @@ model SleepEntry {
 
   @@index([userId, wokeAt, id])
   @@map("sleep_entries")
+}
+
+/// One per local day. Each answer keeps its own time, so two devices can be joined.
+model CheckIn {
+  id         String    @id @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  day        DateTime  @db.Date
+  energy     Int?
+  energyAt   DateTime? @map("energy_at")
+  fatigue    Int?
+  fatigueAt  DateTime? @map("fatigue_at")
+  stress     Int?
+  stressAt   DateTime? @map("stress_at")
+  recovery   Int?
+  recoveryAt DateTime? @map("recovery_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@map("check_ins")
 }
 
 model BodyWeightEntry {

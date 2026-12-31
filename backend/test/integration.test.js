@@ -1172,6 +1172,7 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
   await prisma.sleepEntry.create({
     data: { id: randomUUID(), userId, sleptAt: new Date(0), wokeAt: new Date(3600000), sleptOffset: 0, wokeOffset: 0 },
   });
+  await prisma.checkIn.create({ data: { id: randomUUID(), userId, day: new Date("2026-06-10"), energy: 3 } });
   await put4(
     c,
     "/consents",
@@ -1183,7 +1184,7 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
   for (const table of [
     "users", "exercises", "workouts", "workout_exercises", "workout_sets", "workout_templates", "template_exercises",
     "training_plans", "exercise_favorites", "meals", "body_weight_entries", "auth_sessions", "refresh_tokens",
-    "mutation_receipts", "consents", "favorite_meals", "water_entries", "sleep_entries",
+    "mutation_receipts", "consents", "favorite_meals", "water_entries", "sleep_entries", "check_ins",
   ])
     assert.ok(full[table] > before[table], table);
 
@@ -1838,6 +1839,83 @@ test("body: the salt is accepted and never stored; earlier versions still work w
   const receipt = await prisma.mutationReceipt.findUnique({ where: { userId_key: { userId: a.user.id, key } } });
   assert.ok(!JSON.stringify([row, receipt]).includes(op.salt));
 });
+const daily = (user, values, { at = new Date().toISOString(), ...extra } = {}) => ({
+  action: "add",
+  id: randomUUID(),
+  owner: user.user.id,
+  salt: randomUUID(),
+  day: "2026-06-10",
+  answers: Object.fromEntries(Object.entries(values).map(([k, value]) => [k, { value, at }])),
+  ...extra,
+});
+const undo = (user, extra) => {
+  const { answers, ...op } = daily(user, {}, { action: "remove", ...extra });
+  return { ...op, at: extra?.at ?? new Date().toISOString() };
+};
+const check9 = (user, op, status = 200, key = randomUUID()) => put4(user, "/progress/check-ins", op, status, key);
+const checks = async (user) => (await get(user, "/progress/check-ins")).items.map(({ id, ...x }) => x);
+test("check-in: authorization, one a day, answers joined by time, deletion, erasure and isolation", async () => {
+  await new Promise((resolve) => server.close(resolve));
+  server = (await import("../src/app.js?checkin")).default.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  base = "http://127.0.0.1:" + server.address().port + "/api/v1";
+  const purpose = { purpose: "check_in" },
+    none = { day: "2026-06-10", energy: null, fatigue: null, stress: null, recovery: null },
+    early = "2026-06-10T10:00:00.000Z",
+    late = "2026-06-10T12:00:00.000Z",
+    key = randomUUID(),
+    op = daily(a, { energy: 2, stress: 5 }, { at: late });
+  await get(null, "/progress/check-ins", 401);
+  // The authorization for sleep does not cover this one.
+  await decide(a, decision(a, "accept", { purpose: "sleep" }));
+  assert.equal((await check9(a, op, 403)).error, "CONSENT_REQUIRED");
+  await decide(a, decision(a, "accept", purpose));
+  for (const bad of [
+    daily(a, {}), daily(a, { energy: 0 }), daily(a, { energy: 6 }), daily(a, { energy: 1.5 }), daily(a, { pain: 1 }),
+    { ...op, salt: undefined }, { ...op, day: "2026-02-31" }, { ...op, day: "10/06/2026" }, { ...op, notes: "x" },
+    { ...op, day: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10) },
+  ])
+    await check9(a, bad, 400);
+  await check9(b, op, 403);
+  for (let i = 0; i < 2; i++) await check9(a, op, 200, key);
+  assert.deepEqual(await checks(a), [{ ...none, energy: 2, stress: 5 }]);
+  assert.deepEqual(await checks(b), []);
+  const receipt = await prisma.mutationReceipt.findUnique({ where: { userId_key: { userId: a.user.id, key } } });
+  assert.ok(!JSON.stringify([receipt, await prisma.checkIn.findMany()]).includes(op.salt));
+  // Another device, offline since earlier: the new question enters, the older answer does not replace the latest.
+  await check9(a, daily(a, { energy: 5, fatigue: 3 }, { at: early }));
+  assert.deepEqual(await checks(a), [{ ...none, energy: 2, stress: 5, fatigue: 3 }]);
+  await check9(a, daily(a, { stress: null }, { action: "edit" }));
+  assert.equal((await checks(a))[0].stress, null);
+  // A fast clock does not win forever.
+  await check9(a, daily(a, { recovery: 1 }, { at: new Date(Date.now() + 86400000).toISOString() }));
+  await new Promise((r) => setTimeout(r, 5));
+  await check9(a, daily(a, { recovery: 4 }, { action: "edit" }));
+  assert.equal((await checks(a))[0].recovery, 4);
+
+  await decide(b, decision(b, "accept", purpose));
+  await check9(b, daily(b, { energy: 1 }));
+  // A late deletion keeps what was answered after it. A current one leaves no row, even without authorization.
+  await check9(a, undo(a, { at: early }));
+  assert.deepEqual(await checks(a), [{ ...none, energy: 2, recovery: 4 }]);
+  await decide(a, decision(a, "revoke", purpose));
+  await check9(a, daily(a, { energy: 3 }), 403);
+  await check9(a, undo(a));
+  assert.equal(await prisma.checkIn.count({ where: { userId: a.user.id } }), 0);
+  assert.equal((await checks(b)).length, 1);
+  await check9(a, undo(a));
+  // Clearing the last answer also leaves no row.
+  await decide(a, decision(a, "accept", purpose));
+  await check9(a, daily(a, { energy: 3 }));
+  await check9(a, daily(a, { energy: null }, { action: "edit" }));
+  assert.equal(await prisma.checkIn.count({ where: { userId: a.user.id } }), 0);
+  for (const day of ["2026-06-08", "2026-06-09"]) await check9(a, daily(a, { energy: 3 }, { day }));
+  const first = await get(a, "/progress/check-ins?limit=1");
+  const rest = await get(a, "/progress/check-ins?limit=1&" + new URLSearchParams(first.next));
+  assert.deepEqual([first.items[0].day, rest.items[0].day, rest.next], ["2026-06-09", "2026-06-08", null]);
+  await decide(a, decision(a, "revoke", { ...purpose, erase: true }));
+  assert.deepEqual([(await checks(a)).length, (await checks(b)).length], [0, 1]);
+});
 test("export: every kind of account data, nothing secret and nothing from others", async () => {
   const { Prisma } = await import("@prisma/client");
   // A new table linked to the account must be added to the file, and then to this list.
@@ -1853,6 +1931,7 @@ test("export: every kind of account data, nothing secret and nothing from others
     favoriteMeals: "refeicoesFavoritas",
     water: "agua",
     sleep: "sono",
+    checkIns: "checkIns",
     aiUsage: "usoDaIa",
     workouts: "treinos",
     bodyWeightEntries: "medidas",
@@ -1870,6 +1949,8 @@ test("export: every kind of account data, nothing secret and nothing from others
   await prisma.favoriteMeal.create({ data: { id: randomUUID(), userId, name: "Vitamina", calories: 210.5 } });
   await decide(a, decision(a, "accept", { purpose: "sleep" }));
   await sleep9(a, night9(a));
+  await decide(a, decision(a, "accept", { purpose: "check_in" }));
+  await check9(a, daily(a, { energy: 4 }));
   await get(null, "/auth/export", 401);
   const file = await get(a, "/auth/export");
   assert.equal(file.conta.email, "ana@example.org");
@@ -1880,6 +1961,7 @@ test("export: every kind of account data, nothing secret and nothing from others
   assert.deepEqual([vitamin.calories, vitamin.fatGrams], [210.5, null]);
   assert.match(file.autorizacoes[0].text, /^Autorizo/);
   assert.deepEqual([file.sono.length, file.sono[0].quality, file.sono[0].sleptOffset], [1, 4, -180]);
+  assert.deepEqual([file.checkIns.length, file.checkIns[0].day, file.checkIns[0].energy, file.checkIns[0].stress], [1, "2026-06-10", 4, null]);
   assert.ok(file.modelosAvulsos.every((x) => x.planId === null));
   const where = { userId };
   const totals = {

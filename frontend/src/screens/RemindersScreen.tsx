@@ -68,6 +68,11 @@ export function RemindersScreen({ userId,onBack }: { userId:string; onBack: () =
     setMessage("");
   };
 
+  const updateCheckIn = (enabled: boolean) => {
+    setSettings((current) => ({ ...current, checkIn: { ...current.checkIn, enabled } }));
+    setMessage("");
+  };
+
   const updateTime = (key: string, value: string) => {
     const filtered = value.replace(/[^\d:]/g, "").slice(0, 5);
     setTimeDrafts((current) => ({ ...current, [key]: filtered }));
@@ -90,7 +95,8 @@ export function RemindersScreen({ userId,onBack }: { userId:string; onBack: () =
         dinner: { ...settings.meals.dinner }
       },
       workouts: { ...settings.workouts, weekdays: [...settings.workouts.weekdays] },
-      water: { ...settings.water }
+      water: { ...settings.water },
+      checkIn: { ...settings.checkIn }
     };
     for (const { id } of mealMeta) {
       const time = parseTime(timeDrafts[id]);
@@ -124,6 +130,12 @@ export function RemindersScreen({ userId,onBack }: { userId:string; onBack: () =
         return;
       }
     }
+    const checkInTime = parseTime(timeDrafts.checkIn);
+    if (settings.checkIn.enabled && !checkInTime) {
+      setError("Confira o horário do check-in no formato HH:MM.");
+      return;
+    }
+    if (checkInTime) next.checkIn = { ...next.checkIn, ...checkInTime };
     if (!validateReminderSettings(next)) {
       setError("Revise os horários e dias escolhidos.");
       return;
@@ -147,7 +159,7 @@ export function RemindersScreen({ userId,onBack }: { userId:string; onBack: () =
   const waterStart = parseTime(timeDrafts.waterStart);
   const waterEnd = parseTime(timeDrafts.waterEnd);
   const waterCount = !waterStart || !waterEnd ? 0 : buildReminderPlan({ ...settings, water: { ...settings.water, ...waterStart, endHour: waterEnd.hour, endMinute: waterEnd.minute } }).filter((item) => item.kind === "water").length;
-  const enabledCount = fixedCount + waterCount;
+  const enabledCount = fixedCount + waterCount + (settings.checkIn.enabled ? 1 : 0);
   const unsupported = permission === "unsupported";
 
   return (
@@ -164,7 +176,7 @@ export function RemindersScreen({ userId,onBack }: { userId:string; onBack: () =
           <View style={styles.hero}>
             <Text style={styles.kicker}>ROTINA COM CONSTÂNCIA</Text>
             <Text style={styles.title}>Lembretes que{ "\n" }cabem no seu dia.</Text>
-            <Text style={styles.subtitle}>Escolha quando quer ser lembrado de registrar refeições e água e de começar seus treinos.</Text>
+            <Text style={styles.subtitle}>Escolha quando quer ser lembrado de registrar refeições, água e check-in e de começar seus treinos.</Text>
           </View>
 
           {unsupported ? <View style={styles.infoCard}><Text style={styles.infoTitle}>Instale o app para usar notificações</Text><Text style={styles.infoText}>O preview Web permite revisar as configurações, mas lembretes programados precisam do app nativo em iOS ou Android.</Text></View> : null}
@@ -216,6 +228,15 @@ export function RemindersScreen({ userId,onBack }: { userId:string; onBack: () =
             <View style={styles.timeRow}><Text style={styles.timeLabel}>ÚLTIMO AVISO, ATÉ</Text><TimeInput value={timeDrafts.waterEnd ?? ""} onChangeText={(value) => updateTime("waterEnd", value)} disabled={loading || saving || unsupported || !settings.water.enabled} /></View>
           </View>
 
+          <View style={[styles.sectionHeader, styles.workoutHeader]}><View><Text style={styles.sectionTitle}>Check-in do dia</Text><Text style={styles.sectionSubtitle}>Um aviso por dia, sem mostrar perguntas nem respostas</Text></View><Text style={styles.sectionIndex}>04</Text></View>
+          <View style={styles.workoutCard}>
+            <View style={styles.reminderRowTop}>
+              <View style={styles.reminderCopy}><Text style={styles.reminderTitle}>Lembrar do check-in</Text><Text style={styles.reminderSubtitle}>{settings.checkIn.enabled ? "1 aviso por dia" : "Desligado"}</Text></View>
+              <Switch value={settings.checkIn.enabled} onValueChange={updateCheckIn} disabled={loading || saving || unsupported} trackColor={{ false: C.border, true: "#506C31" }} thumbColor={settings.checkIn.enabled ? C.green : "#A7B2AA"} accessibilityLabel="Ativar lembrete do check-in" />
+            </View>
+            <View style={styles.timeRow}><Text style={styles.timeLabel}>LEMBRAR ÀS</Text><TimeInput value={timeDrafts.checkIn ?? ""} onChangeText={(value) => updateTime("checkIn", value)} disabled={loading || saving || unsupported || !settings.checkIn.enabled} /></View>
+          </View>
+
           <View style={styles.privacyNote}><View style={styles.privacyGlyph}><Text style={styles.privacyGlyphText}>✓</Text></View><Text style={styles.privacyText}>Os horários ficam salvos neste dispositivo e são executados localmente. Não enviamos seus horários a um serviço externo.</Text></View>
 
           <Pressable onPress={() => void handleSave()} disabled={loading || saving || unsupported} style={({ pressed }) => [styles.saveButton, pressed && styles.pressed, (loading || saving || unsupported) && styles.disabled]} accessibilityRole="button">
@@ -245,7 +266,8 @@ function buildTimeDrafts(settings: ReminderSettings) {
     dinner: formatTime(settings.meals.dinner),
     workout: formatTime(settings.workouts),
     waterStart: formatTime(settings.water),
-    waterEnd: formatTime({ hour: settings.water.endHour, minute: settings.water.endMinute })
+    waterEnd: formatTime({ hour: settings.water.endHour, minute: settings.water.endMinute }),
+    checkIn: formatTime(settings.checkIn)
   };
 }
 

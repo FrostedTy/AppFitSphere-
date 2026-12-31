@@ -27,13 +27,14 @@ export type ReminderSettings = {
   meals: Record<MealReminderId, MealReminderSetting>;
   workouts: WorkoutReminderSetting;
   water: WaterReminderSetting;
+  checkIn: TimeOfDay & { enabled: boolean };
 };
 
 export type ReminderPermissionState = "granted" | "denied" | "unknown" | "unsupported";
 
 export type ReminderPlanItem = {
   key: string;
-  kind: "meal" | "workout" | "water";
+  kind: "meal" | "workout" | "water" | "checkIn";
   hour: number;
   minute: number;
   weekday?: number;

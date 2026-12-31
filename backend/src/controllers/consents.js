@@ -6,7 +6,7 @@ import { asyncHandler, HttpError, parseOrThrow, uuidSchema } from "../lib/http.j
 import { mutation } from "./workouts.controller.js";
 
 // What each withdrawal can erase.
-const records = { body: "bodyWeightEntry", sleep: "sleepEntry" };
+const records = { body: "bodyWeightEntry", sleep: "sleepEntry", check_in: "checkIn" };
 
 const latest = (db, userId, purpose) =>
   db.consent.findFirst({ where: { userId, purpose }, orderBy: [{ recordedAt: "desc" }, { id: "desc" }] });

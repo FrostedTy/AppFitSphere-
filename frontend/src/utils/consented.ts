@@ -7,8 +7,10 @@ export type Decision = { id: string; purpose: Purpose; at: string } & (
   | { action: "accept"; version: number }
   | { action: "revoke"; erase: boolean }
 );
-export type Removal = { action: "remove"; id: string };
-type Write = { id: string; action: "add" | "edit" };
+export type Removal = { action: "remove"; id: string } & Extra;
+// What some records send along when they are deleted.
+type Extra = { day?: string; at?: string; salt?: string };
+export type Write = { id: string; action: "add" | "edit" };
 export type Operation<W extends Write> = W | Removal | Decision;
 export type Job<W extends Write> = { op: Operation<W>; key: string; sent?: boolean };
 export type Book<R, W extends Write> = {
@@ -56,13 +58,13 @@ export function consentedStore<R extends { id: string }, W extends Write>(
     book.queue.push({ key: uuid(), op: { id: uuid(), purpose, at, action: "revoke", erase } });
     save({ ...book, consent: null });
   }
-  function remove(id: string) {
+  function remove(id: string, extra: Extra = {}) {
     const book = read();
     if (!book.rows.some((x) => x.id === id)) throw Error("Registro indisponível.");
     book.rows = book.rows.filter((x) => x.id !== id);
     const unsent = book.queue.some((j) => j.op.id === id && j.op.action === "add" && !j.sent);
     book.queue = book.queue.filter((j) => j.op.id !== id || j.sent);
-    if (!unsent) book.queue.push({ key: uuid(), op: { action: "remove", id } });
+    if (!unsent) book.queue.push({ key: uuid(), op: { ...extra, action: "remove", id } });
     save(book);
   }
   function refuse(key: string) {

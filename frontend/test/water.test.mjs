@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { dayOf, goalsDraft, goalsOf, mealStore, volumeOf } from "../src/utils/meals.ts";
 import {
   buildReminderPlan,
+  checkInNotificationContent,
   cloneDefaultReminderSettings,
   readStoredReminders,
   validateReminderSettings,
@@ -89,6 +90,15 @@ test("reminders saved before water stay valid, with water off", () => {
   assert.deepEqual([read.meals.lunch, read.water.enabled], [old.meals.lunch, false]);
   assert.deepEqual(buildReminderPlan(read).map((x) => x.key), ["meal-lunch"]);
   assert.equal(readStoredReminders(null).meals.lunch.enabled, false);
+  assert.equal(read.checkIn.enabled, false);
+});
+test("check-in reminder: once a day, off by default and without private content", () => {
+  const settings = cloneDefaultReminderSettings();
+  assert.deepEqual(buildReminderPlan(settings), []);
+  settings.checkIn = { enabled: true, hour: 21, minute: 5 };
+  assert.deepEqual(buildReminderPlan(settings), [{ key: "check-in", kind: "checkIn", hour: 21, minute: 5 }]);
+  assert.equal(validateReminderSettings({ ...settings, checkIn: { enabled: true, hour: 24, minute: 0 } }), false);
+  assert.doesNotMatch(Object.values(checkInNotificationContent).join(" "), /cansaço|estresse|disposição|recupera/i);
 });
 test("water reminders repeat inside the chosen period only", () => {
   const settings = cloneDefaultReminderSettings();

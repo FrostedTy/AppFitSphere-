@@ -7,6 +7,8 @@ import { storage } from "./local";
 import { pages } from "./history";
 import { bodyStore, type BodyRow } from "../utils/body";
 import { isDecision } from "../utils/consented";
+import type { Consent, Purpose } from "../utils/consents";
+import { checkInStore, type CheckIn, type Question } from "../utils/check-in";
 import { sleepStore, type SleepRow } from "../utils/sleep";
 import { loadConsent } from "./consents";
 import { blockStore } from "../utils/blocks";
@@ -25,6 +27,7 @@ export function connect(owner: string, token: string) {
   const profile = profileStore(store, owner, randomUUID);
   const meals = mealStore(store, owner, randomUUID);
   const sleep = sleepStore(store, owner, randomUUID);
+  const checkIn = checkInStore(store, owner, randomUUID);
   const listeners = new Set<() => void>();
   const publish = () => listeners.forEach((l) => l());
   let planRevision = 0,
@@ -142,31 +145,63 @@ export function connect(owner: string, token: string) {
     publish();
     void syncMeals(true);
   }
-  // Sleep has its own queue too, so a failure here never holds workouts.
-  const attemptSleep = oneAtATime(async () => {
-    if (closed) return;
-    try {
-      await sleep.drain((body, idempotencyKey) => {
-        if (closed) throw Error("Conta encerrada.");
-        return apiRequest(isDecision(body) ? "/api/v1/consents" : "/api/v1/progress/sleep", {
-          token,
-          body,
-          method: "PUT",
-          idempotencyKey,
+  // Sleep and check-in have their own queues too, so a failure here never holds workouts.
+  function recovery<R>(
+    local: {
+      read: () => { queue: unknown[] };
+      accept: () => void;
+      revoke: (erase: boolean) => void;
+      drain: (
+        send: (op: { id: string; action: string }, key: string) => Promise<{ id: string; action: string }>,
+      ) => Promise<void>;
+      pull: (load: () => Promise<R[]>, consent: () => Promise<Consent | null>) => Promise<void>;
+    },
+    purpose: Purpose,
+    resource: "sleep" | "check-ins",
+  ) {
+    const attempt = oneAtATime(async () => {
+      if (closed) return;
+      try {
+        await local.drain((body, idempotencyKey) => {
+          if (closed) throw Error("Conta encerrada.");
+          return apiRequest(isDecision(body) ? "/api/v1/consents" : "/api/v1/progress/" + resource, {
+            token,
+            body,
+            method: "PUT",
+            idempotencyKey,
+          });
         });
-      });
-    } finally {
-      publish();
+      } finally {
+        publish();
+      }
+    });
+    function sync(force = false) {
+      if (!closed && local.read().queue.length) return attempt(force);
     }
-  });
-  function syncSleep(force = false) {
-    if (!closed && sleep.read().queue.length) return attemptSleep(force);
+    function change(run: () => void) {
+      run();
+      publish();
+      void sync(true);
+    }
+    return {
+      sync,
+      change,
+      accept: () => change(local.accept),
+      revoke: (erase: boolean) => change(() => local.revoke(erase)),
+      // Fails without a connection. The screen keeps showing the device copy.
+      async refresh() {
+        await sync(true);
+        if (closed) return;
+        await local.pull(
+          () => pages<R>(resource, token, 200),
+          () => loadConsent(purpose, token),
+        );
+        publish();
+      },
+    };
   }
-  function changeSleep(change: () => void) {
-    change();
-    publish();
-    void syncSleep(true);
-  }
+  const sleeping = recovery<SleepRow>(sleep, "sleep", "sleep"),
+    checking = recovery<CheckIn>(checkIn, "check_in", "check-ins");
   const blocks = blockStore(store, {
     async ready() {
       await syncProfile(true);
@@ -187,7 +222,8 @@ export function connect(owner: string, token: string) {
   const syncAll = (force = false) => {
     void syncProfile(force);
     void syncMeals(force);
-    void syncSleep(force);
+    void sleeping.sync(force);
+    void checking.sync(force);
     return flush(force);
   };
   // Used by the home screen and Fit Sphere Body: send what is waiting, then read the account.
@@ -266,20 +302,26 @@ export function connect(owner: string, token: string) {
     blocks,
     sleep: {
       read: sleep.read,
-      accept: () => changeSleep(sleep.accept),
-      revoke: (erase: boolean) => changeSleep(() => sleep.revoke(erase)),
-      record: (...args: Parameters<typeof sleep.record>) => changeSleep(() => sleep.record(...args)),
-      remove: (id: string) => changeSleep(() => sleep.remove(id)),
-      // Fails without a connection. The screen keeps showing the device copy.
-      async refresh() {
-        await syncSleep(true);
-        if (closed) return;
-        await sleep.pull(
-          () => pages<SleepRow>("sleep", token, 200),
-          () => loadConsent("sleep", token),
-        );
+      accept: sleeping.accept,
+      revoke: sleeping.revoke,
+      refresh: sleeping.refresh,
+      record: (...args: Parameters<typeof sleep.record>) => sleeping.change(() => sleep.record(...args)),
+      remove: (id: string) => sleeping.change(() => sleep.remove(id)),
+    },
+    checkIn: {
+      read: checkIn.read,
+      on: checkIn.on,
+      hidden: () => checkIn.hidden(),
+      hide() {
+        checkIn.hide();
         publish();
       },
+      accept: checking.accept,
+      revoke: checking.revoke,
+      refresh: checking.refresh,
+      answer: (day: string, key: Question, value: number | null) =>
+        checking.change(() => checkIn.answer(day, key, value)),
+      remove: (day: string) => checking.change(() => checkIn.remove(day)),
     },
     meals: {
       read: meals.read,
@@ -340,7 +382,8 @@ export function connect(owner: string, token: string) {
         onReconnect(() => {
           void syncProfile(true);
           void syncMeals(true);
-          void syncSleep(true);
+          void sleeping.sync(true);
+          void checking.sync(true);
           // Wait for an attempt already failing offline, then send without its accumulated delay.
           void Promise.resolve(running).then(() => {
             attempts = 0;

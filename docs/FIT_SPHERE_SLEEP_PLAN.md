@@ -1,6 +1,6 @@
 # Etapa 9 • Sono, disposição e check-in
 
-Situação em 31/12/2026: **entrega 1 feita só no código; 2 e 3 aguardam aprovação**. Nada foi publicado e nenhum dado real foi coletado. Não substitui revisão jurídica nem de profissional de saúde.
+Situação em 31/12/2026: **entregas 1 e 2 feitas só no código; a 3 ainda não começou**. Nada foi publicado e nenhum dado real foi coletado. Não substitui revisão jurídica nem de profissional de saúde.
 
 ## Recomendação
 
@@ -9,7 +9,7 @@ Fazer em três entregas, sem relógio, sem IA e sem custo:
 | Entrega | O que a pessoa ganha | Banco | Depende de você |
 | --- | --- | --- | --- |
 | 1. Sono manual (feita só no código) | Registrar a que horas dormiu e acordou, e como foi a noite | Migração | Não |
-| 2. Check-in do dia | Responder em segundos como está a disposição, o cansaço, o estresse e a recuperação | Migração | Aprovar as perguntas |
+| 2. Check-in do dia (feita só no código) | Responder em segundos como está a disposição, o cansaço, o estresse e a recuperação | Migração | Não |
 | 3. Histórico | Ver sono e check-in ao longo das semanas, ao lado dos treinos | Não muda | Não |
 
 O app **mostra** o que a pessoa registrou. Nesta etapa, ele não dá nota, não diz se ela está apta a treinar e não muda a ficha. O índice Fit Sphere Readiness é da Etapa 11, e o treino adaptativo, da 13.
@@ -23,7 +23,7 @@ O app **mostra** o que a pessoa registrou. Nesta etapa, ele não dá nota, não 
 - "Baixar meus dados", exclusão da conta e aviso de dados não enviados ao sair.
 - Tela de lembretes e gráfico de evolução.
 
-Antes da entrega 1, não existia nenhum registro de sono. Ainda não existe registro de cansaço, estresse ou esforço percebido do treino inteiro.
+Antes desta etapa, não existia nenhum registro de sono, cansaço ou estresse. Ainda não existe registro do esforço percebido do treino inteiro.
 
 ## Entrega 1: sono manual
 
@@ -82,6 +82,20 @@ Quatro perguntas, **todas opcionais**, com respostas em palavras:
 **Limite das perguntas:** elas são nossas, não um questionário validado. Há uma [revisão favorável a medidas informadas pela própria pessoa](https://pmc.ncbi.nlm.nih.gov/articles/PMC4789708) para acompanhar a resposta ao treino, em atletas. Mas [outra revisão](https://pubmed.ncbi.nlm.nih.gov/32991706/) não encontrou estudos de validade para perguntas únicas como estas. Conheço as duas só pelos resumos da busca; o profissional que revisar as escalas deve ler os textos completos.
 
 Questionários prontos podem exigir licença. O PSQI, de qualidade do sono, [só é gratuito para pesquisa e ensino sem fins comerciais](https://www.sleep.pitt.edu/psqi). Não proponho usá-lo nem copiar suas perguntas.
+
+**Feito em 31/12/2026, só no código:**
+
+- Cartão no Início, abaixo do treino, e tela em Evolução → "Sono" → "Check-in". "Fechar por hoje" esconde o cartão até o dia seguinte, só naquele aparelho.
+- Cada toque já fica salvo, também sem internet. Tocar de novo limpa a resposta, e limpar todas apaga o dia.
+- As respostas valem para hoje e ontem. Dias mais antigos podem ser vistos e excluídos, mas não alterados.
+- Dois aparelhos: respostas de perguntas diferentes são juntadas e, na mesma pergunta, vale a mais recente. Uma exclusão atrasada não apaga o que foi respondido depois dela.
+- Autorização própria, separada da do sono. Retirar permite apagar as respostas da conta e do aparelho.
+- Lembrete diário opcional, desligado por padrão, com texto que não cita perguntas nem respostas.
+- O check-in entra em "Baixar meus dados", na exclusão da conta e no aviso ao sair.
+
+**Evidência:** 69 testes da API em banco isolado, com a migração em banco vazio e com dados; 151 testes do app; teste da Beta; TypeScript; exportações Android e web. Na versão web, com uma conta fictícia: autorizar e responder sem servidor, resposta perdida reenviada sem duplicar, junção com outro aparelho, correção pelo Início, fechar o cartão, excluir, retirar apagando tudo e abrir o treino com o servidor fora do ar. **Falta conferir em Android real**, em especial o lembrete, que não funciona na versão web, e o TalkBack.
+
+**Publicação:** a migração `20261231235000_check_in` cria uma tabela e aceita a nova autorização. A ordem é banco, API e app.
 
 ## Entrega 3: histórico
 
@@ -142,11 +156,11 @@ Duas finalidades separadas, cada uma pedida só ao abrir a função. Recusar nã
 ## Decisões do responsável
 
 1. Guardar na conta e no aparelho. **Aprovado em 31/12/2026.**
-2. Aprovar as quatro perguntas do check-in.
+2. As quatro perguntas do check-in. **Aprovado em 31/12/2026;** as escalas ainda precisam de revisão profissional.
 3. Duas autorizações separadas. **Aprovado em 31/12/2026;** os textos ainda precisam de revisão jurídica.
 4. Idade mínima do app, já pendente na [política](FIT_SPHERE_PRIVACY_POLICY_DRAFT.md).
 5. Indicar quem revisa as escalas e os textos de saúde antes do lançamento.
-6. Adiantar o código. **Aprovado em 31/12/2026 só para a entrega 1.**
+6. Adiantar o código. **Aprovado em 31/12/2026 para as entregas 1 e 2.**
 
 As decisões 4 e 5 não impedem o desenvolvimento, mas são necessárias antes do lançamento.
 
