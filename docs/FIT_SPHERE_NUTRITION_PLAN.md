@@ -13,7 +13,7 @@ Fazer o diário funcionar **sem IA** primeiro. Hoje, a única forma de registrar
 | 2. Metas e água (feita só no código) | Definir as próprias metas e registrar água | Migração | Não |
 | 3. Busca de alimentos (feita só no código) | Escolher o alimento e a porção, e o app calcula | Migração | Confirmar a TACO antes do lançamento |
 | 4. Código de barras (feita só no código) | Ler a embalagem e conferir os valores | Migração | E-mail de contato e teste no celular |
-| 5. IA com revisão e voz | Corrigir a estimativa antes de salvar e ditar a refeição | A definir na entrega | Cota da IA |
+| 5. IA com revisão e voz | Corrigir a estimativa antes de salvar e ditar a refeição | Migração | [Aprovar o plano](FIT_SPHERE_MEAL_AI_PLAN.md) e decidir a cota |
 
 **Regra do projeto:** a aprovação dos treinos vem antes de ampliar a nutrição, e ainda faltam testes no celular. A primeira rodada da Beta 4 teve relato positivo em 30/12/2026; fotos da galeria e voz também funcionaram. Restam troca de conta, câmera e dois aparelhos, entre outros. A entrega 0 é correção e já foi feita. Em 30/12/2026 o responsável decidiu adiantar o diário (entrega 1). No mesmo dia, adiantou também as metas e a água (entrega 2). Em 31/12/2026, adiantou a busca de alimentos (entrega 3) e deixou a confirmação com a Unicamp para antes do lançamento. No mesmo dia, adiantou o código de barras (entrega 4). Os testes no celular seguem abertos. Da entrega 5 em diante, a regra continua valendo.
 
@@ -163,6 +163,8 @@ A entrega de aceite deixou uma falha. O campo "Registrar pesagem" da tela inicia
 **Publicação:** a migração `20261231180000_package_source` só acrescenta as origens `OPEN_FOOD_FACTS` e `MIXED`. A ordem é banco, API e app. O leitor é código nativo, então só chega com um APK novo.
 
 ## Entrega 5: IA com revisão e voz
+
+Plano detalhado, com custos e partes: [IA com revisão e voz](FIT_SPHERE_MEAL_AI_PLAN.md). Aguarda aprovação.
 
 - A estimativa abre como rascunho. Nada entra no diário antes de "Confirmar".
 - Mostrar os alimentos que a IA identificou e a porção de cada um, editáveis.
