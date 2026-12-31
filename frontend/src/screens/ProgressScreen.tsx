@@ -4,8 +4,7 @@ import { ScrollView, View, Text, Pressable, BackHandler } from "react-native";
 import { s, Btn, Field } from "../components/PlanEditor";
 import { Chart, fmt } from "../components/ProgressChart";
 import { colors as c } from "../theme";
-import { apiRequest } from "../services/api";
-import { pages } from "../services/history";
+import { refreshHistory, savedHistory } from "../services/history";
 import type { TrainingService } from "../services/training";
 import { fields, kinds, type Metric, type Plan } from "../utils/plans";
 import { formatTime, type Data, type Cache } from "../utils/execution";
@@ -219,15 +218,7 @@ export function ProgressScreen({
   const [tab, tabTo] = useState<Tab>("Painel"),
     [chosen, choose] = useState<Session>(),
     [rev, bump] = useState(0);
-  const [remote, save] = useState(() => {
-    const header = db.read<{ at: number; ids: string[]; plan?: Plan | null }>("history6");
-    return header
-      ? {
-          ...header,
-          items: header.ids.map((id) => db.read<Session>("closed:" + id)).filter((x): x is Session => !!x),
-        }
-      : null;
-  });
+  const [remote, save] = useState(() => savedHistory(db));
   const [status, message] = useState(""),
     [loading, load] = useState(false);
   const [range, setRange] = useState(period(day(new Date()), 30)),
@@ -254,13 +245,7 @@ export function ProgressScreen({
     load(true);
     message("");
     try {
-      const items = await pages<Session>("history", token);
-      const { plan } = await apiRequest<{ plan: Plan | null }>("/api/v1/progress/schedule", { token });
-      const known = new Set(remote?.ids);
-      for (const item of items) if (!known.has(item.run.id)) db.write("closed:" + item.run.id, item);
-      const header = { at: Date.now(), ids: items.map((x) => x.run.id), plan };
-      db.write("history6", header);
-      save({ ...header, items });
+      save(await refreshHistory(db, token));
     } catch {
       message("Atualização indisponível. Confira conexão e armazenamento. Somente dados salvos.");
     } finally {

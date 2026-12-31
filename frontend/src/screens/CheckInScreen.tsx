@@ -9,7 +9,17 @@ import { checkInDays, openDays, summary } from "../utils/check-in";
 import { showDay } from "../utils/meals";
 import type { TrainingService } from "../services/training";
 
-export function CheckInScreen({ db, back, sleep }: { db: TrainingService; back: () => void; sleep: () => void }) {
+export function CheckInScreen({
+  db,
+  back,
+  sleep,
+  history,
+}: {
+  db: TrainingService;
+  back: () => void;
+  sleep: () => void;
+  history: () => void;
+}) {
   const [, redraw] = useState(0),
     [picked, pick] = useState<string>(),
     [ask, confirm] = useState<string>(),
@@ -66,6 +76,7 @@ export function CheckInScreen({ db, back, sleep }: { db: TrainingService; back: 
         <View style={s.row}>
           <Btn t="Sono" go={sleep} />
           <Btn t="Check-in" on go={() => {}} />
+          <Btn t="Histórico" go={history} />
         </View>
         {!!error && (
           <Text accessibilityRole="alert" style={{ color: c.red, fontSize: 15 }}>

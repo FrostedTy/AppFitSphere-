@@ -1,6 +1,6 @@
 # Etapa 9 • Sono, disposição e check-in
 
-Situação em 31/12/2026: **entregas 1 e 2 feitas só no código; a 3 ainda não começou**. Nada foi publicado e nenhum dado real foi coletado. Não substitui revisão jurídica nem de profissional de saúde.
+Situação em 31/12/2026: **as três entregas estão feitas só no código, sem teste em celular**. Nada foi publicado e nenhum dado real foi coletado. Não substitui revisão jurídica nem de profissional de saúde.
 
 ## Recomendação
 
@@ -10,7 +10,7 @@ Fazer em três entregas, sem relógio, sem IA e sem custo:
 | --- | --- | --- | --- |
 | 1. Sono manual (feita só no código) | Registrar a que horas dormiu e acordou, e como foi a noite | Migração | Não |
 | 2. Check-in do dia (feita só no código) | Responder em segundos como está a disposição, o cansaço, o estresse e a recuperação | Migração | Não |
-| 3. Histórico | Ver sono e check-in ao longo das semanas, ao lado dos treinos | Não muda | Não |
+| 3. Histórico (feita só no código) | Ver sono e check-in ao longo das semanas, ao lado dos treinos | Não muda | Não |
 
 O app **mostra** o que a pessoa registrou. Nesta etapa, ele não dá nota, não diz se ela está apta a treinar e não muda a ficha. O índice Fit Sphere Readiness é da Etapa 11, e o treino adaptativo, da 13.
 
@@ -105,6 +105,18 @@ Questionários prontos podem exigir licença. O PSQI, de qualidade do sono, [só
 - Não escreve "você treinou pior porque dormiu mal". Duas coisas no mesmo gráfico não provam que uma causou a outra.
 - Funciona sem internet com o que já está no aparelho.
 
+**Feito em 31/12/2026, só no código:**
+
+- Evolução → "Sono" → "Histórico", com 7, 30 e 90 dias. Treinos, sono e as quatro perguntas aparecem em faixas alinhadas pela data, cada uma na sua escala. Em 90 dias, cada barra é a média de uma semana, de segunda a domingo.
+- Tocar em uma barra, ou usar os botões de anterior e próximo, mostra os valores daquele dia ou semana. O leitor de tela deve usar os textos e os botões, não as barras.
+- Dia sem registro fica vazio e não entra na média, que sempre informa quantos dias usou. Com menos de um quarto dos dias registrados, e nunca menos de quatro, o app diz que ainda são poucos para ver uma tendência.
+- A média das respostas aparece como a palavra mais próxima, e não como número, para não parecer nota. O app não calcula relação entre sono, respostas e treinos.
+- Dois registros de sono sobrepostos ficam fora da média até a pessoa escolher um.
+- Entram só treinos encerrados e com alguma série feita, no dia em que começaram.
+- Nada novo é coletado, e o banco e a API não mudaram.
+
+**Evidência:** 157 testes do app, 69 da API, teste da Beta, TypeScript e exportações Android e web. Na versão web, em 375 px e com dados fictícios de 80 dias: os três períodos, toque na barra, navegação por dia e por semana, servidor fora do ar e conta sem registros. **Falta conferir em Android real**, com TalkBack e fonte grande.
+
 ## Onde os dados ficam
 
 | Opção | Vantagem | Desvantagem |
@@ -160,7 +172,7 @@ Duas finalidades separadas, cada uma pedida só ao abrir a função. Recusar nã
 3. Duas autorizações separadas. **Aprovado em 31/12/2026;** os textos ainda precisam de revisão jurídica.
 4. Idade mínima do app, já pendente na [política](FIT_SPHERE_PRIVACY_POLICY_DRAFT.md).
 5. Indicar quem revisa as escalas e os textos de saúde antes do lançamento.
-6. Adiantar o código. **Aprovado em 31/12/2026 para as entregas 1 e 2.**
+6. Adiantar o código. **Aprovado em 31/12/2026 para as três entregas.**
 
 As decisões 4 e 5 não impedem o desenvolvimento, mas são necessárias antes do lançamento.
 

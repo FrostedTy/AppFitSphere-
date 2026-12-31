@@ -37,7 +37,17 @@ const formOf = (row?: SleepRow): Form => {
   return { row, draft, first: JSON.stringify(draft) };
 };
 
-export function SleepScreen({ db, back, checkIn }: { db: TrainingService; back: () => void; checkIn: () => void }) {
+export function SleepScreen({
+  db,
+  back,
+  checkIn,
+  history,
+}: {
+  db: TrainingService;
+  back: () => void;
+  checkIn: () => void;
+  history: () => void;
+}) {
   const [book, set] = useState(() => db.sleep.read()),
     [form, edit] = useState<Form>(),
     [ask, confirm] = useState<string>(),
@@ -141,6 +151,7 @@ export function SleepScreen({ db, back, checkIn }: { db: TrainingService; back: 
           <View style={s.row}>
             <Btn t="Sono" on go={() => {}} />
             <Btn t="Check-in" go={checkIn} />
+            <Btn t="Histórico" go={history} />
           </View>
         )}
         {ask === "exit" && (
