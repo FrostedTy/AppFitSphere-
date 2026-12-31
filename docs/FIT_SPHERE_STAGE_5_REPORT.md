@@ -64,6 +64,8 @@ O interpretador aceita repetições com carga decimal, RIR, RPE, descanso e conc
 
 A configuração Expo reconheceu RECORD_AUDIO e manteve com.gabriel.fitsphereapp. É necessário development build autorizado com módulo nativo, serviço compatível e idioma local instalado. Expo Go e exportação de JavaScript não exercitam o áudio. Sem suporte ou permissão, usar digitação. Testes de texto e controle de permissão não medem acurácia, ruído ou funcionamento do microfone.
 
+**Atualização em 31/12/2026, só no código:** o comando por voz passou a exigir Android 13 ou mais novo. No Android 12, "só no aparelho" era apenas uma preferência, e o sistema podia usar um serviço que envia o áudio para fora. Nesses celulares, o app agora explica o motivo antes de pedir o microfone, e a digitação do comando continua disponível.
+
 ## 12. Substituições
 
 A busca online reutiliza o motor de alternativas da ficha, com motivo, bloqueios, preferências e justificativas. A troca confirmada marca o anterior como pulado, mantém suas séries e cria um item vinculado, sem carga ou metas herdadas. Revisar a nova prescrição. Desconforto interrompe a recomendação automática e mostra orientação de cautela. Offline, é possível pular e adicionar manualmente um exercício baixado. Essa inclusão manual não cria o vínculo de substituição classificada.

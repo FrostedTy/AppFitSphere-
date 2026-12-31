@@ -62,8 +62,18 @@ test("missing module or permission refusal never starts capture", async () => {
     asks++;
     return { granted: false };
   };
-  await assert.rejects(authorizeLocal(false, denied), /indisponível/);
+  const engine = {
+    isRecognitionAvailable: () => true,
+    supportsOnDeviceRecognition: () => true,
+    supportsRecording: () => true,
+    requestPermissionsAsync: denied,
+  };
+  // Android 12 has a local recognizer but does not guarantee its use.
+  await assert.rejects(authorizeLocal({ ...engine, supportsRecording: () => false }), /Android 13/);
+  await assert.rejects(authorizeLocal({ ...engine, supportsOnDeviceRecognition: () => false }), /indisponível/);
+  await assert.rejects(authorizeLocal({ ...engine, isRecognitionAvailable: () => false }), /indisponível/);
   assert.equal(asks, 0);
-  await assert.rejects(authorizeLocal(true, denied), /permissão/);
+  await assert.rejects(authorizeLocal(engine), /permissão/);
   assert.equal(asks, 1);
+  await authorizeLocal({ ...engine, requestPermissionsAsync: async () => ({ granted: true }) });
 });

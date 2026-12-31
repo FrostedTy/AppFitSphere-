@@ -49,7 +49,7 @@ Preencher uma cópia por tentativa com data, responsável, aparelho, Android, ve
 | P1-32 | Negar e revogar notificações | Aviso de indisponibilidade sem bloquear cronômetro | — | — | Pendente | Alta |
 | P1-33 | Ditar em pt-BR números e decimal em silêncio, com ruído e em modo avião | Transcrição revisável, nenhuma gravação de série sem confirmação | — | — | Pendente | Alta |
 | P1-34 | Cancelar fala, trocar de app e aguardar limite de 15 s | Captura interrompida, nenhuma alteração automática | — | — | Pendente | Alta |
-| P1-35 | Negar microfone e repetir sem modelo local pt-BR | Erro compreensível e digitação manual disponível | — | — | Pendente | Alta |
+| P1-35 | Negar microfone e repetir sem modelo local pt-BR; em Android 12 ou anterior, tentar usar a voz | Erro compreensível e digitação manual disponível | — | — | Pendente | Alta |
 | P1-36 | Filtrar histórico por data e exercício, calendário em virada de mês e fuso | Semana na segunda, datas locais, descanso neutro e sem duplicatas | — | — | Pendente | Alta |
 | P1-37 | Concluir três séries de 10 × 60 kg e aquecimento de 10 × 20 kg em exercício novo | Volume elegível 1.800 kg, melhor série 600 kg, recorde 60 kg | — | — | Pendente | Alta |
 | P1-38 | Tocar barras, mudar período e comparar sem base anterior | Data e valor em texto, sem pontos inventados ou percentual sobre zero | — | — | Pendente | Alta |

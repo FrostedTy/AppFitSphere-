@@ -106,11 +106,7 @@ export function dictation(engine: SpeechEngine, add: (text: string) => void, sho
     heard = started = false;
     update({ ...idle, phase: "listening" });
     try {
-      // Before Android 13, the system may use a recognizer that sends the audio out.
-      await authorizeLocal(
-        engine.isRecognitionAvailable() && engine.supportsOnDeviceRecognition() && engine.supportsRecording(),
-        () => engine.requestPermissionsAsync(),
-      );
+      await authorizeLocal(engine);
       if (mine !== session) return;
       timer = setTimeout(stop, MAX_SECONDS * 1000);
       engine.start({

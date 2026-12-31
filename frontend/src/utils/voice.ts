@@ -79,7 +79,19 @@ export function applySpeech(before: Target, command: Command | null, confirmed: 
   if (!confirmed || !command) return before;
   return { ...before, ...command.changes };
 }
-export async function authorizeLocal(supported: boolean, ask: () => Promise<{ granted: boolean }>) {
-  if (!supported) throw Error("Reconhecimento local indisponível. Use o registro manual.");
-  if (!(await ask()).granted) throw Error("Microfone sem permissão. Use o registro manual.");
+type LocalSpeech = {
+  isRecognitionAvailable: () => boolean;
+  supportsOnDeviceRecognition: () => boolean;
+  supportsRecording: () => boolean;
+  requestPermissionsAsync: () => Promise<{ granted: boolean }>;
+};
+/** Used by workout commands and meal dictation. The microphone is only requested when the audio cannot leave the device. */
+export async function authorizeLocal(engine: LocalSpeech) {
+  // The library reports recording support from Android 13 on. Before that, "on device" is only a preference and
+  // the system may use a recognizer that sends the audio out.
+  if (!engine.supportsRecording())
+    throw Error("A voz exige Android 13 ou mais novo, para o áudio não sair do aparelho. Use o registro manual.");
+  if (!engine.isRecognitionAvailable() || !engine.supportsOnDeviceRecognition())
+    throw Error("Reconhecimento local indisponível. Use o registro manual.");
+  if (!(await engine.requestPermissionsAsync()).granted) throw Error("Microfone sem permissão. Use o registro manual.");
 }

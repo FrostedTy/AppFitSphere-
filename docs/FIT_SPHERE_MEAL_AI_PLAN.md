@@ -119,7 +119,7 @@ Os [termos](https://aistudio.google.com/docs/terms) também proíbem usar o serv
 - As palavras aparecem enquanto a pessoa fala, e pausas não encerram o ditado. Dura até 60 segundos, com botão "Parar".
 - O texto entra depois do que já estava no campo, para conferir. Ditar não salva nem envia nada. Enquanto ouve, "Salvar" e "Estimar" ficam bloqueados, para não perder as últimas palavras.
 - Sair da tela ou do app fecha o microfone e mantém o que foi ouvido.
-- O reconhecimento é só no aparelho e o áudio não é guardado. Exige **Android 13 ou mais novo**: antes disso, o sistema pode usar um serviço que envia o áudio para fora. Nos outros casos, o app avisa e a pessoa digita.
+- O reconhecimento é só no aparelho e o áudio não é guardado. Exige **Android 13 ou mais novo**: antes disso, o sistema pode usar um serviço que envia o áudio para fora. Nos outros casos, o app avisa e a pessoa digita. A mesma regra vale para o comando de voz dos treinos.
 - Sem permissão, sem o português instalado ou sem ouvir nada, o app explica o motivo.
 
 **Evidência:** 133 testes do app, 7 deles do ditado; TypeScript; exportações Android e web. Na versão web, com um microfone falso: ditar nos dois campos, parar, sair no meio, não ouvir nada e salvar sem servidor. **Nenhuma fala real foi reconhecida.** Falta conferir em Android: pausas, 60 segundos, ruído, modo avião e a permissão.

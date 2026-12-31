@@ -57,9 +57,7 @@ export function Voice({ confirm }: { confirm: (command: Command) => void }) {
     setLive(true);
     try {
       if (!engine) throw Error("Voz indisponível neste ambiente. Use o teclado.");
-      await authorizeLocal(engine.isRecognitionAvailable() && engine.supportsOnDeviceRecognition(), () =>
-        engine.requestPermissionsAsync(),
-      );
+      await authorizeLocal(engine);
       if (!active.current || AppState.currentState !== "active") {
         stop();
         return;
