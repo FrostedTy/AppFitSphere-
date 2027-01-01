@@ -4,7 +4,37 @@ Roteiro da [parte C do plano](FIT_SPHERE_MEAL_AI_PLAN.md). Situação em 31/12/2
 
 O teste responde a uma pergunta: a estimativa da IA é boa o bastante para virar um rascunho no diário, e em qual modelo?
 
-## O que você faz
+## Teste curto: 5 refeições
+
+Em 31/12/2026, o responsável pediu que o app calcule as calorias pela foto e pela voz, e escolheu começar pelo mais indicado. O teste curto ajuda a decidir se a IA pode ser ligada **só na Beta**, com nova autorização. As 30 refeições continuam necessárias antes do lançamento.
+
+| Nº | Refeição | O que pesar |
+| --- | --- | --- |
+| 01 | Café da manhã | Pão francês, manteiga, café e açúcar |
+| 08 | Prato | Arroz, feijão carioca, frango grelhado, alface e tomate |
+| 09 | Prato | Arroz, feijão preto, bife de alcatra e batata frita |
+| 21 | Misturado | Feijoada, arroz e couve |
+| 27 | Lanche | Maçã e castanha-de-caju |
+
+Trocar por refeições reais parecidas é permitido. Entram também os controles C1 a C4.
+
+**Não é preciso preencher a planilha.** O responsável informa pelo chat o número da refeição, a frase escrita antes de pesar e os gramas de cada alimento. As fotos vão para `teste-ia/fotos`, neste computador. A chave nunca vai pelo chat.
+
+**Tamanho:** 18 pedidos por modelo, 36 no total. O primeiro envio usa só a refeição 01.
+
+**Régua proposta, definida antes de qualquer resultado.** Vale para cada modelo, e separadamente para foto e descrição:
+
+- Erro mediano das calorias de até 25%.
+- No máximo 1 das 5 refeições com erro acima de 50%.
+- No máximo 1 refeição sem um alimento principal, sem total ou com alimento inventado.
+- Os 4 controles corretos e nenhuma falha de resposta.
+- Tempo de até 20 segundos em 9 de cada 10 pedidos.
+
+O relatório mostrará "Parcial", porque o programa só aprova com 30. Cinco refeições podem revelar um erro grande, mas **não provam** que a IA é boa. Se só a descrição passar, a proposta será ligar sem foto.
+
+**Ligar na Beta depois disso** ainda exige: cota paga com teto, ajuste do texto de autorização, retirada da trava que impede a chave nesse ambiente, publicação da API e autorização própria. A chave deve ser colada no Render pelo responsável. A IA ficaria disponível para todas as contas da Beta, com os limites diários já existentes, e o app só a usa depois do aceite de cada pessoa.
+
+## O que você faz no teste completo
 
 1. Cozinhar, pesar e fotografar. Comece com **5 refeições**: 01, 08, 09, 21 e 27. Só continue se o jeito de anotar estiver funcionando.
 2. Preencher a planilha.

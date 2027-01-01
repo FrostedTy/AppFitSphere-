@@ -1,6 +1,6 @@
 # Etapa 8, entrega 5 • IA com revisão e voz, plano
 
-Situação em 31/12/2026: **partes A e B feitas só no código**, com IA e microfone simulados. A parte C tem o [roteiro e o script prontos](FIT_SPHERE_MEAL_AI_TEST.md), sem nenhuma chamada real. A parte D não começou. Nada foi ligado nem contratado. Os preços e as regras vieram da documentação do Google nesta data.
+Situação em 31/12/2026: **partes A e B feitas só no código**, com IA e microfone simulados. A parte C tem o [roteiro e o script prontos](FIT_SPHERE_MEAL_AI_TEST.md), sem nenhuma chamada real. Em 31/12/2026, a parte C foi dividida: primeiro um [teste curto com 5 refeições](FIT_SPHERE_MEAL_AI_TEST.md#teste-curto-5-refeições), para decidir sobre a Beta; as 30 ficam para antes do lançamento. A parte D não começou. Nada foi ligado nem contratado. Os preços e as regras vieram da documentação do Google nesta data.
 
 ## Recomendação
 
