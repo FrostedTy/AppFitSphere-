@@ -90,7 +90,7 @@ export async function smoke(origin, log = console.log) {
   try {
     expect(a.user.id === first.user.user.id && b.user.id !== a.user.id, "identidade");
     const list = await api("catálogo", "/exercises?limit=1", a);
-    expect(list.page.total === 356, "total");
+    expect(list.page.total === catalog.length, "total");
     const move = catalog.find((x) => x.tracking === "Carga e repetições");
     const search = await api("pesquisa", "/exercises?search=" + encodeURIComponent(move.name), a);
     expect(

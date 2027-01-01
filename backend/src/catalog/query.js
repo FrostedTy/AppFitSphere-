@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { normalize, options, regions, source } from "./data.js";
+import { normalize, options, regions, sourceOf } from "./data.js";
 import { parseOrThrow } from "../lib/http.js";
 
 const { sql, join, empty } = Prisma;
@@ -21,7 +21,7 @@ const schema = z
 
 export const withFavorite = (userId) => ({ favorites: { where: { userId }, select: { exerciseId: true } } });
 export function present({ favorites, searchTerms, ...item }) {
-  return { ...item, favorite: !!favorites?.length, source: item.sourceKey ? source : null };
+  return { ...item, favorite: !!favorites?.length, source: sourceOf(item.sourceKey) };
 }
 
 // Only normalized alphanumeric words become patterns. Bound the fallback to a single edit.

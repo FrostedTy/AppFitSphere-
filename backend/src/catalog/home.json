@@ -1,0 +1,469 @@
+[
+  {
+    "muscles": [
+      "peito",
+      "tri",
+      "da"
+    ],
+    "kind": "C",
+    "pattern": "Empurrar horizontal",
+    "steps": "Com joelhos e mãos no chão, desça o peito e empurre até estender os cotovelos.",
+    "cue": "Mantenha joelhos, quadril e ombros alinhados.",
+    "items": [
+      {
+        "id": "fitsphere:Knee_Push-Up",
+        "name": "Knee Push-Up",
+        "pt": "Flexão de braços com joelhos apoiados",
+        "aliases": [
+          "Flexão de joelhos no chão"
+        ],
+        "level": "beginner",
+        "equipment": [
+          "pc"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "peito",
+      "tri",
+      "da"
+    ],
+    "kind": "C",
+    "pattern": "Empurrar horizontal",
+    "steps": "Passe o elástico pelas costas, na altura do peito, e empurre à frente.",
+    "cue": "Evite que o elástico suba para o pescoço.",
+    "items": [
+      {
+        "id": "fitsphere:Standing_Band_Chest_Press",
+        "name": "Standing Band Chest Press",
+        "pt": "Supino em pé com elástico nas costas",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "costas",
+      "bi",
+      "dp"
+    ],
+    "kind": "C",
+    "pattern": "Puxar horizontal",
+    "steps": "Sentado com as pernas à frente, passe o elástico pelos pés e puxe em direção à cintura.",
+    "cue": "Confira se o elástico está firme no meio dos pés.",
+    "items": [
+      {
+        "id": "fitsphere:Seated_Band_Row",
+        "name": "Seated Band Row",
+        "pt": "Remada sentada com elástico",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "costas",
+      "bi",
+      "dp"
+    ],
+    "kind": "C",
+    "pattern": "Puxar horizontal",
+    "steps": "Pise no elástico, incline o tronco à frente e puxe em direção à cintura.",
+    "cue": "Mantenha o tronco parado durante a puxada.",
+    "items": [
+      {
+        "id": "fitsphere:Bent_Over_Band_Row",
+        "name": "Bent Over Band Row",
+        "pt": "Remada curvada com elástico",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "fitsphere:One_Arm_Band_Row",
+        "name": "One Arm Band Row",
+        "pt": "Remada unilateral com elástico",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "U"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "costas",
+      "bi",
+      "dp"
+    ],
+    "kind": "C",
+    "pattern": "Puxar horizontal",
+    "steps": "Apoie a mão livre na coxa, incline o tronco e puxe o halter em direção à cintura.",
+    "cue": "Evite girar o tronco para subir a carga.",
+    "items": [
+      {
+        "id": "fitsphere:Unsupported_One_Arm_Dumbbell_Row",
+        "name": "Unsupported One Arm Dumbbell Row",
+        "pt": "Remada unilateral com halter sem banco",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha"
+        ],
+        "side": "U"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "lat",
+      "bi"
+    ],
+    "kind": "C",
+    "pattern": "Puxar vertical",
+    "steps": "Segure o elástico esticado acima da cabeça e desça as mãos, afastando-as, até a altura do peito.",
+    "cue": "Mantenha tensão no elástico na subida.",
+    "items": [
+      {
+        "id": "fitsphere:Overhead_Band_Pulldown",
+        "name": "Overhead Band Pulldown",
+        "pt": "Puxada com elástico acima da cabeça",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "lat",
+      "trap"
+    ],
+    "kind": "C",
+    "pattern": "Puxar vertical",
+    "steps": "Deitado de bruços, com os braços à frente, puxe os cotovelos em direção às costelas e retorne.",
+    "cue": "Mantenha o pescoço relaxado e o olhar no chão.",
+    "items": [
+      {
+        "id": "fitsphere:Prone_Lat_Pull",
+        "name": "Prone Lat Pull",
+        "pt": "Puxada deitado de bruços sem carga",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "pc"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "costas",
+      "dp",
+      "trap"
+    ],
+    "kind": "C",
+    "pattern": "Puxar horizontal",
+    "steps": "Deitado de bruços, com os cotovelos abertos, suba braços e cotovelos aproximando as escápulas.",
+    "cue": "Suba sem jogar o tronco para trás.",
+    "items": [
+      {
+        "id": "fitsphere:Prone_Row_Without_Load",
+        "name": "Prone Row Without Load",
+        "pt": "Remada deitado de bruços sem carga",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "pc"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "dp",
+      "trap"
+    ],
+    "kind": "I",
+    "pattern": "Abdução horizontal",
+    "steps": "Deitado de bruços, com os braços abertos na linha dos ombros, eleve-os e desça devagar.",
+    "cue": "Mantenha a testa próxima ao chão.",
+    "items": [
+      {
+        "id": "fitsphere:Prone_T_Raise",
+        "name": "Prone T Raise",
+        "pt": "Elevação em T deitado de bruços",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "pc"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "da",
+      "tri"
+    ],
+    "kind": "C",
+    "pattern": "Empurrar vertical",
+    "steps": "Com o quadril elevado, flexione os cotovelos levando a cabeça em direção ao chão e empurre.",
+    "cue": "Desça até onde controlar o movimento.",
+    "items": [
+      {
+        "id": "fitsphere:Pike_Push-Up",
+        "name": "Pike Push-Up",
+        "pt": "Flexão com quadril elevado",
+        "aliases": [
+          "Flexão pike"
+        ],
+        "level": "intermediate",
+        "equipment": [
+          "pc"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "bi",
+      "bra"
+    ],
+    "kind": "I",
+    "pattern": "Flexão de cotovelo",
+    "steps": "Pise no elástico e flexione os cotovelos sem balançar o tronco.",
+    "cue": "Mantenha os cotovelos ao lado do corpo.",
+    "items": [
+      {
+        "id": "fitsphere:Band_Biceps_Curl",
+        "name": "Band Biceps Curl",
+        "pt": "Rosca direta com elástico",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "tri"
+    ],
+    "kind": "I",
+    "pattern": "Extensão de cotovelo",
+    "steps": "Com o elástico preso sob os pés, estenda os cotovelos acima da cabeça.",
+    "cue": "Mantenha os cotovelos apontados para cima.",
+    "items": [
+      {
+        "id": "fitsphere:Overhead_Band_Triceps_Extension",
+        "name": "Overhead Band Triceps Extension",
+        "pt": "Tríceps francês com elástico",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "quad",
+      "glut"
+    ],
+    "kind": "C",
+    "pattern": "Agachamento",
+    "steps": "Pise no elástico, segure-o na altura dos ombros, agache e retorne.",
+    "cue": "Mantenha os pés inteiros no chão.",
+    "items": [
+      {
+        "id": "fitsphere:Band_Squat",
+        "name": "Band Squat",
+        "pt": "Agachamento com elástico",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "quad",
+      "glut"
+    ],
+    "kind": "C",
+    "pattern": "Agachamento",
+    "steps": "Segure um halter na vertical junto ao peito, agache e retorne.",
+    "cue": "Mantenha o halter próximo do corpo.",
+    "items": [
+      {
+        "id": "fitsphere:Dumbbell_Goblet_Squat",
+        "name": "Dumbbell Goblet Squat",
+        "pt": "Agachamento goblet com halter",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "post",
+      "glut"
+    ],
+    "kind": "I",
+    "pattern": "Extensão de quadril",
+    "steps": "Deitado de costas, com os calcanhares distantes do quadril, eleve o quadril e retorne.",
+    "cue": "Empurre o chão com os calcanhares.",
+    "items": [
+      {
+        "id": "fitsphere:Long_Lever_Glute_Bridge",
+        "name": "Long Lever Glute Bridge",
+        "pt": "Ponte com calcanhares distantes",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "pc"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "post",
+      "glut"
+    ],
+    "kind": "C",
+    "pattern": "Dobradiça de quadril",
+    "steps": "Leve o quadril para trás com os joelhos pouco flexionados e retorne estendendo o quadril.",
+    "cue": "Mantenha o tronco firme e pare antes de arredondar as costas.",
+    "items": [
+      {
+        "id": "fitsphere:Single_Leg_Hinge_Without_Load",
+        "name": "Single Leg Hinge Without Load",
+        "pt": "Terra unilateral sem carga",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "pc"
+        ],
+        "side": "U"
+      },
+      {
+        "id": "fitsphere:Band_Stiff_Legged_Deadlift",
+        "name": "Band Stiff Legged Deadlift",
+        "pt": "Stiff com elástico",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "el"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "fitsphere:Single_Leg_Dumbbell_Romanian_Deadlift",
+        "name": "Single Leg Dumbbell Romanian Deadlift",
+        "pt": "Stiff unilateral com halteres",
+        "aliases": [],
+        "level": "intermediate",
+        "equipment": [
+          "ha"
+        ],
+        "side": "U"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "glut",
+      "post"
+    ],
+    "kind": "I",
+    "pattern": "Extensão de quadril",
+    "steps": "Deitado de costas, apoie o halter sobre o quadril, eleve-o e retorne.",
+    "cue": "Segure o halter durante toda a série.",
+    "items": [
+      {
+        "id": "fitsphere:Dumbbell_Glute_Bridge",
+        "name": "Dumbbell Glute Bridge",
+        "pt": "Ponte de glúteos com halter",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "ha"
+        ],
+        "side": "B"
+      }
+    ]
+  },
+  {
+    "muscles": [
+      "gastro",
+      "soleo"
+    ],
+    "kind": "I",
+    "pattern": "Flexão plantar",
+    "steps": "Em pé, suba na ponta dos pés e desça devagar.",
+    "cue": "Apoie a mão em algo firme se precisar de equilíbrio.",
+    "items": [
+      {
+        "id": "fitsphere:Bodyweight_Calf_Raise",
+        "name": "Bodyweight Calf Raise",
+        "pt": "Panturrilha em pé sem carga",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "pc"
+        ],
+        "side": "B"
+      },
+      {
+        "id": "fitsphere:Single_Leg_Bodyweight_Calf_Raise",
+        "name": "Single Leg Bodyweight Calf Raise",
+        "pt": "Panturrilha unilateral sem carga",
+        "aliases": [],
+        "level": "beginner",
+        "equipment": [
+          "pc"
+        ],
+        "side": "U"
+      }
+    ]
+  }
+]

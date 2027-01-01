@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { startDatabase } from "./database.js";
 import { smoke } from "../scripts/beta-smoke.mjs";
 import { importCatalog } from "../src/catalog/import.js";
+import { catalog } from "../src/catalog/data.js";
 
 test("Beta smoke rejects production before access and exercises a clean PostgreSQL deployment", async (t) => {
   await assert.rejects(smoke("https://api-fitsphere.onrender.com"), /destino/);
@@ -19,14 +20,14 @@ test("Beta smoke rejects production before access and exercises a clean PostgreS
   url.pathname = "/empty_test";
   process.env.DATABASE_URL = process.env.DIRECT_URL = url.href;
   client = (await import("../src/lib/prisma.js")).default;
-  assert.equal((await importCatalog(client, { dryRun: false })).insert, 356);
-  assert.equal((await importCatalog(client, { dryRun: false })).unchanged, 356);
-  assert.equal(await client.exercise.count({ where: { official: true } }), 356);
+  assert.equal((await importCatalog(client, { dryRun: false })).insert, catalog.length);
+  assert.equal((await importCatalog(client, { dryRun: false })).unchanged, catalog.length);
+  assert.equal(await client.exercise.count({ where: { official: true } }), catalog.length);
   server = (await import("../src/app.js")).default.listen(0, "127.0.0.1");
   await once(server, "listening");
   await smoke("http://127.0.0.1:" + server.address().port, () => {});
   // The check must not leave anything behind on the real Beta.
   assert.equal(await client.user.count(), 0);
   assert.equal(await client.meal.count(), 0);
-  assert.equal(await client.exercise.count(), 356);
+  assert.equal(await client.exercise.count(), catalog.length);
 });

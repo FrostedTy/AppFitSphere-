@@ -10,6 +10,9 @@ export const source = Object.freeze({
   date: "2026-12-15",
   version: 1,
 });
+// Written for this project. The prefix in "sourceKey" keeps them apart from the licensed release.
+export const ownSource = Object.freeze({ name: "Fit Sphere", license: "Conteúdo próprio" });
+export const sourceOf = (key) => (!key ? null : key.startsWith("fitsphere:") ? ownSource : source);
 export const normalize = (s) =>
   s
     .normalize("NFD")
@@ -104,9 +107,9 @@ const equipment = {
 const levels = { beginner: "Iniciante", intermediate: "Intermediário", expert: "Avançado" };
 const sides = { B: "Bilateral", U: "Unilateral", A: "Alternado" };
 const kinds = { C: "Composto", I: "Isolador", S: "Estabilizador", M: "Mobilidade" };
-const groups = ["upper", "arms", "legs", "core"].flatMap((file) =>
-  JSON.parse(readFileSync(new URL("./" + file + ".json", import.meta.url), "utf8")),
-);
+const load = (file) => JSON.parse(readFileSync(new URL("./" + file + ".json", import.meta.url), "utf8"));
+const groups = ["upper", "arms", "legs", "core"].flatMap(load);
+const own = load("home");
 const unique = (xs) => new Set(xs).size === xs.length;
 const labels = (dictionary) =>
   z
@@ -250,7 +253,7 @@ function expand(g, item) {
     biomechanics,
   };
 }
-export function compile(input = groups, manifest = source) {
+export function compile(input = [...groups, ...own], manifest = source) {
   if (JSON.stringify(manifest) !== JSON.stringify(source)) throw Error("Fonte ou licença não aprovada");
   const rows = z
     .array(family)
@@ -274,6 +277,7 @@ if (
   "6d8dd69c5dca33c0b7f4be6f510c854bc8cc35649a6816581daec1770f4075f0"
 )
   throw Error("Inventário diferente da revisão aprovada");
+if (own.some((g) => g.items.some((i) => !i.id.startsWith("fitsphere:")))) throw Error("Origem própria sem prefixo");
 export const catalog = compile();
 const values = (key) => [...new Set(catalog.map((x) => x[key]))].sort((a, b) => a.localeCompare(b, "pt-BR"));
 export const options = {
