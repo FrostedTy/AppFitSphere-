@@ -1,6 +1,6 @@
 import NetInfo from "@react-native-community/netinfo";
 import { betaHealth } from "./beta-health.cjs";
-import { isDedicatedOrigin } from "./target.cjs";
+import { acceptsFile, isDedicatedOrigin } from "./target.cjs";
 import { approvedOrigin } from "../../homologation.json";
 import { Platform } from "react-native";
 import { randomUUID } from "expo-crypto";
@@ -37,7 +37,7 @@ async function send<T>(path: string, options: ApiOptions, access?: string): Prom
     new URL(API_BASE_URL).hostname.toLowerCase().replace(/\.$/, "") === "api-fitsphere.onrender.com"
   )
     throw new ApiError(0, "CONFIG", "Preview exige uma API isolada.");
-  if (homologation && options.body instanceof FormData)
+  if (homologation && options.body instanceof FormData && !acceptsFile(path, options.method))
     throw new ApiError(0, "CONFIG", "Envio de arquivos desativado na homologação.");
   const headers: Record<string, string> = { Accept: "application/json" };
   if (access) headers.Authorization = "Bearer " + access;

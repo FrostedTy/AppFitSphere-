@@ -14,4 +14,8 @@ function isTestService(payload) {
     payload?.service === "hypertrophy-app-backend"
   );
 }
-module.exports = { isDedicatedOrigin, isTestService };
+// The beta sends no files, except the meal photo for the estimate, which the person authorizes first.
+function acceptsFile(path, method) {
+  return method === "POST" && path === "/api/v1/nutrition/estimate";
+}
+module.exports = { acceptsFile, isDedicatedOrigin, isTestService };
