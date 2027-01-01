@@ -287,6 +287,10 @@ O responsável pediu que os testes fossem feitos por mim. Código da Beta 5 (`24
 
 O comando de voz do treino precisa começar pelas repetições. Falar só a carga, como "doze vírgula cinco quilos", pede revisão. É a regra atual, não perda de dados.
 
+### Microfone e fotos na Beta 5 em 31/12/2026
+
+Mesmo APK (versionCode 5). Depois do ensaio acima, o responsável relatou que "o microfone e o cofre de fotos está funcionando perfeitamente" no celular. O relato é geral: não diz quais passos da rodada 3 foram feitos. **Nenhum cenário foi aprovado ainda.** Falta confirmar câmera negada, comparação em modo avião, fala com ruído e microfone negado. A conferência das fotos na segunda conta (P0-18) fica para a rodada 4.
+
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
 Exigir P0 aprovado antes de uso durante treinos. Para homologar a fase, exigir evidência por cenário aplicável, repetir falhas corrigidas, justificar indisponibilidades por modelo e obter revisão profissional e aceite do responsável. Manter pendente qualquer item sem evidência.
