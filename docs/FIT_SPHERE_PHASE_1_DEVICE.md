@@ -1,6 +1,6 @@
 # Fase 1 • Homologação física da Etapa 6.1
 
-**Cinco de 73 cenários físicos aprovados, pelo relato do responsável:** P0-11, P0-13, P0-14 e P0-57 na Beta 4, e P0-58 na Beta 5. Os ensaios parciais estão registrados abaixo. Em 31/12/2026 entraram [16 cenários das funções da Fase 2](#funções-da-fase-2). Este roteiro substitui o procedimento antigo com preview. Usar somente o perfil homologation e o pacote com.gabriel.fitsphereapp.beta após as autorizações do [plano operacional](FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md#plano-operacional). Preparar um Android intermediário e um segundo aparelho para conflitos. Usar contas descartáveis, dados sintéticos e imagens de objetos. Não usar fotos de participantes.
+**Seis de 73 cenários físicos aprovados, pelo relato do responsável:** P0-11, P0-13, P0-14 e P0-57 na Beta 4, e P0-58 e P0-59 na Beta 5. Os ensaios parciais estão registrados abaixo. Em 31/12/2026 entraram [16 cenários das funções da Fase 2](#funções-da-fase-2). Este roteiro substitui o procedimento antigo com preview. Usar somente o perfil homologation e o pacote com.gabriel.fitsphereapp.beta após as autorizações do [plano operacional](FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md#plano-operacional). Preparar um Android intermediário e um segundo aparelho para conflitos. Usar contas descartáveis, dados sintéticos e imagens de objetos. Não usar fotos de participantes.
 
 ## Checklist executável
 
@@ -92,7 +92,7 @@ Testar na Beta 5 (versionCode 5, commit `24cd837`). Nenhuma destas funções est
 | ID | Procedimento | Esperado | Observado | Evidência | Situação | Gravidade |
 |---|---|---|---|---|---|---|
 | P0-58 | Instalar a Beta 5 por cima da Beta 4, com um treino ainda não enviado e fotos de objetos guardadas. | Conta, fichas, histórico, perfil e fotos continuam. O treino pendente é enviado uma vez. | Tudo preservado; treino pendente apareceu uma vez | [Relato na Beta 5](#instalação-da-beta-5-em-31122026) | Aprovado | Crítica |
-| P0-59 | Em modo avião, registrar treino, refeição, água, metas, peso, sono e check-in. Forçar a parada, reabrir e só depois ligar a rede. | Tudo continua no aparelho e chega uma vez só à conta. | — | — | Pendente | Crítica |
+| P0-59 | Em modo avião, registrar treino, refeição, água, metas, peso, sono e check-in. Forçar a parada, reabrir e só depois ligar a rede. | Tudo continua no aparelho e chega uma vez só à conta. | Roteiro completo, sem falhas | [Relato na Beta 5](#rodada-2-na-beta-5-em-31122026) | Aprovado | Crítica |
 | P0-60 | Tentar registrar medida, sono e check-in antes de autorizar. Autorizar, registrar, retirar mantendo os dados e, em outra conta descartável, retirar apagando. | Nada é salvo sem autorização. A retirada respeita a escolha feita. | — | — | Pendente | Crítica |
 | P0-61 | Registrar tudo na conta A, sair e entrar na B, com lembretes ligados na A. | B não vê diário, água, metas, sono, check-in, painel nem lembretes da A. | — | — | Pendente | Crítica |
 | P0-62 | Em conta descartável, excluir com senha errada e depois certa. Abrir a mesma conta em outro aparelho. | Senha errada não apaga nada. A certa apaga a conta e os dados do aparelho. O outro aparelho avisa e oferece apagar. | — | — | Pendente | Crítica |
@@ -265,6 +265,10 @@ App da Beta 4 (`0914099`) e app atual, na versão web de desenvolvimento, com a 
 Build 1.0.0, versionCode 5, commit `24cd837`. O responsável confirmou que "os treinos, fichas e fotos continuaram lá" depois da atualização. Sem capturas nem contagens. Depois, confirmou que um treino feito em modo avião antes da instalação apareceu uma vez só e que o perfil continua preenchido. **P0-58 aprovado por esse relato.**
 
 O responsável também relatou que a opção de foto do prato sumiu e que o ditado não calcula as calorias. É o comportamento esperado com a IA desligada. O cálculo depende do [teste curto da IA](FIT_SPHERE_MEAL_AI_TEST.md#teste-curto-5-refeições).
+
+### Rodada 2 na Beta 5 em 31/12/2026
+
+Mesmo APK (versionCode 5). O responsável recebeu um roteiro com treino, refeição, água, meta, peso, sono e check-in em modo avião, parada forçada, reabertura ainda sem internet, retorno da rede e conferência de que cada registro aparece uma vez só. Respondeu "rodada 2 feita, tudo certo". O relato é geral, sem resultado por passo, capturas ou medidas. **P0-59 aprovado por esse relato.**
 
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
