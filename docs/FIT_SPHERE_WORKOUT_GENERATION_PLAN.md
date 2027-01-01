@@ -1,6 +1,6 @@
 # Etapa 12 • Plano da geração de treinos
 
-Situação em 01/01/2027: **decisões 1, 2 e 3 aprovadas e partes 1 e 2 prontas só no código, desligadas.** Veja o que foi feito nas partes [1](#parte-1-o-que-foi-feito) e [2](#parte-2-o-que-foi-feito). As partes 3 e 4 aguardam autorização. Não substitui a revisão de um profissional de Educação Física nem a revisão jurídica.
+Situação em 01/01/2027: **decisões 1, 2 e 3 aprovadas e partes 1 e 2 prontas só no código, desligadas.** Veja o que foi feito nas partes [1](#parte-1-o-que-foi-feito) e [2](#parte-2-o-que-foi-feito). O [documento da parte 3](#parte-3-documento-para-revisão) está pronto, mas **nenhum profissional revisou ainda**. A parte 4 aguarda autorização. Não substitui a revisão de um profissional de Educação Física nem a revisão jurídica.
 
 ## Resumo
 
@@ -186,3 +186,15 @@ Só no computador, em 01/01/2027. O celular só recebe a tela em um próximo APK
 - Precisa de internet. Se ela cair ao salvar, a sugestão e as trocas continuam na tela. Sair com trocas feitas pede confirmação.
 
 **Conferência:** testes automáticos e ensaio no navegador em tamanho de celular, com conta fictícia e banco isolado: perfil vazio, sugestão, troca, toque duplo em Salvar, queda de internet, editor, recurso desligado e servidor antigo. O ensaio achou um exercício repetido nas opções de troca, já corrigido. **Falta testar no celular.**
+
+## Parte 3: documento para revisão
+
+Escrito em 01/01/2027 e guardado fora do repositório, na conta do responsável. **Estar pronto não é estar aprovado:** a parte 3 só termina com o parecer.
+
+- **Conteúdo:** 24 regras e 12 fichas com campo de parecer, os 134 exercícios da lista, as instruções dos 22 novos e o parecer final.
+- **Seis dúvidas destacadas:** cinco exercícios pesados no mesmo treino; grupos repetidos em dias seguidos; faixa de repetições sem carga; costas sem equipamento; iniciante com barra; e se o aviso de saúde basta, já que o app não pergunta idade nem saúde.
+- **Conferência:** as regras numéricas foram comparadas com o código em 2.835 combinações. Fichas e exercícios foram gerados do código, sem cópia manual.
+- **O que ficar em branco vale como não aprovado.**
+- Nome, CREF e respostas do profissional **não entram neste repositório**, que é público. Aqui fica só o resultado, e o nome só com permissão.
+
+**Depois do parecer:** corrigir as regras, aumentar o número da versão, gerar as fichas de novo e repetir os testes. Se as regras mudarem antes da revisão, atualizar o documento.

@@ -11,6 +11,7 @@ Situação: 9 de 73 cenários aprovados, 6 deles críticos. Restam 28 dos 34 cr�
 - [ ] **Rodada 4:** duas contas, lembrete que não toca depois de sair, baixar dados, apagar o aparelho e excluir a conta. Ensaiada no computador. Usar conta de teste, **nunca a do responsável**.
 - [ ] **Rodada 5:** lembretes, leitor de tela, letra grande e relógio.
 - [ ] Código de barras com a câmera, depois de ligar a consulta.
+- [ ] **Parecer de um profissional de Educação Física** sobre as regras da sugestão de ficha. O documento está pronto; falta enviar, receber e aplicar as correções. Obrigatório antes de ligar a sugestão para o público.
 - [ ] **Sugestão de ficha**, depois de ligar o recurso e gerar um novo APK: montar com o perfil, trocar, usar o Voltar do Android, salvar inativa, abrir no editor e ficar sem internet.
 - [ ] Mesmo treino em dois aparelhos. Precisa de um segundo celular.
 - [ ] Os demais cenários pendentes do roteiro, e as funções criadas daqui em diante.
