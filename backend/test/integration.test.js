@@ -501,6 +501,13 @@ test("alternatives: ranking, constraints, ownership and equipment", () => {
   assert.equal(rankAlternatives(bar, [db], { ...ctx, needsReview: true }).length, 0);
   assert.equal(rankAlternatives(bar, [db], { ...ctx, available: ["Halteres"] }).length, 0);
 });
+test("catalog: own exercises are not credited to the licensed release", async () => {
+  const own = catalog.filter((e) => e.sourceKey.startsWith("fitsphere:"));
+  assert.ok(own.length && own.length < catalog.length);
+  assert.equal((await get(a, "/exercises/" + own[0].id)).source.name, "Fit Sphere");
+  assert.equal((await get(a, "/exercises/" + catalog[0].id)).source.name, "Free Exercise DB");
+  assert.equal((await get(a, "/exercises/" + privateId)).source, null);
+});
 test("catalog benchmark: 5 warmups, 50 sequential authenticated pages over loopback", async () => {
   const samples = [],
     queries = [
@@ -1981,4 +1988,98 @@ test("export: every kind of account data, nothing secret and nothing from others
   for (const secret of [passwordHash, "passwordHash", "requestHash", "digest", ...tokens.map((x) => x.hash)])
     assert.ok(!text.includes(secret));
   assert.ok(!text.includes(b.user.id) && !text.includes("bob@example.org"));
+});
+test("suggested plans: off by default, isolated by account, nothing saved and accepted by the editor", async () => {
+  const { env } = await import("../src/config/env.js");
+  const { planDraft, validateMode } = await import("../src/controllers/plans.js");
+  const { goals, suggest } = await import("../src/catalog/generator.js");
+  const path = "/plans/suggestion";
+  const { createAccessToken } = await import("../src/lib/jwt.js");
+  await new Promise((resolve) => server.close(resolve));
+  server = (await import("../src/app.js?suggestion")).default.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  base = "http://127.0.0.1:" + server.address().port + "/api/v1";
+  // Created in the database: the suite already used up the real sign-up limit.
+  const account = async (name) => {
+    const user = await prisma.user.create({ data: { name, email: name + "@example.org", passwordHash: "-" } });
+    const session = await prisma.authSession.create({
+      data: { userId: user.id, expiresAt: new Date(Date.now() + 3600000) },
+    });
+    return { user, accessToken: createAccessToken(user, session.id) };
+  };
+  const c = await account("cora"),
+    d = await account("davi");
+  await get(null, path, 401);
+  assert.deepEqual(await get(c, path), { status: "unavailable" });
+  try {
+    env.PLAN_SUGGESTIONS = true;
+    assert.equal((await get(c, path)).missing.length, 5);
+    const answers = {
+      goal: "hypertrophy",
+      days: [1, 3, 5],
+      minutes: 60,
+      places: ["gym"],
+      experience: "Intermediário",
+      equipment: ["Máquina", "Polia", "Halteres", "Banco reto"],
+    };
+    for (const user of [c, d])
+      await put4(user, "/plans/profile/save", { owner: user.user.id, version: 0, ...answers }, 200, randomUUID());
+    const first = await get(c, path);
+    assert.equal(first.status, "ready");
+    assert.deepEqual(await get(d, path), first);
+
+    // Private exercises, favorites and refusals of one account never reach the other.
+    const own = await post(c, "/exercises", { name: "Supino da Cora", muscleGroup: "Peitoral", equipment: ["Halteres"] });
+    await fav(c, own.id);
+    const [refused, avoided, restricted] = first.draft.workouts[0].exercises.map((e) => e.exerciseId);
+    const liked = catalog.find((e) => e.name === "Supino inclinado na máquina").id;
+    await fav(c, liked);
+    const preferences = await get(c, "/plans/preferences");
+    await put4(c, "/plans/preferences/save", {
+      ...preferences,
+      entries: [
+        { exerciseId: refused, kind: "reject" },
+        { exerciseId: avoided, kind: "avoid" },
+        { exerciseId: restricted, kind: "restrict" },
+      ],
+    });
+    const mine = await get(c, path);
+    const ids = mine.draft.workouts.flatMap((w) => w.exercises.map((e) => e.exerciseId));
+    assert.ok(ids.includes(liked) && ![own.id, refused, avoided, restricted].some((id) => ids.includes(id)));
+    assert.deepEqual(await get(d, path), first);
+
+    // Archived in the catalog: gone from the suggestion.
+    await prisma.exercise.update({ where: { id: refused }, data: { archivedAt: new Date() } });
+    const without = await get(d, path);
+    await prisma.exercise.update({ where: { id: refused }, data: { archivedAt: null } });
+    assert.ok(!JSON.stringify(without).includes(refused));
+
+    // Only the person saves it, by the usual path, and it does not replace the current plan.
+    assert.equal((await get(c, "/plans")).length, 0);
+    const saved = await post(c, "/plans", mine.draft);
+    assert.ok(!saved.active);
+    assert.equal(saved.workouts.length, 3);
+    assert.equal(saved.workouts[0].exercises[0].sets.length, mine.draft.workouts[0].exercises[0].sets.length);
+
+    const modes = new Map(catalog.map((e) => [e.id, e.tracking]));
+    for (const goal of Object.keys(goals))
+      for (const experience of ["Iniciante", "Intermediário", "Avançado"])
+        for (const days of [[1], [1, 4], [1, 2, 4, 5], [1, 2, 3, 4, 5, 6, 7]])
+          for (const equipment of [[], ["Elástico", "Barra fixa"], answers.equipment]) {
+            const { draft } = suggest({ goal, experience, days, equipment, minutes: 90 });
+            const parsed = planDraft.parse(draft);
+            for (const e of parsed.workouts.flatMap((w) => w.exercises))
+              for (const s of e.sets) validateMode(s, modes.get(e.exerciseId));
+          }
+    const times = [];
+    for (let i = 0; i < 20; i++) {
+      const start = performance.now();
+      await get(d, path);
+      times.push(performance.now() - start);
+    }
+    console.log("Suggestion HTTP ms", { max: Math.max(...times) });
+    assert.ok(Math.max(...times) < 1000);
+  } finally {
+    env.PLAN_SUGGESTIONS = false;
+  }
 });

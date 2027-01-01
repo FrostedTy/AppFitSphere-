@@ -37,6 +37,11 @@ const envSchema = z
       .enum(["true", "false"])
       .default("false")
       .transform((x) => x === "true"),
+    // Suggested plans. Keep off in production until a fitness professional reviews the rules.
+    PLAN_SUGGESTIONS: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((x) => x === "true"),
     MAX_IMAGE_SIZE_BYTES: z.coerce
       .number()
       .int()

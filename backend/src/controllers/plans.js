@@ -4,6 +4,8 @@ import prisma from "../lib/prisma.js";
 import { asyncHandler, HttpError, parseOrThrow, uuidSchema, paginationFromQuery } from "../lib/http.js";
 import { options } from "../catalog/data.js";
 import { rankAlternatives } from "../catalog/compatibility.js";
+import { poolIds, suggest } from "../catalog/generator.js";
+import { env } from "../config/env.js";
 import {
   mutation,
   found,
@@ -460,4 +462,24 @@ r.post(
     res.json(result);
   }),
 );
+// Only suggests. Nothing is saved: the person reviews the draft and saves it as any other plan.
+get("/suggestion", async (db, userId) => {
+  if (!env.PLAN_SUGGESTIONS) return { status: "unavailable" };
+  const [{ profile, experience, equipment, entries }, favorites, rows] = await Promise.all([
+    trainingOptions(db, userId),
+    db.exerciseFavorite.findMany({ where: { userId, exerciseId: { in: poolIds } }, select: { exerciseId: true } }),
+    db.exercise.findMany({
+      where: { id: { in: poolIds }, official: true, archivedAt: null },
+      select: { id: true },
+    }),
+  ]);
+  return suggest(
+    { ...profile, experience, equipment },
+    {
+      blocked: entries.map((x) => x.exerciseId),
+      favorites: favorites.map((x) => x.exerciseId),
+      available: rows.map((x) => x.id),
+    },
+  );
+});
 get("/:id", (db, userId, req) => detail(db, userId, req.params.id));
