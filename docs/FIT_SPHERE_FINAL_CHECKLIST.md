@@ -20,7 +20,7 @@ Situação: 9 de 73 cenários aprovados, 6 deles críticos. Restam 28 dos 34 cr�
 - [ ] **E-mail público do app.** Também liga a consulta de produtos por código de barras.
 - [ ] **Política de privacidade:** nome do responsável, idade mínima e publicação. Há um [rascunho](FIT_SPHERE_PRIVACY_POLICY_DRAFT.md).
 - [ ] **Revisão jurídica:** política, textos de autorização, envio de dados ao exterior, licença da base de produtos, regras da Anvisa e a [geração de fichas](FIT_SPHERE_WORKOUT_GENERATION_PLAN.md) diante das regras da Educação Física.
-- [ ] **Revisão de profissionais:** saúde e educação física (limitações, perguntas do check-in, regras de treino) e nutrição.
+- [ ] **Revisão de profissionais:** saúde e educação física (limitações, perguntas do check-in, [regras e fichas de exemplo](FIT_SPHERE_WORKOUT_GENERATION_SAMPLES.md) da geração de treinos, exercícios novos para casa) e nutrição.
 
 ## Depende do responsável, sem data
 

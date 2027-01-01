@@ -14,7 +14,7 @@ Preencher uma cópia por tentativa com data, responsável, aparelho, Android, ve
 | P0-2 | Abrir três vezes a frio e após reiniciar | Sem encerramento, nome Beta, ícone e splash legíveis | — | — | Pendente | Crítica |
 | P0-3 | Conferir DNS, TLS, redirecionamentos, marcador de saúde e destinos antes de autenticar | Só API autorizada, nenhuma conexão à produção ou tráfego de credenciais fora dela | — | — | Pendente | Crítica |
 | P0-4 | Em bancada controlada retirar o marcador de homologação | Solicitação bloqueada antes do envio de credenciais | — | — | Pendente | Crítica |
-| P0-5 | Conferir migrações, banco e contagem após reaplicação do catálogo | Somente base isolada, 15 migrações, 356 oficiais sem duplicatas | — | — | Pendente | Crítica |
+| P0-5 | Conferir migrações, banco e contagem após reaplicação do catálogo | Somente base isolada, 15 migrações, 356 oficiais sem duplicatas (378 depois da próxima importação do catálogo) | — | — | Pendente | Crítica |
 | P0-6 | Cadastrar A e B com endereços descartáveis distintos | Contas separadas e nenhum dado de outro ambiente | — | — | Pendente | Crítica |
 | P0-7 | Autenticar com senha incorreta e depois correta | Recusa segura seguida de acesso à conta correta | — | — | Pendente | Crítica |
 | P0-8 | Expirar acesso, reabrir, depois revogar renovação e reconectar | Renova quando permitido, exige login ao confirmar revogação, fila preservada | — | — | Pendente | Crítica |
@@ -36,7 +36,7 @@ Preencher uma cópia por tentativa com data, responsável, aparelho, Android, ve
 
 | ID | Procedimento | Esperado | Observado | Evidência | Situação | Gravidade |
 |---|---|---|---|---|---|---|
-| P1-22 | Conferir catálogo e pesquisar com acentos, grupo e equipamento | 356 oficiais e filtros coerentes | — | — | Pendente | Alta |
+| P1-22 | Conferir catálogo e pesquisar com acentos, grupo e equipamento | 356 oficiais, ou 378 depois da próxima importação, e filtros coerentes | — | — | Pendente | Alta |
 | P1-23 | Favoritar, rejeitar e atualizar equipamentos em A | Preferências persistem sem afetar B | — | — | Pendente | Alta |
 | P1-24 | Criar exercício personalizado e tentar localizá-lo em B | Somente A visualiza e adiciona | — | — | Pendente | Alta |
 | P1-25 | Criar ficha, reordenar exercícios e recuperar rascunho | Ordem, metas e notas persistem | — | — | Pendente | Alta |

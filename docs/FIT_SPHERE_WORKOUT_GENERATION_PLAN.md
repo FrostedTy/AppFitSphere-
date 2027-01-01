@@ -1,6 +1,6 @@
 # Etapa 12 • Plano da geração de treinos
 
-Situação em 01/01/2027: **proposta, aguardando aprovação do responsável.** Nenhum código mudou. Não substitui a revisão de um profissional de Educação Física nem a revisão jurídica.
+Situação em 01/01/2027: **decisões 1, 2 e 3 aprovadas e parte 1 pronta só no código, desligada.** Veja o [resultado](#parte-1-o-que-foi-feito). As partes 2, 3 e 4 aguardam autorização. Não substitui a revisão de um profissional de Educação Física nem a revisão jurídica.
 
 ## Resumo
 
@@ -20,7 +20,7 @@ O app monta uma **ficha sugerida** a partir do perfil: objetivo, experiência, d
 
 ## O que falta no catálogo
 
-Contei os exercícios que um iniciante poderia receber, sem saltos, mobilidade e aquecimento:
+Situação antes da parte 1. Contei os exercícios que um iniciante poderia receber, sem saltos, mobilidade e aquecimento:
 
 | Equipamento | Peito | Costas | Ombros | Agachar e afundo | Posterior de coxa |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -143,4 +143,33 @@ Na [matriz de aceite](FIT_SPHERE_ACCEPTANCE.md), a Etapa 12 pede regras **e** mo
 3. Confirmar que os números da tabela valem como rascunho até a revisão profissional.
 4. Deixar a parte 4 para depois do teste da IA de refeições. Recomendo sim.
 
-As decisões 1, 2 e 3 bastam para começar.
+As decisões 1, 2 e 3 foram aprovadas em 01/01/2027. A 4 continua em aberto.
+
+## Parte 1: o que foi feito
+
+Só no computador. Nada foi enviado, publicado ou ligado.
+
+- **22 exercícios novos para casa**, com texto próprio e origem "Fit Sphere": remadas, puxadas, rosca, agachamento e posterior com elástico ou halter, e opções sem equipamento. O catálogo foi de 356 para 378. Os 356 anteriores continuam idênticos.
+- **Lista do gerador** com 134 exercícios, mais do que os 80 a 100 previstos, para cobrir todos os equipamentos e permitir variar. A conferência foi minha, não de um profissional.
+- **Regras versão 1** em [generator.js](../backend/src/catalog/generator.js). `GET /api/v1/plans/suggestion` lê o perfil e devolve o rascunho, os motivos e os avisos. Não salva nada.
+- **Desligado por padrão.** Só funciona com `PLAN_SUGGESTIONS=true` no servidor.
+- **12 [fichas de exemplo](FIT_SPHERE_WORKOUT_GENERATION_SAMPLES.md)** para leitura.
+
+**Conferência:** 13.650 combinações de objetivo, experiência, dias, tempo e equipamento sem exercício proibido, repetido no mesmo treino ou acima do tempo sem aviso. Duas contas não se misturam. A ficha é aceita pelo salvar atual e fica inativa. A maior resposta medida foi de 4 ms no computador.
+
+**Números que o plano não trazia e também precisam de revisão profissional:**
+
+- Aquecimento de 5 minutos, 1 minuto de troca por exercício e 4 segundos por repetição, só para estimar o tempo.
+- De 2 a 4 séries por exercício. Músculos menores recebem 2 ou 3.
+- Barra fixa e flexão com quadril elevado: 5 a 10 repetições em qualquer objetivo.
+- Abdômen: 10 a 15 repetições; prancha de 20 ou 30 segundos.
+- Na força, só exercícios principais com peso usam poucas repetições. Os demais usam 8 a 12, com 90 segundos de descanso.
+- Iniciante termina com 3 repetições sobrando; os demais, com 2.
+
+**Limites conhecidos:**
+
+- Sem equipamento, não há opção segura para bíceps, e iniciantes também ficam sem tríceps. O app avisa.
+- Exercícios com elástico preso na porta ficaram de fora, porque o perfil não pergunta se há onde prender.
+- No editor, a comparação de tempo atual só funciona quando cada série informa a duração. A parte 2 precisa usar o tempo calculado pelo servidor.
+
+**Para ligar na Beta, com autorização própria:** publicar a API, importar o catálogo de novo, conferir 378 exercícios com o teste remoto e só então ligar a configuração. Sem importar, as fichas para casa saem incompletas.
