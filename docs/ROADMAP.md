@@ -21,7 +21,7 @@ Este plano substitui a sequência anterior de 24 etapas. Situação em 31/12/202
 
 ## Fase 3 — Inteligência artificial
 
-12. Fit Sphere Intelligence, motor central de personalização e geração inteligente de treinos.
+12. Fit Sphere Intelligence, motor central de personalização e geração inteligente de treinos. [Plano](FIT_SPHERE_WORKOUT_GENERATION_PLAN.md) escrito em 01/01/2027, aguardando aprovação.
 13. Treinamento adaptativo, progressão e planejamento inteligente da rotina.
 14. Nutrição adaptativa.
 15. Assistente pessoal Fit Sphere AI e Fit Sphere Academy.
