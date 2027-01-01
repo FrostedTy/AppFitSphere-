@@ -270,6 +270,23 @@ O responsável também relatou que a opção de foto do prato sumiu e que o dita
 
 Mesmo APK (versionCode 5). O responsável recebeu um roteiro com treino, refeição, água, meta, peso, sono e check-in em modo avião, parada forçada, reabertura ainda sem internet, retorno da rede e conferência de que cada registro aparece uma vez só. Respondeu "rodada 2 feita, tudo certo". O relato é geral, sem resultado por passo, capturas ou medidas. **P0-59 aprovado por esse relato.**
 
+### Rodada 3 no computador em 31/12/2026
+
+O responsável pediu que os testes fossem feitos por mim. Código da Beta 5 (`24cd837`) na versão web, com API e PostgreSQL locais e duas contas fictícias. Duas peças do Android foram trocadas por versões de ensaio: o microfone, com falas escolhidas por mim, e a câmera com o armazenamento das fotos, que usou imagens geradas e AES-GCM do navegador. Os 39 testes automáticos dessas áreas passaram. **Nenhum cenário físico é aprovado por este ensaio.**
+
+| Cenário | Passou no computador | Falta no aparelho |
+|---|---|---|
+| P0-18 | Foto guardada após autorizar, aberta sem servidor, nenhum envio, e outra conta não a vê. | Câmera real e troca de conta no celular. |
+| P0-20 | Falha ao gravar: aviso, formulário preservado e nenhum arquivo pela metade. | Pouco espaço de verdade. |
+| P0-21 | Exclusão pede confirmação e remove arquivo e chave. | Original na galeria, já vista na Beta 4, e reinstalação em perfil descartável. |
+| P1-33 | "Doze repetições com vinte e dois quilos e meio" preencheu 12 e 22,5 só depois de aplicar, sem concluir a série. Frases confusas foram recusadas. | Fala real, em silêncio e com ruído. |
+| P1-34 | Cancelar não altera os campos, e a escuta para em 15 s. | Trocar de app durante a fala. |
+| P1-40 | Câmera negada: explica e mantém a galeria. Edição, data inválida, descarte e comparação corretos. | Janela de permissão do Android e galeria real. |
+| P1-66 | Com a consulta desligada, a opção não aparece. | Leitura com a câmera, quando for ligada. |
+| P1-67 | Texto entra depois do que já havia, pode ser corrigido e nada é salvo ao ditar. Microfone negado, silêncio e idioma ausente têm aviso. Sem servidor, a refeição salva chegou depois uma vez só, com calorias não informadas. | Fala real, ruído e modo avião. |
+
+O comando de voz do treino precisa começar pelas repetições. Falar só a carga, como "doze vírgula cinco quilos", pede revisão. É a regra atual, não perda de dados.
+
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
 Exigir P0 aprovado antes de uso durante treinos. Para homologar a fase, exigir evidência por cenário aplicável, repetir falhas corrigidas, justificar indisponibilidades por modelo e obter revisão profissional e aceite do responsável. Manter pendente qualquer item sem evidência.

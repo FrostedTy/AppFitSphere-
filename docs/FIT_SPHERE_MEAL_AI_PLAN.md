@@ -97,6 +97,7 @@ Os [termos](https://aistudio.google.com/docs/terms) também proíbem usar o serv
 - **IA:** lista de alimentos em formato fixo, conferida no servidor. Pensamento no nível mais baixo e folga no limite de resposta. Texto escrito na foto é tratado como conteúdo, não como ordem.
 - **Autorização:** o texto atual cita os dois tipos de cota. Definida a paga, vale uma nova versão, mais clara, com revisão jurídica.
 - **Beta:** ligar a IA exige mudar a trava de segurança do ambiente. Isso seria um passo separado, com sua autorização.
+- **Foto na Beta:** conferido em 31/12/2026, o app da Beta também bloqueia o envio de arquivos (`frontend/src/services/api.ts`, "Envio de arquivos desativado na homologação"). Com a IA ligada no servidor, texto e ditado funcionariam na Beta 5, mas **a foto exige um novo APK** sem essa trava.
 
 ## Como ficou a parte A (só no código)
 
