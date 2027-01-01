@@ -126,7 +126,7 @@ O **ensaio da publicação** partiu de um banco com as sete migrações e dados 
 
 **Evidência:** 166 testes do app, 69 da API, 8 da IA simulada, teste ampliado da Beta, TypeScript e exportações Android e web. O ensaio foi local e na versão web. **A Beta real não foi tocada, e falta conferir em Android.**
 
-**Passo 5, em detalhe:**
+**Passo 5, em detalhe:** conferido em 31/12/2026, sem mudar nada. O roteiro completo está em [Atualização da Beta](FIT_SPHERE_BETA_UPDATE_PLAN.md).
 
 1. Confirmar que o alvo é o banco da Beta e guardar uma cópia para restauração.
 2. Aplicar as migrações. As atuais acrescentam tabelas e colunas, sem apagar dados.
