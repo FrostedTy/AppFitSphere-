@@ -266,7 +266,7 @@ Build 1.0.0, versionCode 5, commit `24cd837`. O responsável confirmou que "os t
 
 | Cenário | Coberto pelo relato | Falta para aprovar |
 |---|---|---|
-| P0-58 | Treinos, fichas e fotos preservados. | Dizer se havia um treino ainda não enviado e se ele chegou uma vez só; conferir o perfil. |
+| P0-58 | Treinos, fichas e fotos preservados. Um treino feito em modo avião antes da instalação apareceu uma vez só. | Conferir se o perfil continua preenchido. |
 
 O responsável também relatou que a opção de foto do prato sumiu e que o ditado não calcula as calorias. É o comportamento esperado com a IA desligada. O cálculo depende do [teste curto da IA](FIT_SPHERE_MEAL_AI_TEST.md#teste-curto-5-refeições).
 
