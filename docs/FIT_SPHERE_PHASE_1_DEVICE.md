@@ -291,6 +291,18 @@ O comando de voz do treino precisa começar pelas repetições. Falar só a carg
 
 Mesmo APK (versionCode 5). Depois do ensaio acima, o responsável relatou que "o microfone e o cofre de fotos está funcionando perfeitamente" no celular. Depois, perguntado sobre câmera negada, comparação em modo avião, voz com barulho e microfone negado, respondeu "Sim todos certos". Sem capturas nem medidas. **P1-33, P1-40 e P1-67 aprovados por esse relato.** Continuam abertos: P0-18, até conferir as fotos na segunda conta (rodada 4); P1-34, por não incluir a troca de app durante a fala; e P1-66, pois a leitura de código de barras está desligada.
 
+### Rodada 4 no computador em 01/01/2027
+
+O responsável pediu que eu fizesse a rodada 4. Sem acesso ao celular, usei o código da Beta 5 (`24cd837`) na versão web, com API e PostgreSQL locais, três contas fictícias e um segundo endereço no navegador como outro aparelho. Câmera, galeria e armazenamento das fotos eram versões de ensaio. Passaram os 166 testes automáticos do app e os 69 de integração da API. Nada foi feito na Beta nem na conta do responsável. **Nenhum cenário físico é aprovado por este ensaio.**
+
+| Cenário | Passou no computador | Falta no aparelho |
+|---|---|---|
+| P0-18 | A conta B não viu a foto da A nem herdou a autorização dela. | Repetir com fotos da câmera real. |
+| P0-61 | B não viu treinos, fichas, refeições, medidas, sono, check-in nem painel da A. | Lembrete ligado na A não tocar depois de sair: a versão web não agenda avisos. |
+| P0-62 | A tela mostra o e-mail da conta. Senha errada não apagou nada. Sem servidor, o app não afirmou que excluiu e manteve os dados. Com a senha certa, a conta deixou de entrar e os dados sumiram do aparelho, sem afetar a conta A. O segundo aparelho avisou e apagou a cópia dele. | Repetir no celular com conta descartável. |
+| P0-63 | Avisou sobre o envio pendente e as fotos, e cancelar não apagou nada. Depois de apagar e entrar de novo, voltaram a refeição e o peso enviados. A foto e a refeição pendente não voltaram, como avisado. | Repetir no celular com conta descartável. |
+| P1-64 | O arquivo trouxe refeição e peso da conta, sem senha, chave de acesso ou dados da B. Sem servidor, nenhum arquivo foi criado. | Escolher a pasta no Android, abrir o arquivo e baixar com um registro pendente, o que não foi ensaiado. |
+
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
 Exigir P0 aprovado antes de uso durante treinos. Para homologar a fase, exigir evidência por cenário aplicável, repetir falhas corrigidas, justificar indisponibilidades por modelo e obter revisão profissional e aceite do responsável. Manter pendente qualquer item sem evidência.
