@@ -171,7 +171,7 @@ export function DashboardScreen({
             <View style={styles.liveBadge}><View style={styles.liveDot} /><Text style={styles.liveText}>HOJE</Text></View>
           </View>
 
-          <TrainToday db={training} token={token}/>
+          <TrainToday db={training} token={token} reminders={onOpenReminders}/>
           <CheckInCard db={training} open={onCheckIn}/>
           <Pressable accessibilityRole="button" onPress={onPanel} style={({ pressed }) => [styles.weightCard, { marginTop: 12, marginBottom: 20 }, pressed && styles.pressed]}><Text style={styles.kicker}>PAINEL DO DIA   ↗</Text><Text style={styles.actionTitle}>Treino, sono, check-in, refeições e água</Text></Pressable>
           <View style={styles.sectionHeading}>

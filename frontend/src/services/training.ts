@@ -19,6 +19,7 @@ import { onReconnect, syncOpen, training } from "../utils/local";
 import { restDeadline, unsavedInputs, type Run, type Cache } from "../utils/execution";
 import type { Plan, Pref } from "../utils/plans";
 import { loadStore, type Answer } from "../utils/progression";
+import { weekStore } from "../utils/week";
 import { loadCatalog } from "./catalog";
 import { getOpenWorkouts, getWorkout } from "./workouts";
 
@@ -250,6 +251,7 @@ export function connect(owner: string, token: string) {
       }
     };
   const refreshLoads = thenPublish(loads.refresh);
+  const week = weekStore(store);
   const syncAll = (force = false) => {
     void syncProfile(force);
     void syncMeals(force);
@@ -355,8 +357,26 @@ export function connect(owner: string, token: string) {
       save: thenPublish(loads.save),
       undo: thenPublish(loads.undo),
       step: thenPublish(loads.step),
+      moveDay: thenPublish(loads.moveDay),
+      undoDay: thenPublish(loads.undoDay),
       refuse(...args: Parameters<typeof loads.refuse>) {
         loads.refuse(...args);
+        publish();
+      },
+    },
+    // What the person chose about the week. It stays in this device.
+    week: {
+      read: week.read,
+      choose(...args: Parameters<typeof week.choose>) {
+        week.choose(...args);
+        publish();
+      },
+      keep(...args: Parameters<typeof week.keep>) {
+        week.keep(...args);
+        publish();
+      },
+      close(id: string) {
+        week.close(id);
         publish();
       },
     },

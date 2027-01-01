@@ -1194,12 +1194,15 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
       kind: "up", rule: 2, before: { weightKg: 40 }, after: { weightKg: 42.5 },
     },
   });
+  await prisma.dayChange.create({
+    data: { userId, planId: block.planId, templateId: block.id, fromDay: 1, toDay: 2, opened: true, rule: 1 },
+  });
   const full = await count();
   for (const table of [
     "users", "exercises", "workouts", "workout_exercises", "workout_sets", "workout_templates", "template_exercises",
     "training_plans", "exercise_favorites", "meals", "body_weight_entries", "auth_sessions", "refresh_tokens",
     "mutation_receipts", "consents", "favorite_meals", "water_entries", "sleep_entries", "check_ins",
-    "load_adjustments",
+    "load_adjustments", "day_changes",
   ])
     assert.ok(full[table] > before[table], table);
 
@@ -1948,6 +1951,7 @@ test("export: every kind of account data, nothing secret and nothing from others
     sleep: "sono",
     checkIns: "checkIns",
     loadAdjustments: "ajustesDeCarga",
+    dayChanges: "trocasDeDia",
     aiUsage: "usoDaIa",
     workouts: "treinos",
     bodyWeightEntries: "medidas",
@@ -2422,6 +2426,145 @@ test("saving a suggested load: once, in the plan only, isolated, undone exactly 
     assert.deepEqual([file.ajustesDeCarga[0].exercise.name, file.ajustesDeCarga[0].after], [bar.name, { weightKg: 41 }]);
     assert.ok(file.ajustesDeCarga[0].undoneAt && !file.ajustesDeCarga[1].undoneAt);
     assert.equal((await get(d, "/auth/export")).ajustesDeCarga.length, 0);
+  } finally {
+    env.LOAD_SUGGESTIONS = false;
+  }
+});
+test("moving a workout to another day: once, isolated, undone exactly, and the week the app reads", async () => {
+  const { env } = await import("../src/config/env.js");
+  const { startPlan } = await import("../../frontend/src/utils/execution.ts");
+  const { numbers } = await import("../../frontend/src/utils/plans.ts");
+  const { shiftPlan, weekState } = await import("../../frontend/src/utils/week.ts");
+  // The days of an older plan count from its last change.
+  const legacy = await prisma.trainingPlan.findUniqueOrThrow({ where: { id: db.ids[8] } });
+  assert.deepEqual([legacy.scheduledAt, legacy.updatedAt], Array(2).fill(new Date("2026-11-02T10:00:00Z")));
+  await restart("days");
+  const c = await account("iris"),
+    d = await account("joao");
+  const bar = catalog.find((e) => e.tracking === "Carga e repetições");
+  const exercises = [{ exerciseId: bar.id, notes: "devagar", sets: [{ repetitions: 8, weightKg: 40 }] }];
+  const draft = {
+    ...planBase,
+    available: [1, 3, 5],
+    workouts: [{ name: "A", weekdays: [1, 5], exercises }, { name: "B", weekdays: [3], exercises }],
+  };
+  let plan = await post(c, "/plans", draft);
+  const url = "/plans/" + plan.id;
+  const [A, B] = plan.workouts.map((w) => w.id);
+  const since = async () => +(await prisma.trainingPlan.findUnique({ where: { id: plan.id } })).scheduledAt;
+  const read = () => get(c, url + "/progression");
+  const move = (extra = {}, status = 200, key = randomUUID(), user = c) =>
+    post(user, url + "/days", { version: plan.version, workoutId: B, from: 3, to: 4, rule: 1, ...extra }, status, key);
+  const undo = (changeId, version, status = 200, key = randomUUID(), user = c) =>
+    post(user, url + "/days/undo", { version, changeId }, status, key);
+  const shape = (p) => [p.available, p.workouts.map((w) => w.weekdays)];
+
+  // Only what changes the days restarts the schedule.
+  const keep = (extra = {}) => ({
+    ...draft,
+    version: plan.version,
+    workouts: draft.workouts.map((w, i) => ({ ...w, id: [A, B][i], ...extra[i] })),
+  });
+  const old = new Date("2026-06-01T10:00:00Z");
+  const age = () => prisma.trainingPlan.update({ where: { id: plan.id }, data: { scheduledAt: old } });
+  await age();
+  plan = await put4(c, url, keep({ 0: { name: "Peito", weekdays: [5, 1] }, 1: { exercises: [] } }));
+  assert.equal(await since(), +old);
+  plan = await put4(c, url, keep({ 0: { weekdays: [1] } }));
+  assert.ok((await since()) > Date.now() - 60000);
+  await age();
+  plan = await put4(c, url, keep());
+  assert.ok((await since()) > Date.now() - 60000);
+  await age();
+  plan.version = (await post(c, url + "/state", { action: "activate", version: plan.version }, 200)).version;
+  assert.ok((await since()) > Date.now() - 60000);
+  await age();
+  plan.version = (await post(c, url + "/state", { action: "activate", version: plan.version }, 200)).version;
+  assert.equal(await since(), +old);
+
+  assert.deepEqual(await read(), { status: "unavailable" });
+  await move({}, 409);
+  try {
+    env.LOAD_SUGGESTIONS = true;
+    // Finished workouts of the last weeks, with something done. Loose ones come without the workout of the plan.
+    const train = async (user, from, ago, change = () => {}) => {
+      const run = startPlan(from, from.workouts[1], randomUUID, numbers);
+      run.ended = Date.now() - ago * 86400000;
+      run.started = run.ended - 3600000;
+      run.items[0].sets = [done({ kind: "work", weightKg: 40, repetitions: 8 })];
+      change(run);
+      await pushRun(JSON.parse(JSON.stringify(run)), 0, 200, randomUUID(), user);
+      return run;
+    };
+    const mine = await train(c, plan, 2);
+    const loose = await train(c, plan, 20, (run) => delete run.source);
+    await train(c, plan, 50);
+    // Closed by an older version of the app without any set done.
+    await prisma.workout.create({ data: { userId: c.user.id, name: "x", templateId: B, finishedAt: new Date() } });
+    await train(c, plan, 1, (run) => (run.ended = null));
+    await train(d, await post(d, "/plans", draft), 3);
+    const { week } = await read();
+    assert.deepEqual(week.done, [
+      { id: mine.id, workoutId: B, at: new Date(mine.started).toISOString() },
+      { id: loose.id, workoutId: null, at: new Date(loose.started).toISOString() },
+    ]);
+    assert.deepEqual([week.since, week.moved], [old.toISOString(), undefined]);
+    assert.ok(Math.abs(Date.parse(week.asOf) - Date.now()) < 60000);
+
+    // Refused: another account, no key, wrong days, a taken day, an older version and the feature turned off.
+    const before = await get(c, url);
+    await post(null, url + "/days", {}, 401);
+    await move({}, 404, randomUUID(), d);
+    await move({}, 400, null);
+    for (const bad of [{ to: 0 }, { to: 8 }, { to: 4.5 }, { to: "4" }, { from: null }, { workoutId: "x" }, { extra: 1 }, { rule: 0 }])
+      await move(bad, 400);
+    for (const late of [{ from: 2 }, { to: 1 }, { to: 3 }, { version: 99 }, { workoutId: A }]) await move(late, 409);
+    await move({ workoutId: randomUUID() }, 404);
+    assert.deepEqual(await get(c, url), before);
+    assert.equal(await prisma.dayChange.count(), 0);
+
+    // Twice at once with the same key: a single change, the same the app makes on its copy.
+    const key = randomUUID();
+    const [first, again] = await Promise.all([move({}, 200, key), move({}, 200, key)]);
+    assert.deepEqual(first, again);
+    assert.equal(await prisma.dayChange.count(), 1);
+    const after = await get(c, url);
+    assert.deepEqual(shape(after), [[1, 3, 4, 5], [[1, 5], [4]]]);
+    assert.deepEqual(shape(after), shape(shiftPlan(before, B, 3, 4)));
+    assert.equal(after.version, first.planVersion);
+    assert.deepEqual(after.workouts.map((w) => w.exercises), before.workouts.map((w) => w.exercises));
+    const answer = await read();
+    assert.deepEqual(answer.week.moved, { id: first.id, workoutId: B, from: 3, to: 4 });
+    // The app understands the answer, and charges nothing to days that have just changed.
+    const state = weekState(after, answer, [], { rows: {}, kept: {} }, new Date());
+    assert.deepEqual([state.missed, state.habit, state.moved], [[], null, answer.week.moved]);
+
+    // Undone once by the owner: the day that was opened closes again.
+    await undo(first.id, after.version, 404, randomUUID(), d);
+    await undo(randomUUID(), after.version, 404);
+    await undo(first.id, plan.version, 409);
+    const back = randomUUID();
+    assert.deepEqual(await undo(first.id, after.version, 200, back), await undo(first.id, after.version, 200, back));
+    const restored = await get(c, url);
+    assert.deepEqual(shape(restored), shape(before));
+    assert.equal((await read()).week.moved, undefined);
+    await undo(first.id, restored.version, 404);
+
+    // A later change of days is never overwritten.
+    plan = restored;
+    const second = await move({ to: 6 });
+    const taken = keep({ 0: { weekdays: [1, 3] }, 1: { weekdays: [6] } });
+    plan = await put4(c, url, { ...taken, available: [1, 3, 5, 6], version: second.planVersion });
+    assert.equal((await read()).week.moved, undefined);
+    await undo(second.id, plan.version, 409);
+    assert.deepEqual(shape(await get(c, url)), [[1, 3, 5, 6], [[1, 3], [6]]]);
+
+    const file = await get(c, "/auth/export");
+    assert.deepEqual(
+      file.trocasDeDia.map((x) => [x.template.name, x.fromDay, x.toDay, !!x.undoneAt]),
+      [["B", 3, 4, true], ["B", 3, 6, false]],
+    );
+    assert.equal((await get(d, "/auth/export")).trocasDeDia.length, 0);
   } finally {
     env.LOAD_SUGGESTIONS = false;
   }

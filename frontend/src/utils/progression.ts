@@ -1,5 +1,6 @@
 import type { Exercise, Local, Run } from "./execution";
 import type { Training } from "./local";
+import { shiftPlan, weekRule, type Week } from "./week.ts";
 import { fields, numbers, retryKeys, type Metric, type Plan, type Target } from "./plans.ts";
 
 export type Values = Partial<Record<Metric, number | null>>;
@@ -24,6 +25,7 @@ export type Ready = {
   planId: string;
   planVersion: number;
   workouts: { workoutId: string; exercises: Suggested[] }[];
+  week?: Week;
 };
 export type Answer = Ready | { status: "unavailable" };
 type Ack = { id: string; planVersion: number };
@@ -211,6 +213,17 @@ export function loadStore(
       });
     await refresh(planId).catch(() => {});
   }
+  async function settleDay(planId: string, from: number, to: number, patch: (plan: Plan) => Plan, moved?: Week["moved"]) {
+    planSaved(planId, (plan) => (plan.version === from ? { ...patch(plan), version: to } : plan));
+    const answer = read(planId);
+    if (answer?.status === "ready" && answer.week)
+      write(planId, {
+        ...answer,
+        planVersion: to,
+        week: { ...answer.week, since: new Date().toISOString(), moved },
+      });
+    await refresh(planId).catch(() => {});
+  }
   const mark = ({ workoutId, row }: Omit<Place, "planId">) => workoutId + "|" + row.exerciseId;
   const refusals = () => store.read<Record<string, string>>("loads-refused") ?? {};
   return {
@@ -246,6 +259,21 @@ export function loadStore(
         saved: undefined,
         text: "A ficha voltou ao valor anterior.",
       }));
+    },
+    async moveDay(planId: string, workoutId: string, from: number, to: number) {
+      const version = versionOf(planId);
+      const ack = await send(planId, "/" + planId + "/days", { version, workoutId, from, to, rule: weekRule });
+      await settleDay(planId, version, ack.planVersion, (p) => shiftPlan(p, workoutId, from, to), {
+        id: ack.id,
+        workoutId,
+        from,
+        to,
+      });
+    },
+    async undoDay(planId: string, { id, workoutId, from, to }: NonNullable<Week["moved"]>) {
+      const version = versionOf(planId);
+      const ack = await send(planId, "/" + planId + "/days/undo", { version, changeId: id });
+      await settleDay(planId, version, ack.planVersion, (p) => shiftPlan(p, workoutId, to, from));
     },
     async step(planId: string, exerciseId: string, step: number | null) {
       await send(planId, "/progression/step", { exerciseId, step }, "PUT");

@@ -13,6 +13,7 @@ Situação: 9 de 73 cenários aprovados, 6 deles críticos. Restam 28 dos 34 cr�
 - [ ] Código de barras com a câmera, depois de ligar a consulta.
 - [ ] **Sugestão de ficha**, depois de ligar o recurso e gerar um novo APK: montar com o perfil, trocar, usar o Voltar do Android, salvar inativa, abrir no editor e ficar sem internet.
 - [ ] **Sugestão de carga**, depois de ligar o recurso e gerar um novo APK: usar hoje em modo avião, salvar na ficha, desfazer, recusar, corrigir o aumento e ver a lista ao finalizar.
+- [ ] **Semana**, com o mesmo recurso ligado: encaixar um treino perdido em modo avião, pular, trocar o dia, desfazer e conferir os lembretes.
 - [ ] Mesmo treino em dois aparelhos. Precisa de um segundo celular.
 - [ ] Os demais cenários pendentes do roteiro, e as funções criadas daqui em diante.
 

@@ -1,6 +1,6 @@
 # Etapa 13 • Plano da progressão de treinos
 
-Situação em 01/01/2027: **plano aprovado. Partes [1](#parte-1-o-que-foi-feito) e [2](#parte-2-o-que-foi-feito) prontas, só no computador e desligadas.** Não substitui a revisão de um profissional de Educação Física nem a revisão jurídica.
+Situação em 01/01/2027: **plano aprovado. Partes [1](#parte-1-o-que-foi-feito), [2](#parte-2-o-que-foi-feito) e [3](#parte-3-o-que-foi-feito) prontas, só no computador e desligadas.** Não substitui a revisão de um profissional de Educação Física nem a revisão jurídica.
 
 ## Resumo
 
@@ -160,7 +160,7 @@ Na [matriz de aceite](FIT_SPHERE_ACCEPTANCE.md), a Etapa 13 pede ajustar a carga
 
 As decisões 1, 2 e 3 foram aprovadas em 01/01/2027. A 4 continua em aberto.
 
-As partes 1 e 2 foram autorizadas em separado. As partes 3 e 4 ainda precisam de autorização.
+As partes 1, 2 e 3 foram autorizadas em separado. A parte 4 ainda precisa de autorização.
 
 ## Parte 1: o que foi feito
 
@@ -218,3 +218,40 @@ Só no computador, em 01/01/2027. Nada foi enviado, publicado ou ligado. O banco
 - Sem internet, o app usa a última sugestão baixada. A pausa de 21 dias só é recalculada com conexão.
 - O desfazer devolve o valor mudado, e não outras mudanças feitas na ficha.
 - Ligar na Beta exige esta ordem: cópia do banco, migração, API, `LOAD_SUGGESTIONS` e novo APK.
+
+## Parte 3: o que foi feito
+
+Só no computador, em 01/01/2027. Nada foi enviado, publicado ou ligado. O banco da Beta não mudou.
+
+**Na tela**, em um cartão "Sua semana" abaixo do treino, no Início e em Treinos:
+
+- **Treino sem registro:** mostra o treino e o dia, e oferece "Fazer hoje", "Deixar para outro dia" ou "Pular". Funciona sem internet e não muda a ficha.
+- **Dias livres:** aparecem primeiro os que não repetem o mesmo grupo muscular na véspera ou no dia seguinte. Se todos repetirem, ou se não sobrar dia, o app diz.
+- **Dia que costuma falhar:** o app pergunta se a pessoa quer trocar, sugere primeiro o dia em que ela já costuma fazer aquele treino e pede confirmação. Precisa de internet. "Manter" esconde a pergunta por 4 semanas.
+- **Depois de trocar:** avisa que os lembretes não mudam sozinhos, leva até eles e oferece "Desfazer" por 14 dias.
+
+**No servidor**
+
+- Migração `20270101180000_day_changes`: tabela `day_changes`, com a troca e a data em que foi desfeita, e a coluna `scheduled_at` na ficha, que diz desde quando os dias valem. Ela recomeça ao criar, ativar ou mudar os dias. Nas fichas antigas, começa na última alteração.
+- `GET /api/v1/plans/:id/progression` passa a trazer os treinos feitos nas últimas semanas, só com a data e o treino da ficha. O cálculo é feito no aparelho, com o fuso dele.
+- `POST /api/v1/plans/:id/days` troca e `POST /api/v1/plans/:id/days/undo` desfaz. Exigem a versão atual da ficha e uma chave. Só aceitam dia sem treino. Se os dias mudaram depois, o desfazer recusa.
+- Usa a mesma chave `LOAD_SUGGESTIONS`, desligada por padrão. As trocas entram em "Baixar meus dados" e são apagadas com a conta.
+
+**Decisões que o plano não trazia e também precisam de revisão profissional:**
+
+- Treino feito em outro dia da mesma semana conta como feito.
+- Semana sem nenhum treino é tratada como pausa, e não como falha de um dia.
+- Se a pessoa fez outro treino naquele dia, o dia não conta como falha.
+- A troca só é sugerida com 4 semanas completas nos dias atuais, e só depois que os treinos sem registro da semana foram resolvidos.
+- "Grupo repetido" olha só o grupo principal de cada exercício.
+
+**Conferência:** os 105 testes da API e os 199 do app passaram, com 5.000 semanas sorteadas: nunca cobra um dia que ainda não passou nem oferece dia ocupado. No navegador, em tamanho de celular e com dados fictícios: encaixar e pular com o servidor fora do ar, trocar o dia com resposta perdida sem duplicar, desfazer, abrir os lembretes e, no sábado simulado, fazer e finalizar sem conexão o treino encaixado. O ensaio mostrou que trocar o dia de um treino apagava o encaixe de outro; foi corrigido.
+
+**Limites conhecidos:**
+
+- Falta conferir no celular. Entrou na [lista final](FIT_SPHERE_FINAL_CHECKLIST.md).
+- Mudar o dia de um treino recomeça a contagem de todos os treinos da ficha.
+- O app só troca para um dia livre. Inverter dois treinos continua sendo feito na ficha.
+- O dia escolhido para repor fica só naquele aparelho e não cria lembrete.
+- Com internet, o app vê treinos de outros aparelhos. Sem ela, avisa que pode faltar algum.
+- Ligar na Beta segue a mesma ordem da parte 2, agora com duas migrações.

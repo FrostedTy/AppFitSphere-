@@ -9,13 +9,17 @@ import { begin, formatTime, totals, type Cache } from "../utils/execution";
 import { countLabel, estimatedMinutes, launchOptions } from "../utils/launch";
 import { Btn, s, Field } from "./PlanEditor";
 import { Execution, fromPlan } from "./Execution";
+import { WeekCard } from "./WeekCard";
+import { weekState } from "../utils/week";
 
 export function TrainToday({
   db,
   token,
+  reminders,
 }: {
   db: TrainingService;
   token: string;
+  reminders: () => void;
 }) {
   const saved = () => {
     const last = db.read<{ plan: Plan | null }>("launch-plan");
@@ -98,6 +102,8 @@ export function TrainToday({
   const plan = snapshot?.plan ?? null,
     { today, blocks, frequency, weekday } = launchOptions(plan, now);
   const [current, ...others] = rows.filter((x) => !x.run.ended);
+  const answer = plan?.id && !current ? db.loads.read(plan.id) : null;
+  const week = plan ? weekState(plan, answer, rows, db.week.read(), now) : null;
   const completed = (block: Block) =>
     rows.some(
       ({ run }) =>
@@ -130,6 +136,7 @@ export function TrainToday({
     }
   }
   return (
+    <View style={{ gap: 12 }}>
     <View style={s.card}>
       <Text style={s.tag}>{current ? "EM ANDAMENTO" : "TREINO DE HOJE"}</Text>
       <Text style={s.title}>
@@ -186,7 +193,9 @@ export function TrainToday({
                     (estimatedMinutes(today[0]) ? " · estimativa de " + estimatedMinutes(today[0]) + " min" : "")
                   : today.length
                     ? "Escolha um dos treinos de hoje."
-                    : "Dia sem treino programado."}
+                    : week?.fitted.some((x) => x.to === weekday)
+                      ? "Você encaixou um treino para hoje. Veja abaixo."
+                      : "Dia sem treino programado."}
               </Text>
               {today.length > 0 && (
                 <Btn
@@ -260,6 +269,8 @@ export function TrainToday({
           close={() => open(undefined)}
         />
       )}
+    </View>
+    {plan && week && <WeekCard db={db} plan={plan} week={week} start={start} reminders={reminders} />}
     </View>
   );
 }

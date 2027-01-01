@@ -155,10 +155,12 @@ async function save(db, userId, draft, old) {
   if (rows.length !== keys.length) throw new HttpError(404, "Exercício indisponível. Revise a ficha.");
   const modes = new Map(rows.map((e) => [e.id, e.tracking]));
   for (const i of items) for (const s of i.sets) validateMode(s, modes.get(i.exerciseId));
+  const week = (rows) => JSON.stringify(rows.map((w) => [w.id, [...w.weekdays].sort()]).filter((x) => x[1].length).sort());
+  const moved = old && week(old.workouts) !== week(workouts);
   const plan = old
     ? await db.trainingPlan.update({
         where: { id: old.id, userId },
-        data: { ...data, version: { increment: 1 } },
+        data: { ...data, version: { increment: 1 }, ...(moved && { scheduledAt: new Date() }) },
       })
     : await db.trainingPlan.create({ data: { userId, ...data } });
   if (old)
@@ -259,6 +261,8 @@ r.post(
       data: {
         version: { increment: 1 },
         active: action === "activate" ? true : null,
+        // Weeks before the plan was in use say nothing about its days.
+        ...(action === "activate" && !p.active && { scheduledAt: new Date() }),
         archivedAt: action === "archive" ? new Date() : null,
       },
     });
@@ -569,10 +573,45 @@ async function progression(db, userId, plan) {
     })),
   };
 }
+// The change can go back while the workout is still on the new day and nobody took the old one.
+const reversible = (plan, x) =>
+  plan.workouts.some((w) => w.id === x.templateId && w.weekdays.includes(x.toDay)) &&
+  !plan.workouts.some((w) => w.weekdays.includes(x.fromDay));
+// What the app needs to follow the week by itself, without internet. Local days belong to the device,
+// so the workouts go as instants: four whole weeks, the current one and the time zones.
+async function week(db, userId, plan) {
+  const ago = (n) => new Date(Date.now() - n * 86400000);
+  const [done, moved] = await Promise.all([
+    db.workout.findMany({
+      where: {
+        userId,
+        finishedAt: { gte: ago(37) },
+        exercises: { some: { sets: { some: { completed: true } } } },
+      },
+      orderBy: { finishedAt: "desc" },
+      take: 500,
+      select: { id: true, templateId: true, startedAt: true, finishedAt: true },
+    }),
+    db.dayChange.findFirst({
+      where: { userId, planId: plan.id, undoneAt: null, createdAt: { gte: ago(14) } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    }),
+  ]);
+  return {
+    asOf: new Date(),
+    since: plan.scheduledAt,
+    done: done.map((x) => ({ id: x.id, workoutId: x.templateId, at: x.startedAt ?? x.finishedAt })),
+    ...(moved &&
+      reversible(plan, moved) && {
+        moved: { id: moved.id, workoutId: moved.templateId, from: moved.fromDay, to: moved.toDay },
+      }),
+  };
+}
 // Only suggests, like the route above. The plan changes only when the person saves it.
 get("/:id/progression", async (db, userId, req) => {
   if (!env.LOAD_SUGGESTIONS) return { status: "unavailable" };
-  return progression(db, userId, await detail(db, userId, req.params.id));
+  const plan = await detail(db, userId, req.params.id);
+  return { ...(await progression(db, userId, plan)), week: await week(db, userId, plan) };
 });
 // The same value goes to every work set. Warm-ups, rest and notes stay as they are.
 async function applyTarget(db, userId, plan, item, templateId, values) {
@@ -653,6 +692,72 @@ r.post(
       const planVersion = await applyTarget(db, userId, plan, items[0], change.templateId, change.before);
       await db.loadAdjustment.update({ where: { id: change.id, userId }, data: { undoneAt: new Date() } });
       return { id: change.id, planVersion };
+    },
+    true,
+  ),
+);
+const dayNumber = z.number().int().min(1).max(7);
+async function moveDay(db, userId, plan, templateId, from, to, available) {
+  const { weekdays } = plan.workouts.find((w) => w.id === templateId);
+  await db.workoutTemplate.update({
+    where: { id: templateId, userId },
+    data: { weekdays: [...weekdays.filter((d) => d !== from), to].sort(), version: { increment: 1 } },
+  });
+  const { version } = await db.trainingPlan.update({
+    where: { id: plan.id, userId },
+    data: { available: [...new Set(available)].sort(), scheduledAt: new Date(), version: { increment: 1 } },
+  });
+  return version;
+}
+r.post(
+  "/:id/days",
+  mutation(
+    200,
+    async (db, userId, req) => {
+      if (!env.LOAD_SUGGESTIONS) conflict("As sugestões da semana estão desligadas.");
+      if (!req.get("Idempotency-Key")) invalid("Operação sem chave.");
+      // The rule runs in the app, which tells its version.
+      const { workoutId, from, to, rule } = parseOrThrow(
+        check.extend({ workoutId: uuid, from: dayNumber, to: dayNumber, rule: z.number().int().min(1).max(1000) }),
+        req.body,
+      );
+      const plan = await current(db, userId, req);
+      const block = found(plan.workouts.find((w) => w.id === workoutId));
+      if (!block.weekdays.includes(from)) conflict("Este treino não está mais nesse dia.");
+      if (plan.workouts.some((w) => w.weekdays.includes(to))) conflict("Esse dia já tem treino na ficha.");
+      const planVersion = await moveDay(db, userId, plan, workoutId, from, to, [...plan.available, to]);
+      const { id } = await db.dayChange.create({
+        data: {
+          userId,
+          planId: plan.id,
+          templateId: workoutId,
+          fromDay: from,
+          toDay: to,
+          opened: !plan.available.includes(to),
+          rule,
+        },
+      });
+      return { id, planVersion };
+    },
+    true,
+  ),
+);
+r.post(
+  "/:id/days/undo",
+  mutation(
+    200,
+    async (db, userId, req) => {
+      const { changeId } = parseOrThrow(check.extend({ changeId: uuid }), req.body);
+      if (!req.get("Idempotency-Key")) invalid("Operação sem chave.");
+      const plan = await current(db, userId, req);
+      const x = found(
+        await db.dayChange.findFirst({ where: { id: changeId, userId, planId: plan.id, undoneAt: null } }),
+      );
+      if (!reversible(plan, x)) conflict("Os dias da ficha mudaram depois. Para não perder a mudança, ajuste pela ficha.");
+      const available = [...plan.available.filter((d) => !x.opened || d !== x.toDay), x.fromDay];
+      const planVersion = await moveDay(db, userId, plan, x.templateId, x.toDay, x.fromDay, available);
+      await db.dayChange.update({ where: { id: x.id, userId }, data: { undoneAt: new Date() } });
+      return { id: x.id, planVersion };
     },
     true,
   ),

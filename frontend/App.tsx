@@ -226,7 +226,7 @@ function Member({token,user,training,screen,viaPanel,go,logout,remove,eraseLocal
   switch(name){
     case "dashboard":return <DashboardScreen token={token} user={user} training={training} onOpenNutrition={()=>go("nutrition")} onOpenWorkouts={()=>go("workouts")} onOpenReminders={()=>go("reminders")} onProgress={()=>go("progress")} onCheckIn={()=>go("checkin")} onPanel={()=>go("panel")} onLogout={()=>go("profile")}/>;
     case "panel":return <TodayScreen token={token} db={training} back={home} go={go}/>;
-    case "workouts":return <WorkoutsScreen token={token} training={training} onBack={up}/>;
+    case "workouts":return <WorkoutsScreen token={token} training={training} onBack={up} reminders={()=>go("reminders")}/>;
     case "nutrition":return <NutritionScreen token={token} db={training} onBack={up}/>;
     case "progress":return <ProgressScreen token={token} db={training} back={home} body={()=>go("body")} sleep={()=>go("sleep")}/>;
     case "body":return <BodyScreen db={training} back={()=>go("progress")}/>;

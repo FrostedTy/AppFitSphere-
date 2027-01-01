@@ -76,6 +76,12 @@ export const exportAccount = asyncHandler(async (req, res) => {
         include: { exercise: { select: { name: true } } },
         orderBy: { createdAt: "asc" },
       }),
+      trocasDeDia: await tx.dayChange.findMany({
+        where,
+        omit,
+        include: { template: { select: { name: true } } },
+        orderBy: { createdAt: "asc" },
+      }),
       treinos: await tx.workout.findMany({
         where,
         omit,
@@ -99,6 +105,7 @@ export const exportAccount = asyncHandler(async (req, res) => {
       "No sono, a diferença de fuso está em minutos e a qualidade vai de 1, muito ruim, a 5, muito boa. " +
       "Nos check-ins, disposição, cansaço, estresse e recuperação vão de 1, o mínimo, a 5, o máximo. " +
       "Os ajustes de carga são as sugestões que você salvou na ficha, com o valor antes e depois. " +
+      "As trocas de dia são as que você aceitou pela sugestão da semana. Os dias vão de 1, segunda, a 7, domingo. " +
       "Não inclui a senha nem as chaves de acesso, guardadas apenas como código irreversível, e resume os registros técnicos de envio à quantidade. " +
       "Fotos corporais e lembretes ficam só no aparelho.",
     ...plain(data),

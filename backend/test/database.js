@@ -127,6 +127,13 @@ export async function startDatabase() {
           [ids[7], ids[0]],
         );
       }
+      if (name === "20270101180000_day_changes") {
+        ids.push(randomUUID());
+        await client.query(
+          "INSERT INTO training_plans(id,user_id,name,available,updated_at) VALUES($1,$2,'Ficha de antes',ARRAY[1],'2026-11-02T10:00:00')",
+          [ids[8], ids[0]],
+        );
+      }
       await apply(name);
     }
     return {

@@ -34,7 +34,7 @@ import { colors as C } from "../theme";
 
 type SetDraft = { weight: string; repetitions: string; rest: string };
 
-export function WorkoutsScreen({ token, onBack,training }: { training:import("../services/training").TrainingService;token: string; onBack: () => void }) {
+export function WorkoutsScreen({ token, onBack,training,reminders }: { reminders: () => void;training:import("../services/training").TrainingService;token: string; onBack: () => void }) {
   const [workouts, setWorkouts] = useState<Workout[]>([]);
   const [selectedWorkout, setSelectedWorkout] = useState<Workout | null>(null);
   const [loading, setLoading] = useState(true);
@@ -232,7 +232,7 @@ export function WorkoutsScreen({ token, onBack,training }: { training:import("..
             />
           ) : (
             <>
-              <TrainToday db={training} token={token}/>
+              <TrainToday db={training} token={token} reminders={reminders}/>
               <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={()=>setShowExercisePicker(true)}><Text style={styles.primaryButtonText}>Catálogo de exercícios</Text></Pressable>
               <Pressable accessibilityRole="button" style={styles.primaryButton} onPress={()=>setPlans(true)}><Text style={styles.primaryButtonText}>Minhas fichas e planejamento semanal</Text></Pressable>
               <View style={styles.listHeader}>

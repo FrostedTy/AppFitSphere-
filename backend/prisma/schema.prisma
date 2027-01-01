@@ -20,6 +20,7 @@ enum MealSource {
 model User {
   plans             TrainingPlan[]
   loadAdjustments   LoadAdjustment[]
+  dayChanges        DayChange[]
   trainingOptions   Json?              @map("training_options")
   favorites         ExerciseFavorite[]
   id                String             @id @default(uuid()) @db.Uuid
@@ -317,8 +318,11 @@ model TrainingPlan {
   version     Int               @default(1)
   archivedAt  DateTime?         @map("archived_at")
   updatedAt   DateTime          @updatedAt @map("updated_at")
+  /// Since when this weekly schedule is in use: created, activated or moved to other days.
+  scheduledAt DateTime          @default(now()) @map("scheduled_at")
   workouts    WorkoutTemplate[]
   adjustments LoadAdjustment[]
+  dayChanges  DayChange[]
 
   @@unique([userId, active])
   @@index([userId, updatedAt])
@@ -343,6 +347,7 @@ model WorkoutTemplate {
   exercises   TemplateExercise[]
   sessions    Workout[]
   adjustments LoadAdjustment[]
+  dayChanges  DayChange[]
 
   @@index([planId, position])
   @@index([userId, archivedAt])
@@ -412,6 +417,29 @@ model LoadAdjustment {
   @@index([templateId])
   @@index([exerciseId])
   @@map("load_adjustments")
+}
+
+/// A workout the person moved to another day of the plan after a suggestion. opened tells that the
+/// new day was not among the available ones, so undoing it closes the day again.
+model DayChange {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  planId     String    @map("plan_id") @db.Uuid
+  templateId String    @map("template_id") @db.Uuid
+  fromDay    Int       @map("from_day")
+  toDay      Int       @map("to_day")
+  opened     Boolean
+  rule       Int
+  createdAt  DateTime  @default(now()) @map("created_at")
+  undoneAt   DateTime? @map("undone_at")
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan     TrainingPlan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  template WorkoutTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([userId, planId, createdAt])
+  @@index([templateId])
+  @@map("day_changes")
 }
 
 model AuthSession {
