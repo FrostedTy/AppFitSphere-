@@ -11,7 +11,6 @@ Situação: 9 de 73 cenários aprovados, 6 deles críticos. Restam 28 dos 34 cr�
 - [ ] **Rodada 4:** duas contas, lembrete que não toca depois de sair, baixar dados, apagar o aparelho e excluir a conta. Ensaiada no computador. Usar conta de teste, **nunca a do responsável**.
 - [ ] **Rodada 5:** lembretes, leitor de tela, letra grande e relógio.
 - [ ] Código de barras com a câmera, depois de ligar a consulta.
-- [ ] **Parecer de um profissional de Educação Física** sobre as regras da sugestão de ficha. O documento está pronto; falta enviar, receber e aplicar as correções. Obrigatório antes de ligar a sugestão para o público.
 - [ ] **Sugestão de ficha**, depois de ligar o recurso e gerar um novo APK: montar com o perfil, trocar, usar o Voltar do Android, salvar inativa, abrir no editor e ficar sem internet.
 - [ ] Mesmo treino em dois aparelhos. Precisa de um segundo celular.
 - [ ] Os demais cenários pendentes do roteiro, e as funções criadas daqui em diante.
@@ -22,7 +21,7 @@ Situação: 9 de 73 cenários aprovados, 6 deles críticos. Restam 28 dos 34 cr�
 - [ ] **E-mail público do app.** Também liga a consulta de produtos por código de barras.
 - [ ] **Política de privacidade:** nome do responsável, idade mínima e publicação. Há um [rascunho](FIT_SPHERE_PRIVACY_POLICY_DRAFT.md).
 - [ ] **Revisão jurídica:** política, textos de autorização, envio de dados ao exterior, licença da base de produtos, regras da Anvisa e a [geração de fichas](FIT_SPHERE_WORKOUT_GENERATION_PLAN.md) diante das regras da Educação Física.
-- [ ] **Revisão de profissionais:** saúde e educação física (limitações, perguntas do check-in, [regras e fichas de exemplo](FIT_SPHERE_WORKOUT_GENERATION_SAMPLES.md) da geração de treinos, exercícios novos para casa) e nutrição.
+- [ ] **Revisão de profissionais:** saúde e educação física (limitações, perguntas do check-in, [regras e fichas de exemplo](FIT_SPHERE_WORKOUT_GENERATION_SAMPLES.md) da geração de treinos, exercícios novos para casa) e nutrição. O documento das fichas está pronto; falta enviar, receber o parecer e aplicar as correções antes de ligar a sugestão para o público.
 
 ## Depende do responsável, sem data
 
