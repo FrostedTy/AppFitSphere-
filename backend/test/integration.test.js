@@ -1187,11 +1187,19 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
     200,
     randomUUID(),
   );
+  const block = await prisma.workoutTemplate.findFirst({ where: { userId, planId: { not: null } } });
+  await prisma.loadAdjustment.create({
+    data: {
+      userId, planId: block.planId, templateId: block.id, exerciseId: own.id, basedOn: randomUUID(),
+      kind: "up", rule: 2, before: { weightKg: 40 }, after: { weightKg: 42.5 },
+    },
+  });
   const full = await count();
   for (const table of [
     "users", "exercises", "workouts", "workout_exercises", "workout_sets", "workout_templates", "template_exercises",
     "training_plans", "exercise_favorites", "meals", "body_weight_entries", "auth_sessions", "refresh_tokens",
     "mutation_receipts", "consents", "favorite_meals", "water_entries", "sleep_entries", "check_ins",
+    "load_adjustments",
   ])
     assert.ok(full[table] > before[table], table);
 
@@ -1939,6 +1947,7 @@ test("export: every kind of account data, nothing secret and nothing from others
     water: "agua",
     sleep: "sono",
     checkIns: "checkIns",
+    loadAdjustments: "ajustesDeCarga",
     aiUsage: "usoDaIa",
     workouts: "treinos",
     bodyWeightEntries: "medidas",
@@ -2191,7 +2200,7 @@ test("next load: off by default, isolated, late workouts, open and warm-up sets 
     assert.equal((await ask(0, 1)).reason, "no_history");
     // Reading never changes the plan, and turning the feature off hides it again.
     const answer = await get(c, url);
-    assert.deepEqual([answer.version, answer.planVersion, answer.planId], [1, plan.version, plan.id]);
+    assert.deepEqual([answer.version, answer.planVersion, answer.planId], [2, plan.version, plan.id]);
     assert.ok(answer.notice);
     assert.deepEqual(await get(c, "/plans/" + plan.id), before);
     // The suggested value is accepted by the usual save, and is not suggested again.
@@ -2249,6 +2258,170 @@ test("next load: off by default, isolated, late workouts, open and warm-up sets 
     }
     console.log("Progression HTTP ms", { max: Math.max(...times) });
     assert.ok(Math.max(...times) < 1000);
+  } finally {
+    env.LOAD_SUGGESTIONS = false;
+  }
+});
+test("saving a suggested load: once, in the plan only, isolated, undone exactly and never over a later change", async () => {
+  const { env } = await import("../src/config/env.js");
+  const { startPlan } = await import("../../frontend/src/utils/execution.ts");
+  const { numbers } = await import("../../frontend/src/utils/plans.ts");
+  await restart("adjustment");
+  const c = await account("gina"),
+    d = await account("hugo");
+  const bar = catalog.find((e) => e.tracking === "Carga e repetições" && e.equipment.includes("Barra reta"));
+  const other = catalog.find((e) => e.tracking === "Peso corporal e repetições");
+  const range = { repetitions: 8, maxReps: 12, restSeconds: 90 };
+  const draft = {
+    ...planBase,
+    available: [1],
+    workouts: [
+      {
+        name: "A",
+        weekdays: [1],
+        exercises: [
+          {
+            exerciseId: bar.id,
+            notes: "devagar",
+            sets: [{ ...range, kind: "warmup", weightKg: 20 }, ...Array(3).fill({ ...range, weightKg: 40, notes: "x" })],
+          },
+          { exerciseId: other.id, sets: Array(2).fill({ repetitions: 8, maxReps: 12 }) },
+        ],
+      },
+    ],
+  };
+  const plan = await post(c, "/plans", draft);
+  const url = "/plans/" + plan.id,
+    path = url + "/progression";
+  const train = async (ago, kg, reps = 12) => {
+    const run = startPlan(await get(c, url), plan.workouts[0], randomUUID, numbers);
+    run.ended = Date.now() - ago * 86400000;
+    run.started = run.ended - 3600000;
+    run.items[0].sets = Array.from({ length: 3 }, () => done({ kind: "work", weightKg: kg, repetitions: reps }));
+    run.items[1].sets = Array.from({ length: 2 }, () => done({ kind: "work", repetitions: 12 }));
+    await pushRun(JSON.parse(JSON.stringify(run)), 0, 200, randomUUID(), c);
+    return run;
+  };
+  const row = async (item = 0) => {
+    const answer = await get(c, path);
+    return { ...answer.workouts[0].exercises[item], version: answer.planVersion };
+  };
+  const body = (x, set = x.options[0]?.set, kind = x.options[0]?.kind) => ({
+    version: x.version, workoutId: plan.workouts[0].id, exerciseId: x.exerciseId, basedOn: x.basedOn[0].workoutId, kind, set,
+  });
+  const loads = async () => (await get(c, url)).workouts[0].exercises[0].sets.map((s) => s.weightKg && Number(s.weightKg));
+  const undo = (x, adjustmentId, status = 200, key = randomUUID(), user = c) =>
+    post(user, path + "/undo", { version: x.version, adjustmentId }, status, key);
+  const saved = () => prisma.loadAdjustment.count({ where: { userId: c.user.id } });
+  await train(5, 40);
+  await train(2, 40);
+  try {
+    env.LOAD_SUGGESTIONS = true;
+    const before = await get(c, url);
+    const first = await row();
+    assert.deepEqual([first.action, first.planned, first.step], ["up", { weightKg: 40 }, 2.5]);
+    assert.equal((await row(1)).step, undefined);
+
+    // Refused: another account, no key, other values, an unknown option, old data and the feature turned off.
+    await post(null, path, body(first), 401);
+    await post(d, path, body(first), 404, randomUUID());
+    await post(c, path, body(first), 400);
+    for (const set of [{}, { addedKg: 5 }, { weightKg: 42.5, seconds: 5 }, { weightKg: -1 }, { weightKg: 2001 }, { weightKg: 40.123 }, { weightKg: null }])
+      await post(c, path, body(first, set), 400, randomUUID());
+    await post(c, path, { ...body(first), extra: 1 }, 400, randomUUID());
+    await post(c, path, body(first, { weightKg: 42.5 }, "lower"), 409, randomUUID());
+    await post(c, path, { ...body(first), version: 99 }, 409, randomUUID());
+    await post(c, path, { ...body(first), basedOn: randomUUID() }, 409, randomUUID());
+    await post(c, path, body(first, { weightKg: 40 }), 409, randomUUID());
+    env.LOAD_SUGGESTIONS = false;
+    await post(c, path, body(first), 409, randomUUID());
+    env.LOAD_SUGGESTIONS = true;
+    assert.deepEqual(await get(c, url), before);
+    assert.equal(await saved(), 0);
+
+    // Twice at once with the same key, then again with another: a single change, with the value the person typed.
+    const key = randomUUID();
+    const answers = await Promise.all([1, 2].map(() => post(c, path, body(first, { weightKg: 41 }), 200, key)));
+    assert.deepEqual(answers[0], answers[1]);
+    await post(c, path, body(first, { weightKg: 41 }), 409, randomUUID());
+    assert.equal(await saved(), 1);
+    assert.deepEqual(await loads(), [20, 41, 41, 41]);
+    const clean = (p) =>
+      p.workouts[0].exercises.map((e) => [e.exerciseId, e.notes, e.sets.map(({ weightKg, ...s }) => s)]);
+    assert.deepEqual(clean(await get(c, url)), clean(before));
+    const after = await row();
+    assert.deepEqual([after.action, after.reason, after.options], ["none", "saved", []]);
+    assert.deepEqual(after.saved, { id: answers[0].id, before: { weightKg: 40 }, after: { weightKg: 41 } });
+    assert.equal(after.version, answers[0].planVersion);
+
+    // Undone exactly once, by the owner, and the suggestion comes back.
+    await undo(after, after.saved.id, 404, randomUUID(), d);
+    await undo(after, randomUUID(), 404);
+    await undo(first, after.saved.id, 409);
+    const again = randomUUID();
+    assert.deepEqual(await undo(after, after.saved.id, 200, again), await undo(after, after.saved.id, 200, again));
+    assert.deepEqual(await loads(), [20, 40, 40, 40]);
+    const back = await row();
+    assert.deepEqual([back.action, back.saved], ["up", undefined]);
+    await undo(back, after.saved.id, 404);
+
+    // Repetitions move together, and two exercises are kept apart.
+    const reps = await row(1);
+    assert.deepEqual(reps.planned, { repetitions: 8, maxReps: 12 });
+    await post(c, path, body(reps, { repetitions: 15, maxReps: 14 }), 400, randomUUID());
+    await post(c, path, body(reps, { repetitions: 10 }), 400, randomUUID());
+    await post(c, path, body(reps), 200, randomUUID());
+    assert.equal((await row()).action, "up");
+
+    // A later change by the person is never overwritten.
+    const second = await row();
+    const { id } = await post(c, path, body(second), 200, randomUUID());
+    const changed = await get(c, url);
+    const edited = {
+      ...draft,
+      version: changed.version,
+      workouts: [{ ...draft.workouts[0], id: plan.workouts[0].id, exercises: JSON.parse(JSON.stringify(draft.workouts[0].exercises)) }],
+    };
+    edited.workouts[0].exercises[0].sets[1].weightKg = 45;
+    await put4(c, url, edited);
+    const now = await row();
+    assert.deepEqual([now.reason, now.saved], ["saved", undefined]);
+    await undo(now, id, 409);
+    assert.deepEqual(await loads(), [20, 45, 40, 40]);
+
+    // The next workout brings the next suggestion.
+    edited.version = now.version;
+    edited.workouts[0].exercises[0].sets[1].weightKg = 40;
+    await put4(c, url, edited);
+    await train(1, 42.5, 10);
+    const next = await row();
+    assert.deepEqual([next.reason, next.options[0].set], ["behind", { weightKg: 42.5 }]);
+
+    // The person's own step belongs to the account and survives the older preference screens.
+    const step = (user, exerciseId, value, status) => put4(user, "/plans/progression/step", { exerciseId, step: value }, status);
+    await train(0.5, 42.5);
+    await train(0.2, 42.5);
+    assert.deepEqual((await row()).options[0].set, { weightKg: 45 });
+    await step(c, bar.id, 1);
+    for (const bad of [0, -1, 51, "1"]) await step(c, bar.id, bad, 400);
+    await step(c, other.id, 1, 400);
+    await step(c, randomUUID(), 1, 404);
+    const preferences = await get(c, "/plans/preferences");
+    assert.ok(!("steps" in preferences));
+    await put4(c, "/plans/preferences/save", preferences);
+    const profile = { goal: null, days: [], minutes: null, places: [], experience: null, equipment: null };
+    await put4(c, "/plans/profile/save", { owner: c.user.id, version: preferences.version + 1, ...profile }, 200, randomUUID());
+    const mine = await row();
+    assert.deepEqual([mine.step, mine.options[0].set], [1, { weightKg: 43.5 }]);
+    assert.ok(!(await prisma.user.findUnique({ where: { id: d.user.id } })).trainingOptions);
+    await step(c, bar.id, null);
+    assert.equal((await row()).step, 2.5);
+
+    const file = await get(c, "/auth/export");
+    assert.equal(file.ajustesDeCarga.length, 3);
+    assert.deepEqual([file.ajustesDeCarga[0].exercise.name, file.ajustesDeCarga[0].after], [bar.name, { weightKg: 41 }]);
+    assert.ok(file.ajustesDeCarga[0].undoneAt && !file.ajustesDeCarga[1].undoneAt);
+    assert.equal((await get(d, "/auth/export")).ajustesDeCarga.length, 0);
   } finally {
     env.LOAD_SUGGESTIONS = false;
   }

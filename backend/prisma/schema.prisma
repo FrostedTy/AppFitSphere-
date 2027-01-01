@@ -19,6 +19,7 @@ enum MealSource {
 
 model User {
   plans             TrainingPlan[]
+  loadAdjustments   LoadAdjustment[]
   trainingOptions   Json?              @map("training_options")
   favorites         ExerciseFavorite[]
   id                String             @id @default(uuid()) @db.Uuid
@@ -229,6 +230,7 @@ model Exercise {
   biomechanics      Json?
   media             Json?
   favorites         ExerciseFavorite[]
+  loadAdjustments   LoadAdjustment[]
   official          Boolean            @default(false)
   ownerId           String?            @map("owner_id") @db.Uuid
   owner             User?              @relation(fields: [ownerId], references: [id], onDelete: Restrict)
@@ -316,6 +318,7 @@ model TrainingPlan {
   archivedAt  DateTime?         @map("archived_at")
   updatedAt   DateTime          @updatedAt @map("updated_at")
   workouts    WorkoutTemplate[]
+  adjustments LoadAdjustment[]
 
   @@unique([userId, active])
   @@index([userId, updatedAt])
@@ -323,22 +326,23 @@ model TrainingPlan {
 }
 
 model WorkoutTemplate {
-  planId     String?            @map("plan_id") @db.Uuid
-  plan       TrainingPlan?      @relation(fields: [planId], references: [id], onDelete: Cascade)
-  position   Int?
-  id         String             @id @default(uuid()) @db.Uuid
-  userId     String             @map("user_id") @db.Uuid
-  name       String
-  split      String?            @db.VarChar(20)
-  notes      String?
-  weekdays   Int[]              @default([])
-  version    Int                @default(1)
-  archivedAt DateTime?          @map("archived_at")
-  createdAt  DateTime           @default(now()) @map("created_at")
-  updatedAt  DateTime           @updatedAt @map("updated_at")
-  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  exercises  TemplateExercise[]
-  sessions   Workout[]
+  planId      String?            @map("plan_id") @db.Uuid
+  plan        TrainingPlan?      @relation(fields: [planId], references: [id], onDelete: Cascade)
+  position    Int?
+  id          String             @id @default(uuid()) @db.Uuid
+  userId      String             @map("user_id") @db.Uuid
+  name        String
+  split       String?            @db.VarChar(20)
+  notes       String?
+  weekdays    Int[]              @default([])
+  version     Int                @default(1)
+  archivedAt  DateTime?          @map("archived_at")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercises   TemplateExercise[]
+  sessions    Workout[]
+  adjustments LoadAdjustment[]
 
   @@index([planId, position])
   @@index([userId, archivedAt])
@@ -381,6 +385,33 @@ model SetPrescription {
 
   @@unique([itemId, setNumber])
   @@map("set_prescriptions")
+}
+
+/// A suggested target the person saved in the plan. before and after hold only the changed values,
+/// the same for every work set, so it can be undone. basedOn is the workout that led to it.
+model LoadAdjustment {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  planId     String    @map("plan_id") @db.Uuid
+  templateId String    @map("template_id") @db.Uuid
+  exerciseId String    @map("exercise_id") @db.Uuid
+  basedOn    String    @map("based_on") @db.Uuid
+  kind       String
+  rule       Int
+  before     Json
+  after      Json
+  createdAt  DateTime  @default(now()) @map("created_at")
+  undoneAt   DateTime? @map("undone_at")
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan     TrainingPlan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  template WorkoutTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  exercise Exercise        @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@index([userId, planId, createdAt])
+  @@index([templateId])
+  @@index([exerciseId])
+  @@map("load_adjustments")
 }
 
 model AuthSession {

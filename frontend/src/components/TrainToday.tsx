@@ -79,6 +79,7 @@ export function TrainToday({
         db.write("launch-plan", next);
         save(next);
         message("");
+        if (next.plan?.id) void db.loads.refresh(next.plan.id).catch(() => {});
       }
     })()
       .catch((e) => {

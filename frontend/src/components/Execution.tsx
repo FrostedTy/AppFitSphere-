@@ -58,6 +58,15 @@ import {
   type Exercise,
   type Row,
 } from "../utils/execution";
+import {
+  afterWorkout,
+  backToPlan,
+  outdated,
+  rowFor,
+  todayState,
+  applyToday,
+} from "../utils/progression";
+import { LoadSuggestion } from "./LoadSuggestion";
 import type { Workout } from "../types/workouts";
 const label = (d: Data) =>
   [
@@ -167,6 +176,13 @@ export function Execution({
     const downloaded = history.ids.map(id=>db.read<Session>("closed:"+id)).filter((s):s is Session=>s!==null);
     return analyze(combine(downloaded, locals)).records.filter(record=>record.session.run.id===r.id);
   }, [db, locals, r]);
+  const planId = r?.source?.planId;
+  const loads = useMemo(() => (planId ? db.loads.read(planId) : null), [db, planId, version]);
+  const ended = !!r?.ended;
+  useEffect(() => {
+    // Offline, the suggestions already on this device remain available.
+    if (planId) void db.loads.refresh(planId).catch(() => {});
+  }, [db, planId, ended]);
   const lock = useRef(false);
   const scroll = useRef<ScrollView>(null);
   const top = () => scroll.current?.scrollTo({ y: 0, animated: false });
@@ -399,6 +415,42 @@ export function Execution({
       }
     });
   }
+  type Spot = NonNullable<ReturnType<typeof rowFor>>;
+  function suggestion(spot: Spot, of: Exercise, open: boolean) {
+    if (!r || loads?.status !== "ready" || db.loads.refused(spot)) return null;
+    const { row, workoutId } = spot;
+    const keys = Object.keys(row.options[0]?.set ?? row.saved?.after ?? {}) as Metric[];
+    return (
+      <LoadSuggestion
+        key={JSON.stringify([of.id, row])}
+        row={row}
+        mode={of.mode}
+        name={open ? undefined : of.name}
+        notice={loads.notice}
+        today={
+          open && keys.length
+            ? {
+                ...todayState(r, of, keys),
+                use: (values) => change(applyToday(r, of.id, values)),
+                back: () => change(backToPlan(r, of.id, keys)),
+              }
+            : undefined
+        }
+        busy={busy}
+        actions={{
+          save: (kind, values) => db.loads.save(spot, kind, values),
+          undo: () => db.loads.undo(spot),
+          step: (value) => db.loads.step(spot.planId, row.exerciseId, value),
+          refuse: () => db.loads.refuse({ workoutId, row }),
+        }}
+        ask={ask}
+        run={(fn) => void task(fn)}
+        safe={safe}
+      />
+    );
+  }
+  const spot = r && item && !r.ended ? rowFor(loads, r, item) : null;
+  const next = useMemo(() => (r?.ended ? afterWorkout(loads, r, locals) : null), [loads, r, locals]);
   const showing = summary || !!r?.ended;
   const today = new Date().getDay() || 7;
   const normalized = (x: string) =>
@@ -699,6 +751,15 @@ export function Execution({
                       <Text style={s.muted}>Trocas temporárias · {stats.swaps}</Text>
                       <Text style={s.muted}>{r.notes || "Sem observações"}</Text>
                     </View>
+                    {next?.known && (next.waiting || next.rows.length > 0) && (
+                      <>
+                        <Text style={s.h}>Para o próximo treino</Text>
+                        {next.waiting && (
+                          <Text style={s.muted}>As sugestões aparecem depois que este treino chegar ao servidor.</Text>
+                        )}
+                        {next.rows.map((x) => suggestion(x, x.item, false))}
+                      </>
+                    )}
                     {unsaved.map((j) => (
                       <View style={s.card} key={r.items[j].id}>
                         <Text style={{ color: c.orange }}>
@@ -1049,6 +1110,14 @@ export function Execution({
                                 {!!item.notes && <Text style={s.text}>{item.notes}</Text>}
                                 {!!item.instructions && <Text style={s.muted}>{item.instructions}</Text>}
                                 {focused && item.targets[item.sets.length] && <Text style={s.text}>Próxima série · {label(item.targets[item.sets.length])}</Text>}
+                                {spot &&
+                                  (outdated(spot, locals) ? (
+                                    <Text style={s.muted}>
+                                      A sugestão de carga espera o último treino deste exercício chegar ao servidor.
+                                    </Text>
+                                  ) : (
+                                    suggestion(spot, item, true)
+                                  ))}
                                 {!focused && item.targets.map((d, j) => (
                                   <Btn
                                     key={j}

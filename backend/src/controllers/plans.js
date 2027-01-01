@@ -5,7 +5,7 @@ import { asyncHandler, HttpError, parseOrThrow, uuidSchema, paginationFromQuery 
 import { options } from "../catalog/data.js";
 import { rankAlternatives } from "../catalog/compatibility.js";
 import { poolIds, suggest } from "../catalog/generator.js";
-import { advise, notice, version as rules } from "../catalog/progression.js";
+import { advise, defaultStep, loadFields, notice, version as rules } from "../catalog/progression.js";
 import { env } from "../config/env.js";
 import {
   mutation,
@@ -347,7 +347,7 @@ const saveOptions = (db, id, data) =>
   db.user.update({ where: { id }, data: { trainingOptions: data }, select: { id: true } });
 // Older apps send this response back to a strict endpoint, so the profile stays out of it.
 async function prefs(db, userId) {
-  const { profile: _profile, ...p } = await trainingOptions(db, userId);
+  const { profile: _profile, steps: _steps, ...p } = await trainingOptions(db, userId);
   return p;
 }
 get("/profile", async (db, u) => {
@@ -388,8 +388,8 @@ r.put(
   "/preferences/save",
   mutation(200, async (db, userId, req) => {
     const p = parseOrThrow(settings, req.body);
-    const { version: current, profile } = await trainingOptions(db, userId);
-    if (p.version !== current)
+    const current = await trainingOptions(db, userId);
+    if (p.version !== current.version)
       conflict("Preferências alteradas. Reabra para atualizar.");
     if (
       (await db.exercise.count({
@@ -398,7 +398,7 @@ r.put(
     )
       throw new HttpError(404, "Exercício indisponível.");
     p.version++;
-    await saveOptions(db, userId, profile ? { ...p, profile } : p);
+    await saveOptions(db, userId, { ...current, ...p });
     return p;
   }),
 );
@@ -498,14 +498,26 @@ const recent = (db, userId, templateIds) => db.$queryRaw`
     WHERE w.user_id = ${userId}::uuid AND w.template_id = ANY(${templateIds}::uuid[]) AND w.finished_at IS NOT NULL
     GROUP BY w.id, e.exercise_id
   ) x WHERE n <= 2 ORDER BY n`;
-// Only suggests, like the route above. The plan changes only when the person saves it.
-get("/:id/progression", async (db, userId, req) => {
-  if (!env.LOAD_SUGGESTIONS) return { status: "unavailable" };
-  const plan = await detail(db, userId, req.params.id);
+const pick = (keys, s) => Object.fromEntries(keys.map((k) => [k, s[k] ?? null]));
+// Whether every work set of the plan has exactly these values.
+const matches = (sets, values) =>
+  sets.length > 0 && sets.every((s) => Object.entries(values).every(([k, v]) => (cleanSet(s)[k] ?? null) === v));
+const workSets = (item) => item.sets.filter((s) => s.kind === "work");
+async function progression(db, userId, plan) {
   const key = (...ids) => ids.join();
   const history = Map.groupBy(
     await recent(db, userId, plan.workouts.map((w) => w.id)),
     (x) => key(x.templateId, x.exerciseId),
+  );
+  const { steps = {} } = await trainingOptions(db, userId);
+  // Oldest first, so the latest one of each exercise stays in the map.
+  const adjusted = new Map(
+    (
+      await db.loadAdjustment.findMany({
+        where: { userId, planId: plan.id, undoneAt: null },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      })
+    ).map((x) => [key(x.templateId, x.exerciseId), x]),
   );
   const now = Date.now();
   return {
@@ -516,25 +528,153 @@ get("/:id/progression", async (db, userId, req) => {
     planVersion: plan.version,
     workouts: plan.workouts.map((w) => ({
       workoutId: w.id,
-      exercises: w.exercises.map(({ exerciseId, exercise, order, sets }) => {
+      exercises: w.exercises.map((item) => {
+        const { exerciseId, exercise, order, sets } = item;
         const sessions = history.get(key(w.id, exerciseId)) ?? [];
+        const step = steps[exerciseId] ?? defaultStep(exercise.equipment);
+        const change = adjusted.get(key(w.id, exerciseId));
+        const repeated = w.exercises.filter((x) => x.exerciseId === exerciseId).length > 1;
+        const advice = advise({
+          tracking: exercise.tracking,
+          equipment: exercise.equipment,
+          archived: !!exercise.archivedAt,
+          repeated,
+          sets: sets.map(cleanSet),
+          sessions,
+          now,
+          step,
+        });
+        const option = advice.options[0]?.set;
+        const undoable =
+          !repeated && sessions.some((s) => s.id === change?.basedOn) && matches(workSets(item), change.after);
         return {
           exerciseId,
           order,
           // The app hides the suggestion when it holds a newer workout that was not sent yet.
           basedOn: sessions.map(({ id, at }) => ({ workoutId: id, at })),
-          ...advise({
-            tracking: exercise.tracking,
-            equipment: exercise.equipment,
-            archived: !!exercise.archivedAt,
-            repeated: w.exercises.filter((x) => x.exerciseId === exerciseId).length > 1,
-            sets: sets.map(cleanSet),
-            sessions,
-            now,
-          }),
+          ...(exercise.tracking in loadFields && { step }),
+          ...(undoable && { saved: { id: change.id, before: change.before, after: change.after } }),
+          ...(option && { planned: pick(Object.keys(option), cleanSet(workSets(item)[0])) }),
+          // After a new target is saved, the next suggestion waits for the next workout.
+          ...(change && change.basedOn === sessions[0]?.id
+            ? {
+                action: "none",
+                reason: "saved",
+                text: "Você já mudou a meta deste exercício. A próxima sugestão vem depois do próximo treino.",
+                options: [],
+              }
+            : advice),
         };
       }),
     })),
   };
+}
+// Only suggests, like the route above. The plan changes only when the person saves it.
+get("/:id/progression", async (db, userId, req) => {
+  if (!env.LOAD_SUGGESTIONS) return { status: "unavailable" };
+  return progression(db, userId, await detail(db, userId, req.params.id));
 });
+// The same value goes to every work set. Warm-ups, rest and notes stay as they are.
+async function applyTarget(db, userId, plan, item, templateId, values) {
+  for (const s of workSets(item)) {
+    const next = target.safeParse({ ...pick(Object.keys(target.shape), cleanSet(s)), ...values });
+    if (!next.success) invalid("Confira o valor da meta.");
+    validateMode(next.data, item.exercise.tracking);
+  }
+  await db.setPrescription.updateMany({ where: { itemId: item.id, kind: "work" }, data: values });
+  await db.workoutTemplate.update({ where: { id: templateId, userId }, data: { version: { increment: 1 } } });
+  const { version } = await db.trainingPlan.update({
+    where: { id: plan.id, userId },
+    data: { version: { increment: 1 } },
+  });
+  return version;
+}
+const accepted = check.extend({
+  workoutId: uuid,
+  exerciseId: uuid,
+  basedOn: uuid,
+  kind: z.enum(["save", "keep", "lower", "up"]),
+  set: z.partialRecord(z.enum(["weightKg", "addedKg", "assistanceKg", "repetitions", "maxReps", "seconds"]), z.number()),
+});
+const stale = () => conflict("A sugestão mudou. Confira a atual antes de salvar.");
+r.post(
+  "/:id/progression",
+  mutation(
+    200,
+    async (db, userId, req) => {
+      if (!env.LOAD_SUGGESTIONS) conflict("As sugestões de carga estão desligadas.");
+      if (!req.get("Idempotency-Key")) invalid("Operação sem chave.");
+      const { workoutId, exerciseId, basedOn, kind, set } = parseOrThrow(accepted, req.body);
+      const plan = await current(db, userId, req);
+      const answer = await progression(db, userId, plan);
+      const row = answer.workouts.find((w) => w.workoutId === workoutId)?.exercises.find((e) => e.exerciseId === exerciseId);
+      const option = row?.options.find((o) => o.kind === kind);
+      if (!option || row.basedOn[0].workoutId !== basedOn) stale();
+      // The person may change the value, never which values the suggestion covers.
+      if (Object.keys(set).sort().join() !== Object.keys(option.set).sort().join()) invalid("Confira o valor da meta.");
+      const item = plan.workouts.find((w) => w.id === workoutId).exercises.find((e) => e.exerciseId === exerciseId);
+      if (matches(workSets(item), set)) conflict("A ficha já está com esse valor.");
+      const planVersion = await applyTarget(db, userId, plan, item, workoutId, set);
+      const { id } = await db.loadAdjustment.create({
+        data: {
+          userId,
+          planId: plan.id,
+          templateId: workoutId,
+          exerciseId,
+          basedOn,
+          kind,
+          rule: rules,
+          before: row.planned,
+          after: set,
+        },
+      });
+      return { id, planVersion };
+    },
+    true,
+  ),
+);
+r.post(
+  "/:id/progression/undo",
+  mutation(
+    200,
+    async (db, userId, req) => {
+      const { adjustmentId } = parseOrThrow(check.extend({ adjustmentId: uuid }), req.body);
+      if (!req.get("Idempotency-Key")) invalid("Operação sem chave.");
+      const plan = await current(db, userId, req);
+      const change = found(
+        await db.loadAdjustment.findFirst({ where: { id: adjustmentId, userId, planId: plan.id, undoneAt: null } }),
+      );
+      const items =
+        plan.workouts
+          .find((w) => w.id === change.templateId)
+          ?.exercises.filter((e) => e.exerciseId === change.exerciseId) ?? [];
+      if (items.length !== 1 || !matches(workSets(items[0]), change.after))
+        conflict("Você mudou este exercício depois. Para não perder a mudança, ajuste pela ficha.");
+      const planVersion = await applyTarget(db, userId, plan, items[0], change.templateId, change.before);
+      await db.loadAdjustment.update({ where: { id: change.id, userId }, data: { undoneAt: new Date() } });
+      return { id: change.id, planVersion };
+    },
+    true,
+  ),
+);
+// The smallest increase this person has for an exercise. It is kept apart from the versioned answers.
+r.put(
+  "/progression/step",
+  mutation(200, async (db, userId, req) => {
+    const { exerciseId, step } = parseOrThrow(
+      z.object({ exerciseId: uuid, step: z.number().min(0.1).max(50).multipleOf(0.01).nullable() }).strict(),
+      req.body,
+    );
+    const move = found(
+      await db.exercise.findFirst({ where: { ...visible(userId), id: exerciseId }, select: { tracking: true } }),
+    );
+    if (!(move.tracking in loadFields)) invalid("Este exercício não usa carga.");
+    const options = await trainingOptions(db, userId);
+    const { [exerciseId]: _old, ...steps } = options.steps ?? {};
+    if (step != null) steps[exerciseId] = step;
+    if (Object.keys(steps).length > 500) invalid("Limite de 500 exercícios com passo próprio.");
+    await saveOptions(db, userId, { ...options, steps });
+    return { exerciseId, step };
+  }),
+);
 get("/:id", (db, userId, req) => detail(db, userId, req.params.id));

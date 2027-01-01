@@ -1,6 +1,6 @@
 // Rules for the next load of one exercise. Same history, same answer: no randomness, network or AI.
 // The numbers are a draft until a fitness professional reviews them. Raise the version on any change.
-export const version = 1;
+export const version = 2;
 
 const day = 86400000;
 export const limits = {
@@ -16,7 +16,7 @@ export const limits = {
 export const notice =
   "Sugestão automática para adultos saudáveis. Não substitui um profissional. Com dor ou mal-estar, não aumente e procure orientação.";
 
-const loadFields = {
+export const loadFields = {
   "Carga e repetições": "weightKg",
   "Carga adicional e repetições": "addedKg",
   "Assistência e repetições": "assistanceKg",
@@ -139,12 +139,24 @@ export function advise({
   const twice = (check) => streak.length === 2 && streak.every(check);
   const unit = timed ? " segundos" : " repetições";
 
+  // The person already trains with more than the plan asks, often after using a suggestion for one day.
+  const behind =
+    field && planned * sign < used * sign && reached(last, low)
+      ? {
+          action: "save",
+          reason: "behind",
+          text:
+            "Você usou " + kg(used) + (sign < 0 ? " de ajuda" : "") + " e completou as séries. A ficha ainda pede " + kg(planned) + ".",
+          options: [{ kind: "save", set: loaded(used) }],
+        }
+      : null;
+
   if (reached(last, top)) {
     const goal = "Você chegou a " + top + unit + " em todas as séries";
     if (last.sets.some((s) => s.rir === 0 || s.rpe >= 10))
       return keep("max_effort", goal + ", mas com esforço máximo. Repita antes de aumentar.");
     if (!twice((s) => reached(s, top)))
-      return keep("repeat", goal + ". Repita no próximo treino para confirmar.");
+      return behind ?? keep("repeat", goal + ". Repita no próximo treino para confirmar.");
     const done = goal + ", em dois treinos seguidos";
 
     if (!field) {
@@ -203,7 +215,7 @@ export function advise({
       options,
     };
   }
-  return keep(
+  return behind ?? keep(
     "in_range",
     (field ? "Mantenha a carga" : "Mantenha a meta") +
       (last.sets.length < work.length ? " e tente completar todas as séries." : " e tente mais" + unit + " quando se sentir bem."),

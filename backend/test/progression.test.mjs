@@ -58,6 +58,19 @@ test("weight: first load is saved as used, never guessed", () => {
   assert.equal(barbell(null, [at(0, "10 9 8")]).reason, "no_load");
   assert.equal(barbell(null, []).reason, "no_history");
 });
+test("weight: trained above the plan, the load used is offered", () => {
+  const r = barbell(40, [at(42.5, "9 8 8"), at(40, "12 12 12", 5)]);
+  assert.deepEqual([r.action, r.reason, sets(r)], ["save", "behind", [{ weightKg: 42.5 }]]);
+  assert.match(r.text, /Você usou 42,5 kg e completou as séries\. A ficha ainda pede 40 kg/);
+  assert.equal(barbell(40, [at(42.5, "12 12 12")]).reason, "behind");
+  // Missed repetitions or sets and a maximum effort do not count, and two good workouts still go up.
+  for (const reps of ["9 8 7", "9 8"]) assert.equal(barbell(40, [at(42.5, reps)]).reason, "in_range");
+  assert.equal(barbell(40, [done("12 12 12", { weightKg: 42.5, rir: 0 })]).reason, "max_effort");
+  assert.deepEqual(sets(barbell(40, [at(42.5, "12 12 12"), at(42.5, "12 12 12", 5)])), [{ weightKg: 45 }]);
+  const less = { tracking: help, equipment: ["Máquina"], sets: plan({ ...range, assistanceKg: 30 }), now };
+  assert.deepEqual(sets(advise({ ...less, sessions: [done("9 9 9", { assistanceKg: 25 })] })), [{ assistanceKg: 25 }]);
+  assert.equal(advise({ ...less, sessions: [done("9 9 9", { assistanceKg: 35 })] }).reason, "in_range");
+});
 test("weight: more than half of the sets below the minimum, twice", () => {
   const r = barbell(40, [at(40, "9 7 6"), at(40, "7 7 8", 5)]);
   assert.deepEqual([r.action, sets(r)], ["choose", [{ weightKg: 40 }, { weightKg: 37.5 }]]);

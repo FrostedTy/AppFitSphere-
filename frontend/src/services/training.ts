@@ -18,6 +18,7 @@ import { oneAtATime, profileStore, type Remote } from "../utils/profile";
 import { onReconnect, syncOpen, training } from "../utils/local";
 import { restDeadline, unsavedInputs, type Run, type Cache } from "../utils/execution";
 import type { Plan, Pref } from "../utils/plans";
+import { loadStore, type Answer } from "../utils/progression";
 import { loadCatalog } from "./catalog";
 import { getOpenWorkouts, getWorkout } from "./workouts";
 
@@ -57,6 +58,9 @@ export function connect(owner: string, token: string) {
           await store.drain(session.run.id, (body, idempotencyKey) =>
             apiRequest("/api/v1/execution", { token, body, method: "PUT", idempotencyKey }),
           );
+          const { planId } = session.run.source ?? {};
+          if (planId && session.run.ended && !store.get(session.run.id)?.pending.length)
+            void refreshLoads(planId).catch(() => {});
         } catch (e) {
           failed = true;
           message = (e as Error).message;
@@ -219,6 +223,33 @@ export function connect(owner: string, token: string) {
       await syncProfile(true, true);
     },
   });
+  // Next-load suggestions. They never hold workouts: a failure keeps the copy of this device.
+  const loads = loadStore(
+    store,
+    {
+      load: (planId) => apiRequest<Answer>("/api/v1/plans/" + planId + "/progression", { token }),
+      send: (path, body, idempotencyKey, method) =>
+        apiRequest("/api/v1/plans" + path, { token, body, method, idempotencyKey }),
+    },
+    randomUUID,
+    (planId, patch) => {
+      const cache = store.read<Cache>("cache");
+      if (cache)
+        store.write("cache", { ...cache, plans: cache.plans.map((p) => (p.id === planId ? patch(p) : p)) });
+      const launch = store.read<{ plan: Plan | null }>("launch-plan")?.plan;
+      if (launch?.id === planId) store.write("launch-plan", { plan: patch(launch) });
+      planRevision++;
+    },
+  );
+  const thenPublish = <A extends unknown[], R>(fn: (...args: A) => Promise<R>) =>
+    async (...args: A) => {
+      try {
+        return await fn(...args);
+      } finally {
+        publish();
+      }
+    };
+  const refreshLoads = thenPublish(loads.refresh);
   const syncAll = (force = false) => {
     void syncProfile(force);
     void syncMeals(force);
@@ -272,10 +303,17 @@ export function connect(owner: string, token: string) {
   };
   async function download() {
     const plans: Plan[] = [];
+    let suggests = true;
     for (let offset = 0; ; offset += 50) {
       const rows = await apiRequest<Plan[]>("/api/v1/plans?limit=50&offset=" + offset, { token });
       for (const p of rows)
-        if (!p.archivedAt) plans.push(await apiRequest<Plan>("/api/v1/plans/" + p.id, { token }));
+        if (!p.archivedAt) {
+          plans.push(await apiRequest<Plan>("/api/v1/plans/" + p.id, { token }));
+          if (!suggests) continue;
+          // Optional: without it, the plan still works offline.
+          await loads.refresh(p.id!).catch(() => {});
+          suggests = loads.read(p.id!)?.status === "ready";
+        }
       if (rows.length < 50) break;
     }
     const moves: Cache["moves"] = [];
@@ -310,6 +348,18 @@ export function connect(owner: string, token: string) {
       refresh: () => syncProfile(true, true),
     },
     blocks,
+    loads: {
+      read: loads.read,
+      refused: loads.refused,
+      refresh: refreshLoads,
+      save: thenPublish(loads.save),
+      undo: thenPublish(loads.undo),
+      step: thenPublish(loads.step),
+      refuse(...args: Parameters<typeof loads.refuse>) {
+        loads.refuse(...args);
+        publish();
+      },
+    },
     sleep: {
       read: sleep.read,
       accept: sleeping.accept,

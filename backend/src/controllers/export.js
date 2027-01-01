@@ -70,6 +70,12 @@ export const exportAccount = asyncHandler(async (req, res) => {
         orderBy: { updatedAt: "asc" },
       }),
       modelosAvulsos: await tx.workoutTemplate.findMany({ where: { userId, planId: null }, ...templates }),
+      ajustesDeCarga: await tx.loadAdjustment.findMany({
+        where,
+        omit,
+        include: { exercise: { select: { name: true } } },
+        orderBy: { createdAt: "asc" },
+      }),
       treinos: await tx.workout.findMany({
         where,
         omit,
@@ -92,6 +98,7 @@ export const exportAccount = asyncHandler(async (req, res) => {
       "Nas refeições e metas, valor nulo quer dizer não informado. A água está em mililitros. " +
       "No sono, a diferença de fuso está em minutos e a qualidade vai de 1, muito ruim, a 5, muito boa. " +
       "Nos check-ins, disposição, cansaço, estresse e recuperação vão de 1, o mínimo, a 5, o máximo. " +
+      "Os ajustes de carga são as sugestões que você salvou na ficha, com o valor antes e depois. " +
       "Não inclui a senha nem as chaves de acesso, guardadas apenas como código irreversível, e resume os registros técnicos de envio à quantidade. " +
       "Fotos corporais e lembretes ficam só no aparelho.",
     ...plain(data),

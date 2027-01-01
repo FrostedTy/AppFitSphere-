@@ -33,7 +33,7 @@ O Fit Sphere é destinado a pessoas com `[[18 anos]]` ou mais. Se soubermos que 
 | Dado | Para quê | Base legal proposta |
 | --- | --- | --- |
 | Nome, e-mail e senha | Criar sua conta e permitir a entrada. A senha é guardada como um código que não permite recuperá-la | Prestar o serviço que você pediu |
-| Fichas, treinos, séries, cargas, anotações, exercícios próprios e favoritos | Montar, executar e mostrar seus treinos | Prestar o serviço que você pediu |
+| Fichas, treinos, séries, cargas, ajustes de carga aceitos, anotações, exercícios próprios e favoritos | Montar, executar e mostrar seus treinos | Prestar o serviço que você pediu |
 | Objetivo, experiência, dias, tempo, locais e equipamentos | Sugerir opções ao criar fichas. Responder é opcional | Prestar o serviço que você pediu |
 | Exercícios que você prefere evitar ou bloqueia | Tirá-los das sugestões e pedir confirmação antes do uso. Não perguntamos o motivo | Prestar o serviço que você pediu |
 | Peso, medidas corporais e observações | Mostrar sua evolução. Podem revelar informações de saúde | Seu consentimento |

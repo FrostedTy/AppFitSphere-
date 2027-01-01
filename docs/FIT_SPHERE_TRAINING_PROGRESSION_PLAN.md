@@ -1,6 +1,6 @@
 # Etapa 13 • Plano da progressão de treinos
 
-Situação em 01/01/2027: **plano aprovado. [Parte 1](#parte-1-o-que-foi-feito) pronta, só no computador, desligada e sem tela.** Não substitui a revisão de um profissional de Educação Física nem a revisão jurídica.
+Situação em 01/01/2027: **plano aprovado. Partes [1](#parte-1-o-que-foi-feito) e [2](#parte-2-o-que-foi-feito) prontas, só no computador e desligadas.** Não substitui a revisão de um profissional de Educação Física nem a revisão jurídica.
 
 ## Resumo
 
@@ -160,6 +160,8 @@ Na [matriz de aceite](FIT_SPHERE_ACCEPTANCE.md), a Etapa 13 pede ajustar a carga
 
 As decisões 1, 2 e 3 foram aprovadas em 01/01/2027. A 4 continua em aberto.
 
+As partes 1 e 2 foram autorizadas em separado. As partes 3 e 4 ainda precisam de autorização.
+
 ## Parte 1: o que foi feito
 
 Só no computador, em 01/01/2027. Nada foi enviado, publicado ou ligado.
@@ -184,5 +186,35 @@ Só no computador, em 01/01/2027. Nada foi enviado, publicado ou ligado.
 **Limites conhecidos:**
 
 - O histórico é de cada treino da ficha. Ficha duplicada ou nova começa sem histórico, e o mesmo exercício em outro treino não conta.
-- Corrigir o tamanho do passo, recusar, aceitar e desfazer ficam para a parte 2.
-- Depois de aceitar uma meta nova, a tela da parte 2 terá de aguardar o próximo treino antes de sugerir de novo.
+
+## Parte 2: o que foi feito
+
+Só no computador, em 01/01/2027. Nada foi enviado, publicado ou ligado. O banco da Beta não mudou.
+
+**Na tela**
+
+- **No cartão do exercício:** a sugestão, o motivo e o valor, que dá para mudar. "Usar hoje" muda só as séries que faltam naquele treino e funciona sem internet. "Voltar à meta inicial" desfaz isso.
+- **"Salvar na ficha"** pede confirmação mostrando o valor antes e depois, precisa de internet e vale do próximo treino em diante. Muda só as séries de trabalho.
+- **Ao finalizar,** "Para o próximo treino" lista o que aquele treino permite mudar. Se ele ainda não foi enviado, a tela diz que aguarda.
+- **"Desfazer"** volta ao valor anterior. Se a pessoa mudou aquele valor depois, o app recusa e explica. O botão some depois que o exercício for feito mais duas vezes.
+- **"Agora não"** esconde a sugestão até a pessoa fazer o exercício de novo. Vale só naquele aparelho.
+- **Aumento do equipamento:** a pessoa corrige o passo, e o app lembra por exercício, em todas as fichas da conta.
+
+**No servidor**
+
+- Tabela `load_adjustments`, criada pela migração `20270101120000_load_adjustments`: ficha, treino, exercício, treino que originou a sugestão, valor antes e depois, versão da regra, data e data em que foi desfeito. A migração só acrescenta a tabela.
+- `POST /api/v1/plans/:id/progression` salva e `POST /api/v1/plans/:id/progression/undo` desfaz. Os dois exigem a versão atual da ficha e uma chave. Repetir o mesmo pedido não muda a ficha outra vez.
+- Ao salvar, o servidor refaz o cálculo. Se houver treino mais novo ou a sugestão tiver mudado, ele recusa.
+- `PUT /api/v1/plans/progression/step` guarda o passo junto das preferências da conta, sem tabela própria.
+- Os ajustes entram em "Baixar meus dados" e são apagados com a conta. Ficha e treinos sem o recurso seguem iguais.
+
+**Regra nova, versão 2, que também precisa de revisão profissional:** se a pessoa treinou com mais do que a ficha pede e completou as séries dentro da faixa, o app oferece guardar essa carga. Sem isso, quem só toca em "Usar hoje" ficaria com a ficha para trás.
+
+**Conferência:** conta errada, chave repetida, resposta perdida, ficha mudada em outro lugar, valor inválido, recurso desligado, desfazer duas vezes e mudança feita depois. No navegador, em tamanho de celular e com dados fictícios: usar hoje com o servidor fora do ar, salvar, desfazer, recusar, corrigir o passo, finalizar sem conexão e começar o treino seguinte sem conexão já com a meta nova.
+
+**Limites conhecidos:**
+
+- Falta conferir no celular. Entrou na [lista final](FIT_SPHERE_FINAL_CHECKLIST.md).
+- Sem internet, o app usa a última sugestão baixada. A pausa de 21 dias só é recalculada com conexão.
+- O desfazer devolve o valor mudado, e não outras mudanças feitas na ficha.
+- Ligar na Beta exige esta ordem: cópia do banco, migração, API, `LOAD_SUGGESTIONS` e novo APK.
