@@ -260,6 +260,16 @@ App da Beta 4 (`0914099`) e app atual, na versão web de desenvolvimento, com a 
 | P0-58 | Treino iniciado sem servidor na Beta 4 e enviado uma vez pelo app novo, com histórico e peso preservados. | Instalar o APK por cima, com fotos. |
 | P1-73 | Pergunta antes de descartar uma medida, e o valor descartado não reaparece. | Botão Voltar do Android. |
 
+### Instalação da Beta 5 em 31/12/2026
+
+Build 1.0.0, versionCode 5, commit `24cd837`. O responsável confirmou que "os treinos, fichas e fotos continuaram lá" depois da atualização. Sem capturas nem contagens. Nenhum cenário foi aprovado.
+
+| Cenário | Coberto pelo relato | Falta para aprovar |
+|---|---|---|
+| P0-58 | Treinos, fichas e fotos preservados. | Dizer se havia um treino ainda não enviado e se ele chegou uma vez só; conferir o perfil. |
+
+O responsável também relatou que a opção de foto do prato sumiu e que o ditado não calcula as calorias. É o comportamento esperado com a IA desligada. O cálculo depende do [teste curto da IA](FIT_SPHERE_MEAL_AI_TEST.md#teste-curto-5-refeições).
+
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 
 Exigir P0 aprovado antes de uso durante treinos. Para homologar a fase, exigir evidência por cenário aplicável, repetir falhas corrigidas, justificar indisponibilidades por modelo e obter revisão profissional e aceite do responsável. Manter pendente qualquer item sem evidência.
