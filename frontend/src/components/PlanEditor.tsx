@@ -7,11 +7,8 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
-  StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import { randomUUID } from "expo-crypto";
@@ -21,6 +18,8 @@ import type { Workout } from "../types/workouts";
 import { ExerciseCatalog } from "./ExerciseCatalog";
 import { colors as c } from "../theme";
 import { suggestions } from "../utils/profile";
+import { Btn, Field, s } from "./ui";
+import { PlanSuggestion } from "./PlanSuggestion";
 import {
   blank,
   days,
@@ -43,111 +42,6 @@ import {
   type Pref,
   type Entry,
 } from "../utils/plans";
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: c.background },
-  body: { padding: 16, gap: 14, paddingBottom: 48 },
-  row: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 },
-  bar: { padding: 14, borderColor: c.border, borderBottomWidth: 1, gap: 8 },
-  card: {
-    backgroundColor: c.surface,
-    borderRadius: 18,
-    padding: 15,
-    borderWidth: 1,
-    borderColor: c.border,
-    gap: 12,
-  },
-  button: {
-    minHeight: 48,
-    minWidth: 48,
-    paddingHorizontal: 13,
-    paddingVertical: 10,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 13,
-    backgroundColor: c.raised,
-  },
-  input: {
-    minHeight: 48,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    color: c.text,
-    fontSize: 16,
-    borderWidth: 1,
-    borderRadius: 12,
-    borderColor: c.border,
-    backgroundColor: c.background,
-  },
-  title: { color: c.text, fontWeight: "900", fontSize: 25 },
-  h: { color: c.text, fontSize: 18, fontWeight: "800" },
-  tag: { color: c.green, fontSize: 12, fontWeight: "900", letterSpacing: 1.3 },
-  muted: { color: c.muted, fontSize: 14, lineHeight: 20 },
-  text: { color: c.text, fontSize: 15, fontWeight: "600" },
-  grow: { flexGrow: 1, flexBasis: 120, gap: 6 },
-});
-function Btn({
-  t,
-  go,
-  on = false,
-  off = false,
-  danger = false,
-  label,
-}: {
-  t: string;
-  go: () => void;
-  on?: boolean;
-  off?: boolean;
-  danger?: boolean;
-  label?: string;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label ?? t}
-      accessibilityState={{ disabled: off, selected: on }}
-      disabled={off}
-      onPress={go}
-      style={({ pressed }) => [
-        s.button,
-        on && { backgroundColor: c.green, borderColor: c.green },
-        { opacity: off ? 0.44 : pressed ? 0.72 : 1 },
-      ]}
-    >
-      <Text style={[s.text, { color: on ? c.background : danger ? c.red : c.text, textAlign: "center" }]}>
-        {t}
-      </Text>
-    </Pressable>
-  );
-}
-function Field({
-  label,
-  value,
-  change,
-  max = 2000,
-  num = false,
-}: {
-  label: string;
-  value?: string | null;
-  change: (x: string) => void;
-  max?: number;
-  num?: boolean;
-}) {
-  return (
-    <View style={num ? s.grow : { gap: 6 }}>
-      <Text style={s.muted}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        value={String(value ?? "")}
-        style={s.input}
-        keyboardType={num ? "decimal-pad" : "default"}
-        maxLength={max}
-        onChangeText={change}
-        multiline={!num && max > 120}
-      />
-    </View>
-  );
-}
 const splits = ["Full Body", "AB", "ABC", "ABCD", "ABCDE", "ABCDEF", "Upper Lower", "Push Pull Legs"];
 const reasons = {
   variation: "Prefiro outra variação",
@@ -233,6 +127,9 @@ export function PlanEditor({
   const [day, setDay] = useState(1),
     [more, setMore] = useState(false),
     [archived, setArchived] = useState(false);
+  // Shown only when the server says it can suggest a plan.
+  const [canSuggest, allowSuggestion] = useState(false),
+    [suggesting, suggest] = useState(false);
   const [draft, setDraft] = useState(() => training.read<Plan>("plan-draft"));
   const [advanced, setAdvanced] = useState(false);
   const [, refreshProfile] = useState(0);
@@ -325,6 +222,12 @@ export function PlanEditor({
     setLoaded(true);
     setList(next);
     setMore(rows.length === 50);
+    // Older servers do not know this address. The rest of the screen does not depend on it.
+    if (!offset)
+      get<{ status: string }>("/suggestion").then(
+        (x) => allowSuggestion(x.status !== "unavailable"),
+        () => {},
+      );
   }
   useEffect(() => {
     void task(async()=>{
@@ -400,6 +303,16 @@ export function PlanEditor({
       clearDraft();
       open(saved);
       setNotice("Ficha salva. Escolha um treino para iniciar.");
+    });
+  }
+  // The new plan is saved inactive: only "activate" changes the one in use.
+  async function keepSuggestion(value: Plan) {
+    await write<Plan>("", payload(value));
+    suggest(false);
+    void task(async () => {
+      await refresh();
+      setArchived(false);
+      setNotice("Ficha salva e inativa. Sua ficha atual não mudou. Toque em Ativar quando quiser usar a nova.");
     });
   }
   function state(row: Plan, a: keyof typeof actions) {
@@ -598,6 +511,7 @@ export function PlanEditor({
               <>
                 <View style={s.row}>
                   <Btn on t="＋ Nova ficha" go={() => open(blank())} />
+                  {canSuggest && <Btn t="Montar com meu perfil" go={() => suggest(true)} />}
                   <Btn
                     t="Preferências"
                     go={() =>
@@ -1239,6 +1153,19 @@ export function PlanEditor({
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView></SafeAreaProvider>
+      {suggesting && (
+        <PlanSuggestion
+          training={training}
+          token={token}
+          close={() => suggest(false)}
+          save={keepSuggestion}
+          edit={(value) => {
+            suggest(false);
+            open(value);
+            setDirty(true);
+          }}
+        />
+      )}
       {picker && (
         <ExerciseCatalog
           token={token}

@@ -2061,6 +2061,25 @@ test("suggested plans: off by default, isolated by account, nothing saved and ac
     assert.equal(saved.workouts.length, 3);
     assert.equal(saved.workouts[0].exercises[0].sets.length, mine.draft.workouts[0].exercises[0].sets.length);
 
+    // The app's own conversion, with every exercise of the first day swapped, is accepted as well.
+    const { payload } = await import("../../frontend/src/utils/plans.ts");
+    const { optionsFor, swapTo, toPlan } = await import("../../frontend/src/utils/suggestion.ts");
+    await post(c, "/plans/" + saved.id + "/state", { action: "activate", version: saved.version }, 200);
+    let swaps = {};
+    mine.explain[0].exercises.forEach((_, e) => {
+      const [option] = optionsFor(mine, swaps, 0, e);
+      if (option) swaps = swapTo(mine, swaps, 0, e, option.exerciseId);
+    });
+    assert.ok(Object.keys(swaps).length > 3);
+    const swapped = await post(c, "/plans", payload(toPlan(mine, swaps, answers)));
+    assert.ok(!swapped.active && (await get(c, "/plans/" + saved.id)).active);
+    const before = mine.draft.workouts[0].exercises.map((e) => e.exerciseId);
+    for (const [place, id] of Object.entries(swaps)) {
+      const at = Number(place.split("-")[1]);
+      assert.equal(swapped.workouts[0].exercises[at].exerciseId, id);
+      assert.notEqual(before[at], id);
+    }
+
     const modes = new Map(catalog.map((e) => [e.id, e.tracking]));
     for (const goal of Object.keys(goals))
       for (const experience of ["Iniciante", "Intermediário", "Avançado"])

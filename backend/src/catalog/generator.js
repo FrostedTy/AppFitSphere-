@@ -127,7 +127,17 @@ const splits = {
   5: [4, 3, 2, 1, 0].map((i) => ["upper", "lower", "upper", "lower"].toSpliced(i, 0, "full")),
   6: [["push", "pull", "legs", "push", "pull", "legs"]],
 };
-const splitNames = { full: "Corpo inteiro", upper: "Superior e inferior", push: "Empurrar, puxar e pernas" };
+// Same names the plan editor offers.
+const splitNames = { full: "Full Body", upper: "Upper Lower", push: "Push Pull Legs" };
+
+const splitReasons = {
+  1: "Com 1 dia, cada treino trabalha o corpo inteiro.",
+  2: "Com 2 dias, cada treino trabalha o corpo inteiro, para repetir os grandes grupos na semana.",
+  3: "Com 3 dias, cada treino trabalha o corpo inteiro, para repetir os grandes grupos na semana.",
+  4: "Com 4 dias, parte superior e inferior se alternam, duas vezes cada.",
+  5: "Com 5 dias, parte superior e inferior se alternam, e um dia mais leve trabalha o corpo inteiro.",
+  6: "Com 6 dias de treino, empurrar, puxar e pernas se repetem duas vezes na semana.",
+};
 
 // weekly: lowest and intended sets for each large group.
 export const goals = {
@@ -170,7 +180,8 @@ const warmup = 300,
   perRep = 4,
   hardReps = [5, 10],
   maxSets = 4,
-  minSets = 2;
+  minSets = 2,
+  maxOptions = 6;
 export const notice =
   "Sugestão automática para adultos saudáveis. Não substitui um profissional. Procure orientação antes de começar se tiver dor, lesão, doença, gravidez ou cirurgia recente.";
 
@@ -184,13 +195,12 @@ const repeated = (types, pairs) =>
   pairs.filter(([a, b]) => [...groupsOf(types[a])].some((g) => groupsOf(types[b]).has(g)));
 
 // Seconds, from the longest option of each target: better to overestimate than to run out of time.
-export const estimate = (items) =>
-  warmup +
-  items.reduce((total, { exercise, set, sets }) => {
-    const sides = exercise.laterality === "Bilateral" ? 1 : 2;
-    const work = sides * (set.seconds ?? set.maxReps * perRep);
-    return total + transition + sets * work + (sets - 1) * set.restSeconds;
-  }, 0);
+const duration = ({ exercise, set, sets }) => {
+  const sides = exercise.laterality === "Bilateral" ? 1 : 2;
+  const work = sides * (set.seconds ?? set.maxReps * perRep);
+  return transition + sets * work + (sets - 1) * set.restSeconds;
+};
+export const estimate = (items) => warmup + items.reduce((total, x) => total + duration(x), 0);
 
 // Spread the weekly sets over the days that train the group. The lighter day only gets the minimum.
 function spread(total, types) {
@@ -252,10 +262,7 @@ export function suggest(answers, { blocked = [], favorites = [], available = poo
   const rank = (e) => (beginner ? +barbell(e) : goal === "strength" ? +!barbell(e) : 0);
   const week = new Map(),
     chosen = new Map();
-  const pick = (role, type, variant, used) => {
-    const key = [role, type, variant].join();
-    const before = chosen.get(key);
-    if (before && !used.has(before.exercise.id)) return before;
+  const ranked = (role, used) => {
     const options = [role, ...groups[groupOf(role)].roles.filter((r) => r !== role)]
       .map((r, distance) => allowed[r].map((x) => ({ ...x, role: r, distance })))
       .flat()
@@ -268,9 +275,18 @@ export function suggest(answers, { blocked = [], favorites = [], available = poo
       rank(e),
       order,
     ];
-    const best = options
+    return options
       .map((x) => [score(x), x])
-      .sort(([a], [b]) => a.map((n, i) => n - b[i]).find(Boolean) ?? 0)[0]?.[1];
+      .sort(([a], [b]) => a.map((n, i) => n - b[i]).find(Boolean) ?? 0)
+      .map(([, x]) => x)
+      // An exercise can be listed in two roles of the same group.
+      .filter((x, i, all) => all.findIndex((y) => y.exercise.id === x.exercise.id) === i);
+  };
+  const pick = (role, type, variant, used) => {
+    const key = [role, type, variant].join();
+    const before = chosen.get(key);
+    if (before && !used.has(before.exercise.id)) return before;
+    const [best] = ranked(role, used);
     if (best) chosen.set(key, best);
     return best;
   };
@@ -398,10 +414,35 @@ export function suggest(answers, { blocked = [], favorites = [], available = poo
   if (goal === "strength" && !all.some((x) => x.set.maxReps === rule.main.reps[1]))
     warn("no_load", "Sem pesos, o treino de força fica limitado. Usei mais repetições.");
 
+  const describe = (x) => ({
+    exerciseId: x.exercise.id,
+    name: x.exercise.name,
+    muscleGroup: x.exercise.muscleGroup,
+    secondary: x.exercise.secondary,
+    equipment: x.exercise.equipment,
+    tracking: x.exercise.tracking,
+    seconds: duration(x),
+    why: why(x),
+  });
   const why = (x) => [
-    "Treina " + groups[x.group].label.toLowerCase(),
+    "Treina " + groups[groupOf(x.role)].label.toLowerCase(),
     ...(liked.has(x.exercise.id) ? ["Está nos seus favoritos"] : []),
-    ...(x.plain && answers.equipment.length ? ["Sem carga, por falta de opção com seu equipamento"] : []),
+    x.exercise.equipment.every((k) => k === "Peso corporal")
+      ? "Não precisa de equipamento"
+      : "Usa o que você tem: " + join(x.exercise.equipment.filter((k) => k !== "Peso corporal")).toLowerCase(),
+    ...(x.plain && answers.equipment.length ? ["Sem carga"] : []),
+  ];
+  const range = ([a, b]) => a + " a " + b;
+  const reasons = [
+    splitReasons[dates.length],
+    "Pelo objetivo " + goals[goal].label.toLowerCase() + ", a base é de " + range(rule.reps) +
+      " repetições com " + rule.rest + " s de descanso." +
+      (rule.main && !warnings.some((w) => w.code === "no_load")
+        ? " Nos exercícios principais com peso, " + range(rule.main.reps) + " com " + rule.main.rest + " s."
+        : ""),
+    beginner
+      ? "Para iniciante, ficaram de fora os exercícios mais difíceis, e a meta é terminar com 3 repetições sobrando."
+      : "A meta é terminar cada série com 2 repetições sobrando.",
   ];
   const workouts = sessions.filter((s) => s.items.length);
   if (!workouts.length) return { status: "empty", version, warnings };
@@ -409,7 +450,9 @@ export function suggest(answers, { blocked = [], favorites = [], available = poo
     status: "ready",
     version,
     notice,
+    warmup,
     warnings,
+    reasons,
     weekly: totals.map(({ key, ...x }) => x),
     draft: {
       name: "Sugestão: " + goals[goal].label,
@@ -432,11 +475,15 @@ export function suggest(answers, { blocked = [], favorites = [], available = poo
     },
     explain: workouts.map((s) => ({
       minutes: Math.ceil(estimate(s.items) / 60),
+      // Same group and same rules, so a swap never brings in something the person refused.
       exercises: s.items.map((x) => ({
-        exerciseId: x.exercise.id,
-        name: x.exercise.name,
-        equipment: x.exercise.equipment,
-        why: why(x),
+        ...describe(x),
+        options: ranked(x.role, new Set(s.items.map((y) => y.exercise.id)))
+          .slice(0, maxOptions)
+          .map((y) => {
+            const option = { ...y, sets: x.sets, set: target(y) };
+            return { ...describe(option), set: option.set };
+          }),
       })),
     })),
   };

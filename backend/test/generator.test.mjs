@@ -37,6 +37,19 @@ function check(answers, r, denied = []) {
     assert.ok(ids.length, where);
     assert.equal(new Set(ids).size, ids.length, "repetido " + where);
     assert.deepEqual(r.explain[i].exercises.map((e) => e.exerciseId), ids, where);
+    // Swaps follow the same rules and stay in the same group.
+    for (const e of r.explain[i].exercises) {
+      assert.ok(!e.options.some((x) => ids.includes(x.exerciseId)), where);
+      assert.equal(new Set(e.options.map((x) => x.exerciseId)).size, e.options.length, where);
+      for (const x of e.options) {
+        const o = byId.get(x.exerciseId);
+        assert.ok(!denied.includes(o.id) && o.equipment.every((k) => own.includes(k)), o.name + where);
+        assert.ok(options.difficulty.indexOf(o.difficulty) <= level, o.name + where);
+        assert.equal(x.why[0], e.why[0], o.name + where);
+        assert.equal((o.tracking === "Tempo") === (x.set.seconds != null), true, o.name);
+      }
+    }
+    assert.equal(r.warmup + r.explain[i].exercises.reduce((n, e) => n + e.seconds, 0) <= r.explain[i].minutes * 60, true);
     for (const { exerciseId, sets } of w.exercises) {
       const e = byId.get(exerciseId);
       assert.ok(!denied.includes(exerciseId), e.name + where);
@@ -140,6 +153,17 @@ test("generator: blocked and unavailable exercises never appear; favorites break
   const partial = suggest(home, { available: old });
   assert.match(partial.warnings.find((w) => w.code === "missing").text, /costas/);
   assert.ok(!names(suggest(home)).some((x) => !x) && !/costas/.test(JSON.stringify(suggest(home).warnings)));
+});
+test("generator: reasons describe the plan that was built", () => {
+  const [split, rule, effort] = suggest({ ...base, goal: "strength", days: [1, 2, 4, 5] }).reasons;
+  assert.match(split, /4 dias/);
+  assert.match(rule, /8 a 12 .* 90 s.* 4 a 6 com 150 s/);
+  assert.match(effort, /2 repetições/);
+  // Without weights the low repetitions are not used, so they are not mentioned.
+  const home = suggest({ ...base, goal: "strength", experience: "Iniciante", equipment: [] });
+  assert.ok(!home.reasons[1].includes("principais") && home.reasons[2].includes("3 repetições"));
+  const why = suggest({ ...base, equipment: kits.bench }).explain[0].exercises.map((e) => e.why[1]);
+  assert.ok(why.includes("Usa o que você tem: halteres e banco reto"));
 });
 test("generator: warnings explain the limits of each plan", () => {
   const warned = (patch) => codes(suggest({ ...base, ...patch }));

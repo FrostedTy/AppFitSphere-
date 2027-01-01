@@ -16,7 +16,7 @@ import {
   same,
   type Profile,
 } from "../utils/profile";
-import { Btn, s } from "./PlanEditor";
+import { Btn, s } from "./ui";
 
 const draftKey = "profile7-draft";
 const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((k) => k !== x) : [...list, x]);
