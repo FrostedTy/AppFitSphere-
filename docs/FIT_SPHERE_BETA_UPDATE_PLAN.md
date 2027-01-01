@@ -1,8 +1,26 @@
 # Atualização do banco e da API da Beta
 
-Situação em 31/12/2026: **conferido, só com leitura. Nada foi alterado na Beta nem na produção.** A execução depende de autorização própria. É o passo 5 do [plano de fechamento da Fase 2](FIT_SPHERE_PHASE_2_CLOSING_PLAN.md).
+Situação em 31/12/2026: **executado com autorização, passos 1 a 9 concluídos.** A produção não foi alterada. É o passo 5 do [plano de fechamento da Fase 2](FIT_SPHERE_PHASE_2_CLOSING_PLAN.md).
 
-## O que está no ar
+## Resultado
+
+| Conferência | Resultado |
+| --- | --- |
+| Cópia do banco | Guardada antes de qualquer mudança, com o nome `antes-da-beta-5` |
+| Ramificação temporária | 15 migrações no PostgreSQL 18 com os dados reais, sem diferença nos dados antigos. Apagada no fim |
+| Banco da Beta | 15 migrações, estrutura igual à do código e as 15 tabelas antigas idênticas, antes e depois dos testes |
+| API antiga com o banco novo | Cadastro, medida, histórico e perfil funcionaram |
+| API nova | Commit `18860f2` no ar, publicação automática ainda desligada |
+| Sessão aberta antes da troca | Continuou válida, com a medida salva |
+| Teste ampliado | Passou inteiro. As contas fictícias dele foram apagadas |
+| Catálogo | 356 exercícios oficiais, sem mudança |
+| Produção | Mesma versão de antes |
+
+Não foi conferido: o app da Beta 4 instalado no celular com a API nova. No computador, essa combinação funcionou.
+
+As seções abaixo são o roteiro usado e a situação **antes** da execução.
+
+## O que estava no ar antes
 
 | Item | Conferido |
 | --- | --- |
@@ -59,4 +77,4 @@ Parar na primeira falha, sem seguir para o passo seguinte.
 
 ## Autorização necessária
 
-Uma só, para os passos 1 a 9: cópia e ramificação temporária no Neon, migração do banco da Beta, publicação da API da Beta e teste com contas fictícias. **Não inclui** restaurar a cópia, mudar a produção, ligar a IA nem gerar APK.
+Dada pelo responsável em 31/12/2026 e já usada. Uma só, para os passos 1 a 9: cópia e ramificação temporária no Neon, migração do banco da Beta, publicação da API da Beta e teste com contas fictícias. **Não inclui** restaurar a cópia, mudar a produção, ligar a IA nem gerar APK.

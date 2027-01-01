@@ -1,6 +1,6 @@
 # Fim da Fase 2 • Plano até o APK
 
-Situação em 31/12/2026: **plano aprovado pelo responsável; passos 1 (painel do dia) e 3 (revisão e ensaio da publicação) feitos, só no código**. Os demais passos continuam dependendo de autorização própria.
+Situação em 31/12/2026: **plano aprovado pelo responsável; passos 1, 3, 4 e 5 feitos. O banco e a API da Beta estão atualizados; o app novo ainda não chegou ao celular**. Os demais passos continuam dependendo de autorização própria.
 
 ## Resumo
 
@@ -8,7 +8,7 @@ As Etapas 7, 8 e 9 estão no código. A 11 (painel integrado e Readiness) foi en
 
 O plano é fazer uma versão enxuta das duas, sem nota de prontidão, e só então gerar **um APK, a Beta 5**. O que depende de profissional, advogado ou IA paga fica desligado e não segura o APK.
 
-**Conferido em 31/12/2026:** no celular do responsável, o Huawei Health só oferece o Strava em "Compartilhamento e autorização de dados". Sem o Health Connect, a Etapa 10 fica para depois do APK e não o atrasa. O próximo passo é atualizar o banco e a API da Beta.
+**Conferido em 31/12/2026:** no celular do responsável, o Huawei Health só oferece o Strava em "Compartilhamento e autorização de dados". Sem o Health Connect, a Etapa 10 fica para depois do APK e não o atrasa. O banco e a API da Beta foram atualizados no mesmo dia. O próximo passo é a Beta 5.
 
 ## Onde estamos
 
@@ -20,10 +20,9 @@ O plano é fazer uma versão enxuta das duas, sem nota de prontidão, e só ent�
 | 10. Dispositivos | Nada | Tudo |
 | 11. Painel e Readiness | Painel do dia, sem nota | Índice Readiness: exige regra fundamentada, revisão profissional e nova autorização |
 
-**Distância até o celular:** o APK instalado é a Beta 4 (`0914099`). Desde então, só no código, há:
+**Distância até o celular:** o APK instalado é a Beta 4 (`0914099`). Desde então, as 8 migrações e a API nova chegaram à Beta. Falta levar ao celular:
 
-- 8 migrações ainda não aplicadas ao banco da Beta;
-- uma API mais nova que a publicada;
+- as telas e funções das Etapas 7, 8, 9 e 11;
 - fotos, câmera, leitor de código, ditado, lembretes e exclusão de conta, que não podem ser aprovados só no computador.
 
 Dos 73 cenários do [roteiro físico](FIT_SPHERE_PHASE_1_DEVICE.md), 4 estão aprovados. Restam 30 dos 34 críticos. O roteiro agora cobre também as funções da Fase 2.
@@ -89,7 +88,7 @@ Cada passo tem sua própria autorização.
 | 2 | Etapa 10: sono pelo Health Connect. **Adiado para depois do APK** | Eu | Código e migração |
 | 3 | Revisão geral e ensaio da publicação. **Feito** | Eu | Só código |
 | 4 | Enviar à `develop` e conferir o CI. **Feito para `18860f2`** | Eu, com seu OK | GitHub |
-| 5 | Atualizar banco e depois API da Beta | Eu, com seu OK | Beta |
+| 5 | Atualizar banco e depois API da Beta. **Feito** | Eu, com seu OK | Beta |
 | 6 | Gerar a Beta 5 | Eu, com seu OK | 1 build gratuito |
 | 7 | Testar no celular em cinco rodadas curtas | Você, com meu roteiro | Nada |
 | 8 | Corrigir o que aparecer e, se preciso, gerar a Beta 6 | Eu, com seu OK | Código e 1 build |
@@ -126,7 +125,7 @@ O **ensaio da publicação** partiu de um banco com as sete migrações e dados 
 
 **Evidência:** 166 testes do app, 69 da API, 8 da IA simulada, teste ampliado da Beta, TypeScript e exportações Android e web. O ensaio foi local e na versão web. **A Beta real não foi tocada, e falta conferir em Android.**
 
-**Passo 5, em detalhe:** conferido em 31/12/2026, sem mudar nada. O roteiro completo está em [Atualização da Beta](FIT_SPHERE_BETA_UPDATE_PLAN.md).
+**Passo 5, em detalhe:** feito em 31/12/2026. O roteiro e o resultado estão em [Atualização da Beta](FIT_SPHERE_BETA_UPDATE_PLAN.md).
 
 1. Confirmar que o alvo é o banco da Beta e guardar uma cópia para restauração.
 2. Aplicar as migrações. As atuais acrescentam tabelas e colunas, sem apagar dados.
