@@ -8,7 +8,7 @@ As Etapas 7, 8 e 9 estão no código. A 11 (painel integrado e Readiness) foi en
 
 O plano é fazer uma versão enxuta das duas, sem nota de prontidão, e só então gerar **um APK, a Beta 5**. O que depende de profissional, advogado ou IA paga fica desligado e não segura o APK.
 
-O próximo passo não é código: **conferir no celular se o Huawei Health oferece o Health Connect**. Isso decide o caminho da Etapa 10.
+**Conferido em 31/12/2026:** no celular do responsável, o Huawei Health só oferece o Strava em "Compartilhamento e autorização de dados". Sem o Health Connect, a Etapa 10 fica para depois do APK e não o atrasa. O próximo passo é atualizar o banco e a API da Beta.
 
 ## Onde estamos
 
@@ -84,11 +84,11 @@ Cada passo tem sua própria autorização.
 
 | Passo | O que acontece | Quem | Mexe em |
 | --- | --- | --- | --- |
-| 0 | Conferir o Huawei Health no celular | Você | Nada |
+| 0 | Conferir o Huawei Health no celular. **Feito: só aparece o Strava** | Você | Nada |
 | 1 | Etapa 11: painel do dia. **Feito** | Eu | Só código |
-| 2 | Etapa 10: sono pelo Health Connect, se o passo 0 permitir | Eu | Código e migração |
+| 2 | Etapa 10: sono pelo Health Connect. **Adiado para depois do APK** | Eu | Código e migração |
 | 3 | Revisão geral e ensaio da publicação. **Feito** | Eu | Só código |
-| 4 | Enviar à `develop` e conferir o CI | Eu, com seu OK | GitHub |
+| 4 | Enviar à `develop` e conferir o CI. **Feito para `18860f2`** | Eu, com seu OK | GitHub |
 | 5 | Atualizar banco e depois API da Beta | Eu, com seu OK | Beta |
 | 6 | Gerar a Beta 5 | Eu, com seu OK | 1 build gratuito |
 | 7 | Testar no celular em cinco rodadas curtas | Você, com meu roteiro | Nada |
@@ -168,7 +168,7 @@ A Fase 3 deve começar depois do item 2. Ela usa os dados desta fase, e um erro 
 
 ## Decisões do responsável
 
-As decisões 1 a 3 foram **aprovadas em 31/12/2026**. A 4 e a 5 continuam abertas.
+As decisões 1 a 3 foram **aprovadas em 31/12/2026**. A 4 foi respondida no mesmo dia: a opção não aparece, e a Etapa 10 fica para depois do APK. A 5 continua aberta.
 
 1. Aprovar um só APK depois das Etapas 10 e 11 enxutas. Alternativa: gerar a Beta 5 já com as Etapas 7 a 9 e testar o relógio depois, com um APK a mais.
 2. Aprovar o painel **sem** nota de prontidão nesta fase.
@@ -181,3 +181,5 @@ As decisões 1 a 3 foram **aprovadas em 31/12/2026**. A 4 e a 5 continuam aberta
 1. Atualize o Huawei Health e abra "Eu" → "Gerenciamento de privacidade" → "Compartilhamento de dados e autorização". Os nomes podem variar.
 2. Veja se aparece "Health Connect" ou "Conexão Saúde". **Não precisa ligar nada.**
 3. Diga só se a opção aparece. Não envie captura com dados de saúde.
+
+**Resultado em 31/12/2026:** só aparece o Strava. A versão do Huawei Health não foi informada, então não está descartado que outra versão mostre a opção. Conferir de novo ao retomar a Etapa 10.
