@@ -1,6 +1,6 @@
 # Fase 1 • Homologação física da Etapa 6.1
 
-**Seis de 73 cenários físicos aprovados, pelo relato do responsável:** P0-11, P0-13, P0-14 e P0-57 na Beta 4, e P0-58 e P0-59 na Beta 5. Os ensaios parciais estão registrados abaixo. Em 31/12/2026 entraram [16 cenários das funções da Fase 2](#funções-da-fase-2). Este roteiro substitui o procedimento antigo com preview. Usar somente o perfil homologation e o pacote com.gabriel.fitsphereapp.beta após as autorizações do [plano operacional](FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md#plano-operacional). Preparar um Android intermediário e um segundo aparelho para conflitos. Usar contas descartáveis, dados sintéticos e imagens de objetos. Não usar fotos de participantes.
+**Nove de 73 cenários físicos aprovados, pelo relato do responsável:** P0-11, P0-13, P0-14 e P0-57 na Beta 4, e P0-58, P0-59, P1-33, P1-40 e P1-67 na Beta 5. Os ensaios parciais estão registrados abaixo. Em 31/12/2026 entraram [16 cenários das funções da Fase 2](#funções-da-fase-2). Este roteiro substitui o procedimento antigo com preview. Usar somente o perfil homologation e o pacote com.gabriel.fitsphereapp.beta após as autorizações do [plano operacional](FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md#plano-operacional). Preparar um Android intermediário e um segundo aparelho para conflitos. Usar contas descartáveis, dados sintéticos e imagens de objetos. Não usar fotos de participantes.
 
 ## Checklist executável
 
@@ -47,14 +47,14 @@ Preencher uma cópia por tentativa com data, responsável, aparelho, Android, ve
 | P1-30 | Bloquear tela, colocar em segundo plano, ativar economia e repetir após reinício | Tempo reconstituído ao voltar, medir atrasos ou supressão de avisos | — | — | Pendente | Alta |
 | P1-31 | Alternar canal sonoro e silencioso, alterar prazo e cancelar antes do fim | Um alerta autorizado para o prazo atual, nenhum após cancelar | — | — | Pendente | Alta |
 | P1-32 | Negar e revogar notificações | Aviso de indisponibilidade sem bloquear cronômetro | — | — | Pendente | Alta |
-| P1-33 | Ditar em pt-BR números e decimal em silêncio, com ruído e em modo avião | Transcrição revisável, nenhuma gravação de série sem confirmação | — | — | Pendente | Alta |
+| P1-33 | Ditar em pt-BR números e decimal em silêncio, com ruído e em modo avião | Transcrição revisável, nenhuma gravação de série sem confirmação | Funcionou, inclusive com barulho; modo avião na Beta 4 | [Relato na Beta 5](#microfone-e-fotos-na-beta-5-em-31122026) | Aprovado | Alta |
 | P1-34 | Cancelar fala, trocar de app e aguardar limite de 15 s | Captura interrompida, nenhuma alteração automática | — | — | Pendente | Alta |
 | P1-35 | Negar microfone e repetir sem modelo local pt-BR; em Android 12 ou anterior, tentar usar a voz | Erro compreensível e digitação manual disponível | — | — | Pendente | Alta |
 | P1-36 | Filtrar histórico por data e exercício, calendário em virada de mês e fuso | Semana na segunda, datas locais, descanso neutro e sem duplicatas | — | — | Pendente | Alta |
 | P1-37 | Concluir três séries de 10 × 60 kg e aquecimento de 10 × 20 kg em exercício novo | Volume elegível 1.800 kg, melhor série 600 kg, recorde 60 kg | — | — | Pendente | Alta |
 | P1-38 | Tocar barras, mudar período e comparar sem base anterior | Data e valor em texto, sem pontos inventados ou percentual sobre zero | — | — | Pendente | Alta |
 | P1-39 | Registrar peso e cintura em datas distintas offline, comparar, sincronizar e excluir | Unidades corretas, ausência preservada, sem duplicação | — | — | Pendente | Alta |
-| P1-40 | Negar câmera, selecionar duas imagens de objetos da galeria e comparar posições offline | Negação segura, comparação local e originais intactos | — | — | Pendente | Alta |
+| P1-40 | Negar câmera, selecionar duas imagens de objetos da galeria e comparar posições offline | Negação segura, comparação local e originais intactos | Câmera negada e comparação em modo avião corretas | [Relato na Beta 5](#microfone-e-fotos-na-beta-5-em-31122026) | Aprovado | Alta |
 | P1-41 | Navegar com TalkBack, texto ampliado, teclado e botão voltar | Foco previsível, opções e gráficos anunciados, controles alcançáveis sem depender da cor | — | — | Pendente | Alta |
 
 ## P2 — Desempenho e acabamento
@@ -100,7 +100,7 @@ Testar na Beta 5 (versionCode 5, commit `24cd837`). Nenhuma destas funções est
 | P1-64 | Baixar meus dados com um registro pendente, com e sem internet. | O arquivo abre e traz o que está na conta. O app avisa quando falta algo do aparelho. Sem internet, não cria arquivo. | — | — | Pendente | Alta |
 | P1-65 | Buscar dois alimentos na tabela, salvar, corrigir, repetir, favoritar e excluir. Deixar valores em branco. | Totais corretos. O que está em branco aparece como não informado, nunca como zero. | — | — | Pendente | Alta |
 | P1-66 | Ler um código de barras com a câmera, negar a câmera e digitar o código. | Leitura correta. Sem câmera, a digitação funciona. Com a consulta desligada, a opção não aparece. | — | — | Pendente | Alta |
-| P1-67 | Ditar uma refeição em silêncio, com ruído e em modo avião. Negar o microfone. | O texto pode ser revisto e nada é salvo sozinho. A digitação continua disponível. | — | — | Pendente | Alta |
+| P1-67 | Ditar uma refeição em silêncio, com ruído e em modo avião. Negar o microfone. | O texto pode ser revisto e nada é salvo sozinho. A digitação continua disponível. | Funcionou com barulho e com o microfone negado | [Relato na Beta 5](#microfone-e-fotos-na-beta-5-em-31122026) | Aprovado | Alta |
 | P1-68 | Registrar noite que cruza a meia-noite, cochilo e horário sobreposto. Corrigir e excluir. | O dia é o de acordar. A sobreposição é recusada, sem apagar nada. | — | — | Pendente | Alta |
 | P1-69 | Responder o check-in de hoje e o de ontem em partes, corrigir e limpar respostas. | Cada resposta fica no dia certo. Pergunta sem resposta não vira valor. | — | — | Pendente | Alta |
 | P1-70 | Abrir o painel e o histórico com dias vazios, com treino aberto e na virada do dia. | Valores iguais aos das áreas de origem. "Não registrado" e "Ainda não carregado" são distinguíveis. | — | — | Pendente | Alta |
@@ -289,7 +289,7 @@ O comando de voz do treino precisa começar pelas repetições. Falar só a carg
 
 ### Microfone e fotos na Beta 5 em 31/12/2026
 
-Mesmo APK (versionCode 5). Depois do ensaio acima, o responsável relatou que "o microfone e o cofre de fotos está funcionando perfeitamente" no celular. O relato é geral: não diz quais passos da rodada 3 foram feitos. **Nenhum cenário foi aprovado ainda.** Falta confirmar câmera negada, comparação em modo avião, fala com ruído e microfone negado. A conferência das fotos na segunda conta (P0-18) fica para a rodada 4.
+Mesmo APK (versionCode 5). Depois do ensaio acima, o responsável relatou que "o microfone e o cofre de fotos está funcionando perfeitamente" no celular. Depois, perguntado sobre câmera negada, comparação em modo avião, voz com barulho e microfone negado, respondeu "Sim todos certos". Sem capturas nem medidas. **P1-33, P1-40 e P1-67 aprovados por esse relato.** Continuam abertos: P0-18, até conferir as fotos na segunda conta (rodada 4); P1-34, por não incluir a troca de app durante a fala; e P1-66, pois a leitura de código de barras está desligada.
 
 Parar diante de contato com produção, migração destrutiva, exposição de credenciais ou fotos, acesso cruzado, perda de séries ou sessões, sincronização destrutiva, corrupção, duplicação persistente, abertura instável ou autenticação inviável. Qualquer prioridade pode revelar um bloqueador. Restringir distribuição, preservar fila e evidências, isolar o serviço de testes e aplicar o procedimento de reversão do plano.
 

@@ -1,6 +1,6 @@
 # Fim da Fase 2 • Plano até o APK
 
-Situação em 31/12/2026: **plano aprovado pelo responsável; passos 1 e 3 a 6 feitos. A Beta 5 está instalada no celular, e as rodadas 1 e 2 foram aprovadas; faltam três**. Os demais passos continuam dependendo de autorização própria.
+Situação em 31/12/2026: **plano aprovado pelo responsável; passos 1 e 3 a 6 feitos. A Beta 5 está instalada no celular, e as rodadas 1, 2 e 3 foram aprovadas; faltam duas**. Os demais passos continuam dependendo de autorização própria.
 
 ## Resumo
 
@@ -25,7 +25,7 @@ O plano é fazer uma versão enxuta das duas, sem nota de prontidão, e só ent�
 - as telas e funções das Etapas 7, 8, 9 e 11;
 - fotos, câmera, leitor de código, ditado, lembretes e exclusão de conta, que não podem ser aprovados só no computador.
 
-Dos 73 cenários do [roteiro físico](FIT_SPHERE_PHASE_1_DEVICE.md), 6 estão aprovados. Restam 28 dos 34 críticos. O roteiro agora cobre também as funções da Fase 2.
+Dos 73 cenários do [roteiro físico](FIT_SPHERE_PHASE_1_DEVICE.md), 9 estão aprovados: 6 críticos e 3 de prioridade alta. Restam 28 dos 34 críticos. O roteiro agora cobre também as funções da Fase 2.
 
 ## Etapa 10: começar pelo Health Connect
 
@@ -155,7 +155,7 @@ O arquivo foi lido, não executado. A instalação por cima da Beta 4 foi confir
 | --- | --- |
 | 1. Instalar por cima da Beta 4. **Aprovada** | Treinos, fichas e fotos antigas continuam lá? |
 | 2. Um dia em modo avião. **Aprovada** | Treino, refeição, água, sono e check-in ficam salvos e chegam uma vez só? |
-| 3. Câmera, fotos, código de barras e ditado | Funcionam no aparelho e sem expor imagens? |
+| 3. Câmera, fotos, código de barras e ditado. **Aprovada, sem o código de barras, que está desligado** | Funcionam no aparelho e sem expor imagens? |
 | 4. Duas contas, sair, baixar dados e excluir conta | Uma conta nunca vê a outra, e excluir apaga mesmo? |
 | 5. Lembretes, leitor de tela, letra grande e relógio | Avisos chegam na hora, e tudo é legível e alcançável? |
 
