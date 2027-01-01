@@ -1,6 +1,6 @@
 # Etapa 12 • Plano da geração de treinos
 
-Situação em 01/01/2027: **decisões 1, 2 e 3 aprovadas e parte 1 pronta só no código, desligada.** Veja o [resultado](#parte-1-o-que-foi-feito). As partes 2, 3 e 4 aguardam autorização. Não substitui a revisão de um profissional de Educação Física nem a revisão jurídica.
+Situação em 01/01/2027: **decisões 1, 2 e 3 aprovadas e partes 1 e 2 prontas só no código, desligadas.** Veja o que foi feito nas partes [1](#parte-1-o-que-foi-feito) e [2](#parte-2-o-que-foi-feito). As partes 3 e 4 aguardam autorização. Não substitui a revisão de um profissional de Educação Física nem a revisão jurídica.
 
 ## Resumo
 
@@ -170,6 +170,19 @@ Só no computador. Nada foi enviado, publicado ou ligado.
 
 - Sem equipamento, não há opção segura para bíceps, e iniciantes também ficam sem tríceps. O app avisa.
 - Exercícios com elástico preso na porta ficaram de fora, porque o perfil não pergunta se há onde prender.
-- No editor, a comparação de tempo atual só funciona quando cada série informa a duração. A parte 2 precisa usar o tempo calculado pelo servidor.
+- No editor, a comparação de tempo só funciona quando cada série informa a duração. A tela da sugestão usa o tempo calculado pelo servidor; depois de abrir no editor, essa estimativa não aparece.
 
 **Para ligar na Beta, com autorização própria:** publicar a API, importar o catálogo de novo, conferir 378 exercícios com o teste remoto e só então ligar a configuração. Sem importar, as fichas para casa saem incompletas.
+
+## Parte 2: o que foi feito
+
+Só no computador, em 01/01/2027. O celular só recebe a tela em um próximo APK.
+
+- **"Montar com meu perfil"** aparece em Minhas fichas, e só quando o servidor informa que o recurso está ligado. Com ele desligado, ou com um servidor antigo, nada muda.
+- **Antes da sugestão**, a tela mostra o perfil usado e o aviso de saúde. Se faltar resposta, diz qual e abre o perfil.
+- **Na sugestão:** por que a semana foi dividida assim, por que essas repetições, o motivo de cada exercício, os avisos, o tempo por treino e as séries por semana. Traz a marca "em revisão".
+- **Trocar:** até seis opções do mesmo grupo, com as mesmas regras e sem repetir exercício no dia. O tempo é recalculado. Dá para voltar ao primeiro.
+- **Salvar ficha** cria uma ficha inativa. A ativa não muda. **Abrir no editor** permite mudar o resto antes de salvar.
+- Precisa de internet. Se ela cair ao salvar, a sugestão e as trocas continuam na tela. Sair com trocas feitas pede confirmação.
+
+**Conferência:** testes automáticos e ensaio no navegador em tamanho de celular, com conta fictícia e banco isolado: perfil vazio, sugestão, troca, toque duplo em Salvar, queda de internet, editor, recurso desligado e servidor antigo. O ensaio achou um exercício repetido nas opções de troca, já corrigido. **Falta testar no celular.**
