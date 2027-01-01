@@ -1,6 +1,6 @@
 # Etapa 13 • Plano da progressão de treinos
 
-Situação em 01/01/2027: **plano escrito, aguardando aprovação. Nenhum código mudou.** Não substitui a revisão de um profissional de Educação Física nem a revisão jurídica.
+Situação em 01/01/2027: **plano aprovado. [Parte 1](#parte-1-o-que-foi-feito) pronta, só no computador, desligada e sem tela.** Não substitui a revisão de um profissional de Educação Física nem a revisão jurídica.
 
 ## Resumo
 
@@ -157,3 +157,32 @@ Na [matriz de aceite](FIT_SPHERE_ACCEPTANCE.md), a Etapa 13 pede ajustar a carga
 2. Aprovar a **parte 1**, só no servidor, desligada e sem tela.
 3. Confirmar que os números valem como rascunho até a revisão profissional.
 4. Juntar estas regras ao documento da Etapa 12, para uma revisão só. Recomendo sim, se ele ainda não foi enviado.
+
+As decisões 1, 2 e 3 foram aprovadas em 01/01/2027. A 4 continua em aberto.
+
+## Parte 1: o que foi feito
+
+Só no computador, em 01/01/2027. Nada foi enviado, publicado ou ligado.
+
+- **Regras versão 1** em [progression.js](../backend/src/catalog/progression.js). Para cada exercício da ficha, respondem subir, manter, guardar a carga usada, escolher ou não sugerir, sempre com o motivo.
+- `GET /api/v1/plans/:id/progression` calcula a resposta com os dois últimos treinos finalizados. **Não salva nada** e não cria tabela.
+- Informa em quais treinos se baseou, para o app esconder a sugestão quando houver um treino mais novo ainda não enviado.
+- **Desligado por padrão.** Só funciona com `LOAD_SUGGESTIONS=true` no servidor, separado da sugestão de ficha.
+
+**Decisões que o plano não trazia e também precisam de revisão profissional:**
+
+- **Elástico, kettlebell e bola não têm passo.** O app diz que não sabe o próximo peso, em vez de inventar um.
+- Uma pausa de mais de 21 dias **entre** os dois treinos também quebra a sequência.
+- Para sugerir baixar, os dois treinos precisam ter a mesma carga. Um treino ruim depois de um aumento não basta.
+- Série que faltou impede o aumento. Basta uma série com esforço máximo para segurar.
+- A carga mais leve é arredondada para um peso provável. De 100 kg depois de uma pausa, 90 kg; de 40 kg, 35 kg.
+- Se a ficha já pede mais, ou já está mais leve, o app não insiste.
+- Com assistência, mais leve significa mais ajuda.
+
+**Conferência:** casos à mão para as tabelas, inclusive nos limites, e 30.000 históricos sorteados: nunca mais de um passo, nunca carga negativa, nunca subir com poucos dados. Na API: duas contas separadas, treino enviado com atraso, treino aberto, aquecimento, exercício repetido e ficha intacta. Com um ano de treinos, a resposta ficou abaixo de 1 segundo no computador.
+
+**Limites conhecidos:**
+
+- O histórico é de cada treino da ficha. Ficha duplicada ou nova começa sem histórico, e o mesmo exercício em outro treino não conta.
+- Corrigir o tamanho do passo, recusar, aceitar e desfazer ficam para a parte 2.
+- Depois de aceitar uma meta nova, a tela da parte 2 terá de aguardar o próximo treino antes de sugerir de novo.

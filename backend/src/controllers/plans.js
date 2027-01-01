@@ -5,6 +5,7 @@ import { asyncHandler, HttpError, parseOrThrow, uuidSchema, paginationFromQuery 
 import { options } from "../catalog/data.js";
 import { rankAlternatives } from "../catalog/compatibility.js";
 import { poolIds, suggest } from "../catalog/generator.js";
+import { advise, notice, version as rules } from "../catalog/progression.js";
 import { env } from "../config/env.js";
 import {
   mutation,
@@ -481,5 +482,59 @@ get("/suggestion", async (db, userId) => {
       available: rows.map((x) => x.id),
     },
   );
+});
+// Last two finished workouts of each exercise, kept apart by workout of the plan. Warm-ups stay out.
+const recent = (db, userId, templateIds) => db.$queryRaw`
+  SELECT * FROM (
+    SELECT w.id, w.template_id AS "templateId", w.finished_at AS at, e.exercise_id AS "exerciseId",
+      count(DISTINCT e.id) > 1 AS repeated,
+      json_agg(json_build_object('repetitions', s.repetitions, 'seconds', s.seconds, 'weightKg', s.weight_kg,
+        'addedKg', s.added_kg, 'assistanceKg', s.assistance_kg, 'rir', s.rir, 'rpe', s.rpe)
+        ORDER BY e."order", s.set_number) AS sets,
+      row_number() OVER (PARTITION BY w.template_id, e.exercise_id ORDER BY w.finished_at DESC, w.id DESC) AS n
+    FROM workouts w
+    JOIN workout_exercises e ON e.workout_id = w.id
+    JOIN workout_sets s ON s.workout_exercise_id = e.id AND s.completed AND s.kind = 'work'
+    WHERE w.user_id = ${userId}::uuid AND w.template_id = ANY(${templateIds}::uuid[]) AND w.finished_at IS NOT NULL
+    GROUP BY w.id, e.exercise_id
+  ) x WHERE n <= 2 ORDER BY n`;
+// Only suggests, like the route above. The plan changes only when the person saves it.
+get("/:id/progression", async (db, userId, req) => {
+  if (!env.LOAD_SUGGESTIONS) return { status: "unavailable" };
+  const plan = await detail(db, userId, req.params.id);
+  const key = (...ids) => ids.join();
+  const history = Map.groupBy(
+    await recent(db, userId, plan.workouts.map((w) => w.id)),
+    (x) => key(x.templateId, x.exerciseId),
+  );
+  const now = Date.now();
+  return {
+    status: "ready",
+    version: rules,
+    notice,
+    planId: plan.id,
+    planVersion: plan.version,
+    workouts: plan.workouts.map((w) => ({
+      workoutId: w.id,
+      exercises: w.exercises.map(({ exerciseId, exercise, order, sets }) => {
+        const sessions = history.get(key(w.id, exerciseId)) ?? [];
+        return {
+          exerciseId,
+          order,
+          // The app hides the suggestion when it holds a newer workout that was not sent yet.
+          basedOn: sessions.map(({ id, at }) => ({ workoutId: id, at })),
+          ...advise({
+            tracking: exercise.tracking,
+            equipment: exercise.equipment,
+            archived: !!exercise.archivedAt,
+            repeated: w.exercises.filter((x) => x.exerciseId === exerciseId).length > 1,
+            sets: sets.map(cleanSet),
+            sessions,
+            now,
+          }),
+        };
+      }),
+    })),
+  };
 });
 get("/:id", (db, userId, req) => detail(db, userId, req.params.id));

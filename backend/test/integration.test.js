@@ -1989,24 +1989,28 @@ test("export: every kind of account data, nothing secret and nothing from others
     assert.ok(!text.includes(secret));
   assert.ok(!text.includes(b.user.id) && !text.includes("bob@example.org"));
 });
+// A fresh HTTP instance keeps the real request limiter enabled without sharing its count.
+async function restart(name) {
+  await new Promise((resolve) => server.close(resolve));
+  server = (await import("../src/app.js?" + name)).default.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  base = "http://127.0.0.1:" + server.address().port + "/api/v1";
+}
+// Created in the database: the suite already used up the real sign-up limit.
+async function account(name) {
+  const { createAccessToken } = await import("../src/lib/jwt.js");
+  const user = await prisma.user.create({ data: { name, email: name + "@example.org", passwordHash: "-" } });
+  const session = await prisma.authSession.create({
+    data: { userId: user.id, expiresAt: new Date(Date.now() + 3600000) },
+  });
+  return { user, accessToken: createAccessToken(user, session.id) };
+}
 test("suggested plans: off by default, isolated by account, nothing saved and accepted by the editor", async () => {
   const { env } = await import("../src/config/env.js");
   const { planDraft, validateMode } = await import("../src/controllers/plans.js");
   const { goals, suggest } = await import("../src/catalog/generator.js");
   const path = "/plans/suggestion";
-  const { createAccessToken } = await import("../src/lib/jwt.js");
-  await new Promise((resolve) => server.close(resolve));
-  server = (await import("../src/app.js?suggestion")).default.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  base = "http://127.0.0.1:" + server.address().port + "/api/v1";
-  // Created in the database: the suite already used up the real sign-up limit.
-  const account = async (name) => {
-    const user = await prisma.user.create({ data: { name, email: name + "@example.org", passwordHash: "-" } });
-    const session = await prisma.authSession.create({
-      data: { userId: user.id, expiresAt: new Date(Date.now() + 3600000) },
-    });
-    return { user, accessToken: createAccessToken(user, session.id) };
-  };
+  await restart("suggestion");
   const c = await account("cora"),
     d = await account("davi");
   await get(null, path, 401);
@@ -2100,5 +2104,152 @@ test("suggested plans: off by default, isolated by account, nothing saved and ac
     assert.ok(Math.max(...times) < 1000);
   } finally {
     env.PLAN_SUGGESTIONS = false;
+  }
+});
+test("next load: off by default, isolated, late workouts, open and warm-up sets ignored, nothing changed", async () => {
+  const { env } = await import("../src/config/env.js");
+  const { startPlan } = await import("../../frontend/src/utils/execution.ts");
+  const { numbers } = await import("../../frontend/src/utils/plans.ts");
+  await restart("progression");
+  const c = await account("elis"),
+    d = await account("fabio");
+  const bar = catalog.find((e) => e.tracking === "Carga e repetições" && e.equipment.includes("Barra reta"));
+  const plank = catalog.find((e) => e.tracking === "Tempo" && e.equipment.join() === "Peso corporal");
+  const range = { repetitions: 8, maxReps: 12 };
+  const draft = (weightKg) => ({
+    ...planBase,
+    available: [1, 3],
+    workouts: [1, 3].map((weekday) => ({
+      name: "Treino " + weekday,
+      weekdays: [weekday],
+      exercises: [
+        {
+          exerciseId: bar.id,
+          sets: [{ ...range, kind: "warmup", weightKg: 20 }, ...Array(3).fill({ ...range, weightKg })],
+        },
+        { exerciseId: plank.id, sets: Array(2).fill({ seconds: 30 }) },
+      ],
+    })),
+  });
+  let plan = await post(c, "/plans", draft(null));
+  const other = await post(d, "/plans", draft(40));
+  const url = "/plans/" + plan.id + "/progression";
+  // A workout as the app creates it, finished some days ago.
+  const train = async (user, from, index, ago, reps, kg, change = () => {}) => {
+    const block = from.workouts[index];
+    const run = startPlan(from, block, randomUUID, numbers);
+    run.ended = Date.now() - ago * 86400000;
+    run.started = run.ended - 3600000;
+    run.items[0].sets = [
+      done({ kind: "warmup", weightKg: 20, repetitions: 30 }),
+      ...reps.map((repetitions) => done({ kind: "work", weightKg: kg, repetitions })),
+    ];
+    change(run);
+    await pushRun(JSON.parse(JSON.stringify(run)), 0, 200, randomUUID(), user);
+    return run;
+  };
+  await get(null, url, 401);
+  assert.deepEqual(await get(c, url), { status: "unavailable" });
+  try {
+    env.LOAD_SUGGESTIONS = true;
+    await get(d, url, 404);
+    await get(c, "/plans/" + other.id + "/progression", 404);
+    await get(c, "/plans/x/progression", 400);
+    const ask = async (index = 0, item = 0) => (await get(c, url)).workouts[index].exercises[item];
+    assert.equal((await ask()).reason, "no_history");
+
+    await train(c, plan, 0, 9, [10, 10, 9], 40);
+    const first = await ask();
+    assert.deepEqual([first.action, first.options], ["save", [{ kind: "save", set: { weightKg: 40 } }]]);
+    assert.equal(first.exerciseId, bar.id);
+    // The other day of the same plan and the other account have their own history.
+    assert.equal((await ask(1)).reason, "no_history");
+    await train(d, other, 0, 2, [12, 12, 12], 40);
+    await train(d, other, 0, 5, [12, 12, 12], 40);
+
+    const saved = draft(40);
+    saved.workouts.forEach((w, i) => (w.id = plan.workouts[i].id));
+    plan = await put4(c, "/plans/" + plan.id, { ...saved, version: 1 });
+    assert.equal((await ask()).reason, "in_range");
+    const recent = await train(c, plan, 0, 2, [12, 12, 12], 40);
+    assert.equal((await ask()).reason, "repeat");
+    // Sent late from another phone: it belongs between the two, by date and not by arrival.
+    const late = await train(c, plan, 0, 5, [12, 12, 12], 40);
+    const before = await get(c, "/plans/" + plan.id);
+    const up = await ask();
+    assert.deepEqual([up.action, up.options], ["up", [{ kind: "up", set: { weightKg: 42.5 } }]]);
+    assert.deepEqual(up.basedOn.map((x) => x.workoutId), [recent.id, late.id]);
+    assert.equal(up.basedOn[0].at, new Date(recent.ended).toISOString());
+    // An unfinished workout and sets that were not completed do not count.
+    await train(c, plan, 0, 1, [1, 1, 1], 90, (run) => {
+      run.ended = null;
+    });
+    await train(c, plan, 0, 1, [1, 1, 1], 90, (run) => {
+      run.items[0].sets.slice(1).forEach((s) => (s.done = false));
+    });
+    assert.deepEqual(await ask(), up);
+    assert.equal((await ask(0, 1)).reason, "no_history");
+    // Reading never changes the plan, and turning the feature off hides it again.
+    const answer = await get(c, url);
+    assert.deepEqual([answer.version, answer.planVersion, answer.planId], [1, plan.version, plan.id]);
+    assert.ok(answer.notice);
+    assert.deepEqual(await get(c, "/plans/" + plan.id), before);
+    // The suggested value is accepted by the usual save, and is not suggested again.
+    const raised = structuredClone(saved);
+    raised.workouts[0].exercises[0].sets.slice(1).forEach((s) => Object.assign(s, { ...up.options[0].set }));
+    plan = await put4(c, "/plans/" + plan.id, { ...raised, version: plan.version });
+    const next = (await get(c, "/plans/" + plan.id)).workouts[0].exercises[0].sets;
+    assert.deepEqual(next.map((s) => Number(s.weightKg)), [20, 42.5, 42.5, 42.5]);
+    assert.equal((await ask()).reason, "already");
+    assert.equal((await get(d, "/plans/" + other.id + "/progression")).workouts[0].exercises[0].action, "up");
+
+    // The same exercise done twice in one workout cannot be compared.
+    await train(c, plan, 0, 0.5, [12, 12, 12], 40, (run) => {
+      const copy = structuredClone(run.items[0]);
+      copy.id = randomUUID();
+      copy.sets.forEach((s) => (s.id = randomUUID()));
+      run.items.push(copy);
+    });
+    assert.equal((await ask()).reason, "repeated");
+
+    // One year, six workouts a week, eight exercises and four sets.
+    const moves = catalog.filter((e) => e.tracking === "Carga e repetições").slice(0, 8);
+    const big = await post(d, "/plans", {
+      ...planBase,
+      available: [1, 2, 3, 4, 5, 6],
+      workouts: [1, 2, 3, 4, 5, 6].map((x) => ({
+        name: "Dia " + x,
+        weekdays: [x],
+        exercises: moves.map((e) => ({ exerciseId: e.id, sets: Array(4).fill({ ...range, weightKg: 40 }) })),
+      })),
+    });
+    const workouts = [],
+      exercises = [],
+      rows = [];
+    for (let i = 0; i < 312; i++) {
+      const id = randomUUID(),
+        at = new Date(Date.now() - (i + 1) * 86400000);
+      workouts.push({ id, userId: d.user.id, name: "x", templateId: big.workouts[i % 6].id, startedAt: at, finishedAt: at });
+      moves.forEach((e, order) => {
+        const item = randomUUID();
+        exercises.push({ id: item, workoutId: id, exerciseId: e.id, exerciseName: e.name, order });
+        for (let n = 1; n <= 4; n++)
+          rows.push({ workoutExerciseId: item, setNumber: n, weightKg: 40, repetitions: 12, completed: true });
+      });
+    }
+    await prisma.workout.createMany({ data: workouts });
+    await prisma.workoutExercise.createMany({ data: exercises });
+    await prisma.workoutSet.createMany({ data: rows });
+    const times = [];
+    for (let i = 0; i < 20; i++) {
+      const start = performance.now();
+      const r = await get(d, "/plans/" + big.id + "/progression");
+      times.push(performance.now() - start);
+      assert.ok(r.workouts.every((w) => w.exercises.length === 8 && w.exercises.every((e) => e.basedOn.length === 2)));
+    }
+    console.log("Progression HTTP ms", { max: Math.max(...times) });
+    assert.ok(Math.max(...times) < 1000);
+  } finally {
+    env.LOAD_SUGGESTIONS = false;
   }
 });

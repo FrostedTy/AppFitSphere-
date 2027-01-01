@@ -42,6 +42,11 @@ const envSchema = z
       .enum(["true", "false"])
       .default("false")
       .transform((x) => x === "true"),
+    // Next load of each exercise. Same condition: off in production until the rules are reviewed.
+    LOAD_SUGGESTIONS: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((x) => x === "true"),
     MAX_IMAGE_SIZE_BYTES: z.coerce
       .number()
       .int()
