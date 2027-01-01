@@ -2,6 +2,8 @@
 
 Situação em 31/12/2026: **plano aprovado pelo responsável; passos 1 e 3 a 6 feitos. A Beta 5 está instalada no celular, e as rodadas 1, 2 e 3 foram aprovadas; faltam duas**. Os demais passos continuam dependendo de autorização própria.
 
+**Mudança em 01/01/2027:** o responsável decidiu avançar no desenvolvimento e deixar as rodadas 4 e 5 e a burocracia para os [testes finais](FIT_SPHERE_FINAL_CHECKLIST.md).
+
 ## Resumo
 
 As Etapas 7, 8 e 9 estão no código. A 11 (painel integrado e Readiness) foi entregue em parte, com o painel do dia. **A 10 (relógio e outros dispositivos) ainda não começou.**
@@ -176,7 +178,7 @@ Use uma conta de teste para excluir conta e apagar dados, **nunca a sua**. A edi
 2. **Homologada:** cinco rodadas feitas e todos os cenários críticos aplicáveis aprovados no celular.
 3. **Pronta para o público:** só na Fase 5, com revisões jurídica, de saúde e de nutrição, política publicada, idade mínima e resposta da Unicamp.
 
-A Fase 3 deve começar depois do item 2. Ela usa os dados desta fase, e um erro de base se espalharia.
+A recomendação era começar a Fase 3 depois do item 2, porque ela usa os dados desta fase, e um erro de base se espalharia. Em 01/01/2027, o responsável decidiu seguir antes disso. A Fase 2 continua sem homologação até os [testes finais](FIT_SPHERE_FINAL_CHECKLIST.md).
 
 ## Decisões do responsável
 
