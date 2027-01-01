@@ -1,6 +1,6 @@
 # Fase 1 • Homologação física da Etapa 6.1
 
-**Quatro de 73 cenários físicos aprovados, pelo relato do responsável na Beta 4:** P0-11, P0-13, P0-14 e P0-57. Os ensaios parciais estão registrados abaixo. Em 31/12/2026 entraram [16 cenários das funções da Fase 2](#funções-da-fase-2). Este roteiro substitui o procedimento antigo com preview. Usar somente o perfil homologation e o pacote com.gabriel.fitsphereapp.beta após as autorizações do [plano operacional](FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md#plano-operacional). Preparar um Android intermediário e um segundo aparelho para conflitos. Usar contas descartáveis, dados sintéticos e imagens de objetos. Não usar fotos de participantes.
+**Cinco de 73 cenários físicos aprovados, pelo relato do responsável:** P0-11, P0-13, P0-14 e P0-57 na Beta 4, e P0-58 na Beta 5. Os ensaios parciais estão registrados abaixo. Em 31/12/2026 entraram [16 cenários das funções da Fase 2](#funções-da-fase-2). Este roteiro substitui o procedimento antigo com preview. Usar somente o perfil homologation e o pacote com.gabriel.fitsphereapp.beta após as autorizações do [plano operacional](FIT_SPHERE_STAGE_6_1_PREBUILD_REPORT.md#plano-operacional). Preparar um Android intermediário e um segundo aparelho para conflitos. Usar contas descartáveis, dados sintéticos e imagens de objetos. Não usar fotos de participantes.
 
 ## Checklist executável
 
@@ -91,7 +91,7 @@ Testar na Beta 5 (versionCode 5, commit `24cd837`). Nenhuma destas funções est
 
 | ID | Procedimento | Esperado | Observado | Evidência | Situação | Gravidade |
 |---|---|---|---|---|---|---|
-| P0-58 | Instalar a Beta 5 por cima da Beta 4, com um treino ainda não enviado e fotos de objetos guardadas. | Conta, fichas, histórico, perfil e fotos continuam. O treino pendente é enviado uma vez. | — | — | Pendente | Crítica |
+| P0-58 | Instalar a Beta 5 por cima da Beta 4, com um treino ainda não enviado e fotos de objetos guardadas. | Conta, fichas, histórico, perfil e fotos continuam. O treino pendente é enviado uma vez. | Tudo preservado; treino pendente apareceu uma vez | [Relato na Beta 5](#instalação-da-beta-5-em-31122026) | Aprovado | Crítica |
 | P0-59 | Em modo avião, registrar treino, refeição, água, metas, peso, sono e check-in. Forçar a parada, reabrir e só depois ligar a rede. | Tudo continua no aparelho e chega uma vez só à conta. | — | — | Pendente | Crítica |
 | P0-60 | Tentar registrar medida, sono e check-in antes de autorizar. Autorizar, registrar, retirar mantendo os dados e, em outra conta descartável, retirar apagando. | Nada é salvo sem autorização. A retirada respeita a escolha feita. | — | — | Pendente | Crítica |
 | P0-61 | Registrar tudo na conta A, sair e entrar na B, com lembretes ligados na A. | B não vê diário, água, metas, sono, check-in, painel nem lembretes da A. | — | — | Pendente | Crítica |
@@ -262,11 +262,7 @@ App da Beta 4 (`0914099`) e app atual, na versão web de desenvolvimento, com a 
 
 ### Instalação da Beta 5 em 31/12/2026
 
-Build 1.0.0, versionCode 5, commit `24cd837`. O responsável confirmou que "os treinos, fichas e fotos continuaram lá" depois da atualização. Sem capturas nem contagens. Nenhum cenário foi aprovado.
-
-| Cenário | Coberto pelo relato | Falta para aprovar |
-|---|---|---|
-| P0-58 | Treinos, fichas e fotos preservados. Um treino feito em modo avião antes da instalação apareceu uma vez só. | Conferir se o perfil continua preenchido. |
+Build 1.0.0, versionCode 5, commit `24cd837`. O responsável confirmou que "os treinos, fichas e fotos continuaram lá" depois da atualização. Sem capturas nem contagens. Depois, confirmou que um treino feito em modo avião antes da instalação apareceu uma vez só e que o perfil continua preenchido. **P0-58 aprovado por esse relato.**
 
 O responsável também relatou que a opção de foto do prato sumiu e que o ditado não calcula as calorias. É o comportamento esperado com a IA desligada. O cálculo depende do [teste curto da IA](FIT_SPHERE_MEAL_AI_TEST.md#teste-curto-5-refeições).
 

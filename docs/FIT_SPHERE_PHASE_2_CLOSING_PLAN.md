@@ -1,6 +1,6 @@
 # Fim da Fase 2 • Plano até o APK
 
-Situação em 31/12/2026: **plano aprovado pelo responsável; passos 1 e 3 a 6 feitos. A Beta 5 está gerada e conferida; faltam os testes no celular**. Os demais passos continuam dependendo de autorização própria.
+Situação em 31/12/2026: **plano aprovado pelo responsável; passos 1 e 3 a 6 feitos. A Beta 5 está instalada no celular, e a rodada 1 foi aprovada; faltam quatro rodadas**. Os demais passos continuam dependendo de autorização própria.
 
 ## Resumo
 
@@ -25,7 +25,7 @@ O plano é fazer uma versão enxuta das duas, sem nota de prontidão, e só ent�
 - as telas e funções das Etapas 7, 8, 9 e 11;
 - fotos, câmera, leitor de código, ditado, lembretes e exclusão de conta, que não podem ser aprovados só no computador.
 
-Dos 73 cenários do [roteiro físico](FIT_SPHERE_PHASE_1_DEVICE.md), 4 estão aprovados. Restam 30 dos 34 críticos. O roteiro agora cobre também as funções da Fase 2.
+Dos 73 cenários do [roteiro físico](FIT_SPHERE_PHASE_1_DEVICE.md), 5 estão aprovados. Restam 29 dos 34 críticos. O roteiro agora cobre também as funções da Fase 2.
 
 ## Etapa 10: começar pelo Health Connect
 
@@ -145,7 +145,7 @@ O **ensaio da publicação** partiu de um banco com as sete migrações e dados 
 | Tamanho | 105.760.252 bytes, cerca de 25 MB a mais, quase tudo do leitor de código de barras |
 | SHA-256 | `41881E82158F880200F683A8F7C1F2BCF2603E6085FE1EADAFA6A43EF2B1711B` |
 
-O arquivo foi lido, não executado. A instalação por cima da Beta 4 ainda precisa ser confirmada no aparelho (P0-58).
+O arquivo foi lido, não executado. A instalação por cima da Beta 4 foi confirmada no aparelho pelo relato do responsável (P0-58).
 
 **Sobre o número de APKs:** o Health Connect só pode ser testado no celular. Prever uma correção depois da Beta 5 é realista. O [plano gratuito do Expo](https://expo.dev/pricing) informa 15 builds Android por mês; conferir antes de usar.
 
@@ -153,7 +153,7 @@ O arquivo foi lido, não executado. A instalação por cima da Beta 4 ainda prec
 
 | Rodada | Principal pergunta |
 | --- | --- |
-| 1. Instalar por cima da Beta 4 | Treinos, fichas e fotos antigas continuam lá? |
+| 1. Instalar por cima da Beta 4. **Aprovada** | Treinos, fichas e fotos antigas continuam lá? |
 | 2. Um dia em modo avião | Treino, refeição, água, sono e check-in ficam salvos e chegam uma vez só? |
 | 3. Câmera, fotos, código de barras e ditado | Funcionam no aparelho e sem expor imagens? |
 | 4. Duas contas, sair, baixar dados e excluir conta | Uma conta nunca vê a outra, e excluir apaga mesmo? |
