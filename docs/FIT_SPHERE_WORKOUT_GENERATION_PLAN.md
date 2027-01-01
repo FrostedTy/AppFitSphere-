@@ -82,8 +82,8 @@ Com dias seguidos, a regra evita repetir o mesmo grupo principal. Se não der, o
 - **Carga:** fica em branco. O app não sabe quanto a pessoa levanta e não inventa. Orienta a terminar com cerca de 2 ou 3 repetições sobrando.
 - **Tempo:** séries, descanso e transições. Se não couber, saem primeiro os exercícios de braço, panturrilha e abdômen, depois séries. O app mostra o que ficou abaixo da meta.
 - **Condicionamento:** o catálogo quase não tem exercícios aeróbicos. A tela dirá que a ficha cobre só a parte muscular.
-- **Nunca entram:** bloqueados, rejeitados, arquivados, exercícios sem o equipamento informado, saltos e movimentos avançados para iniciantes.
-- **Favoritos** desempatam a escolha. Os marcados como "evitar" só entram se não houver outro, com aviso.
+- **Nunca entram:** bloqueados, rejeitados, marcados como "evitar" (como já é nas substituições), arquivados, exercícios sem o equipamento informado, saltos e movimentos avançados para iniciantes.
+- **Favoritos** desempatam a escolha.
 - **Sem opção segura para um grupo:** o app diz o que faltou, em vez de encaixar algo parecido.
 
 ## O que fica de fora
