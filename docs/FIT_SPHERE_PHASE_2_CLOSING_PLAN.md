@@ -1,6 +1,6 @@
 # Fim da Fase 2 • Plano até o APK
 
-Situação em 31/12/2026: **plano aprovado pelo responsável; passos 1, 3, 4 e 5 feitos. O banco e a API da Beta estão atualizados; o app novo ainda não chegou ao celular**. Os demais passos continuam dependendo de autorização própria.
+Situação em 31/12/2026: **plano aprovado pelo responsável; passos 1 e 3 a 6 feitos. A Beta 5 está gerada e conferida; faltam os testes no celular**. Os demais passos continuam dependendo de autorização própria.
 
 ## Resumo
 
@@ -8,7 +8,7 @@ As Etapas 7, 8 e 9 estão no código. A 11 (painel integrado e Readiness) foi en
 
 O plano é fazer uma versão enxuta das duas, sem nota de prontidão, e só então gerar **um APK, a Beta 5**. O que depende de profissional, advogado ou IA paga fica desligado e não segura o APK.
 
-**Conferido em 31/12/2026:** no celular do responsável, o Huawei Health só oferece o Strava em "Compartilhamento e autorização de dados". Sem o Health Connect, a Etapa 10 fica para depois do APK e não o atrasa. O banco e a API da Beta foram atualizados no mesmo dia. O próximo passo é a Beta 5.
+**Conferido em 31/12/2026:** no celular do responsável, o Huawei Health só oferece o Strava em "Compartilhamento e autorização de dados". Sem o Health Connect, a Etapa 10 fica para depois do APK e não o atrasa. O banco e a API da Beta foram atualizados no mesmo dia. A Beta 5 foi gerada em seguida. O próximo passo são os testes no celular.
 
 ## Onde estamos
 
@@ -89,7 +89,7 @@ Cada passo tem sua própria autorização.
 | 3 | Revisão geral e ensaio da publicação. **Feito** | Eu | Só código |
 | 4 | Enviar à `develop` e conferir o CI. **Feito para `18860f2`** | Eu, com seu OK | GitHub |
 | 5 | Atualizar banco e depois API da Beta. **Feito** | Eu, com seu OK | Beta |
-| 6 | Gerar a Beta 5 | Eu, com seu OK | 1 build gratuito |
+| 6 | Gerar a Beta 5. **Feito** | Eu, com seu OK | 1 build gratuito |
 | 7 | Testar no celular em cinco rodadas curtas | Você, com meu roteiro | Nada |
 | 8 | Corrigir o que aparecer e, se preciso, gerar a Beta 6 | Eu, com seu OK | Código e 1 build |
 
@@ -133,6 +133,19 @@ O **ensaio da publicação** partiu de um banco com as sete migrações e dados 
 4. Parar em qualquer falha, antes do build.
 
 **Não há volta simples:** depois da primeira refeição manual, a API anterior não consegue ler o diário daquela conta. Um problema seria corrigido com uma nova versão. A produção não é tocada em nenhum passo.
+
+**Passo 6, em detalhe:** feito em 31/12/2026, com 1 build gratuito, a partir de uma cópia limpa do commit `24cd837`. O código é o mesmo de `18860f2`, aprovado no CI.
+
+| Conferência do APK | Resultado |
+| --- | --- |
+| Versão | 1.0.0, versionCode 5, pacote `com.gabriel.fitsphereapp.beta` |
+| Assinatura | Válida, conteúdo íntegro e mesmo certificado da Beta 4 |
+| Servidor | Endereço da Beta. O da produção aparece só na regra que o bloqueia |
+| Permissões | As mesmas da Beta 4 |
+| Tamanho | 105.760.252 bytes, cerca de 25 MB a mais, quase tudo do leitor de código de barras |
+| SHA-256 | `41881E82158F880200F683A8F7C1F2BCF2603E6085FE1EADAFA6A43EF2B1711B` |
+
+O arquivo foi lido, não executado. A instalação por cima da Beta 4 ainda precisa ser confirmada no aparelho (P0-58).
 
 **Sobre o número de APKs:** o Health Connect só pode ser testado no celular. Prever uma correção depois da Beta 5 é realista. O [plano gratuito do Expo](https://expo.dev/pricing) informa 15 builds Android por mês; conferir antes de usar.
 

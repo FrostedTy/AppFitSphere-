@@ -87,7 +87,7 @@ Os cenários P0-01 a P2-44 continuam vigentes. A rodada de correções acrescent
 
 ### Funções da Fase 2
 
-Para o próximo APK, a Beta 5. Nenhuma destas funções está na Beta 4. Usar contas descartáveis, nunca a conta real, para excluir conta ou apagar dados. IA, consulta de produtos e sono do relógio não entram aqui enquanto estiverem desligados ou não existirem.
+Testar na Beta 5 (versionCode 5, commit `24cd837`). Nenhuma destas funções está na Beta 4. Usar contas descartáveis, nunca a conta real, para excluir conta ou apagar dados. IA, consulta de produtos e sono do relógio não entram aqui enquanto estiverem desligados ou não existirem.
 
 | ID | Procedimento | Esperado | Observado | Evidência | Situação | Gravidade |
 |---|---|---|---|---|---|---|
