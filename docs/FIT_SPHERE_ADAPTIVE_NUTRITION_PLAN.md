@@ -155,7 +155,7 @@ Escrito em 02/01/2027, no mesmo formato do documento da Educação Física, sepa
 
 - **Conteúdo:** 25 regras (5 da semana, 7 das ideias e 13 do ajuste) e 25 exemplos (5, 6 e 14), todos com campo de parecer; os textos do ajuste; as fontes, dizendo que só os resumos foram lidos; e um parecer final separado por parte.
 - **Conferência:** os exemplos foram calculados pelas regras reais e comparados com o texto.
-- **Caso em destaque:** com meta de 900 kcal e peso na faixa, o app sugere manter 900 kcal, sem aviso. A regra não foi mudada; é a primeira dúvida do documento. **Não ligar a parte 3 antes de resolver isso.**
+- **Caso em destaque:** com meta de 900 kcal e peso na faixa, o app sugere manter 900 kcal, sem aviso. A regra não foi mudada; é a primeira dúvida do documento. **Não ligar a parte 3 antes de resolver isso.** O [plano do aviso](#aviso-de-meta-muito-baixa-plano) está abaixo.
 - O parecer vale para o ajuste de calorias versão 1. Se uma regra mudar antes da revisão, atualizar o documento.
 
 Perguntas feitas, reunidas em nove dúvidas no documento:
@@ -171,6 +171,78 @@ Perguntas feitas, reunidas em nove dúvidas no documento:
 9. Existe uma meta atual tão baixa que o app deva avisar ou recusar? Hoje ele aceita qualquer meta digitada.
 
 **Para a revisão jurídica:** a [Lei 8.234/1991](https://www.planalto.gov.br/ccivil_03/leis/1989_1994/l8234.htm) reserva aos nutricionistas a assistência nutricional a pessoas sadias ou enfermas em consultório e a prescrição de dietas para enfermos. Ela não fala de aplicativos. Confirmar se sugerir calorias ou refeições pode ser entendido assim.
+
+## Aviso de meta muito baixa, plano
+
+Situação em 02/01/2027: **só plano, nenhum código mudou.** O limite é decisão do nutricionista, e este plano não propõe um número.
+
+**O problema hoje**
+
+- Minhas metas aceita qualquer número inteiro de calorias acima de zero.
+- O ajuste pelo peso, desligado, pode dizer "manter a meta de 900 kcal" ou subir só 50, sem comentar que ela é baixa.
+- Com uma meta muito baixa, a ideia de refeição responde cedo que a meta foi atingida e deixa de mostrar refeições.
+
+**O que a pessoa veria**
+
+| Onde | Com a meta abaixo do limite |
+| --- | --- |
+| Minhas metas, ao salvar | Uma mensagem e dois botões: "Corrigir" e "Salvar assim mesmo". Só aparece se a meta de calorias mudou |
+| Minhas metas, com meta antiga já salva | A mesma mensagem ao abrir o editor. Sem notificação e sem aviso no Início |
+| Ajuste pelo peso | Nunca sugere manter nem propõe número. Explica que não compara com essa meta e indica um profissional. O aviso de queda rápida continua |
+| Ideia de refeição | Não diz que a meta foi atingida nem que nada cabe. Mostra a mensagem e o caminho para rever a meta |
+
+Texto proposto, também para o nutricionista avaliar:
+
+> Essa meta é baixa para a maioria dos adultos. Se foi um engano, corrija. Se um profissional indicou esse valor, siga a orientação dele. Se não, vale conversar com um nutricionista ou médico antes de usar essa meta.
+
+**Cuidados no desenho**
+
+- **Avisar, sem impedir.** A pessoa pode ter orientação profissional, e um bloqueio a levaria a digitar outro número só para passar.
+- **Não mostrar o limite.** Ele poderia virar alvo. Quem testar valores ainda consegue descobrir.
+- **Sem vermelho, sem previsão de peso e sem repetir.** Um aviso mal feito pode piorar o problema, como mostra a fonte abaixo.
+- **Sem dado novo.** O app não pergunta sexo, idade ou altura, não pergunta o motivo e não guarda que o aviso apareceu ou foi ignorado.
+- **Não avalia o que a pessoa comeu.** O aviso olha só a meta digitada. Registro baixo pode ser só registro incompleto.
+
+**Como funcionaria**
+
+- O limite fica em um só lugar, no servidor, junto das regras do ajuste, e nasce **vazio**. O diário entrega o valor ao app, que o guarda para avisar também sem internet. Mudar o número depois não exige novo APK.
+- Com o limite vazio, nenhum aviso aparece, e o ajuste pelo peso **não liga**, mesmo com `CALORIE_SUGGESTIONS=true`. Assim ninguém o liga por engano antes do parecer.
+- A regra do ajuste passa para a versão 2. O servidor também recusa salvar uma sugestão quando a meta atual está abaixo do limite.
+- Não muda o banco. A ordem é API e depois app. Os apps já instalados ignoram o campo novo e continuam sem aviso.
+
+**O que as fontes dizem**
+
+| Fonte | O que encontrou | O que muda no plano |
+| --- | --- | --- |
+| [Entrevistas com 24 universitárias com comportamentos de transtorno alimentar](https://pmc.ncbi.nlm.nih.gov/articles/PMC8485346/), lida em parte | Uma participante conta que a previsão de peso do app por comer pouco a fazia comer menos ainda. Outra achou esse tipo de mensagem um gatilho | Mensagem neutra, sem previsão e sem repetição |
+| [Estudo de um app de emagrecimento](https://pmc.ncbi.nlm.nih.gov/articles/PMC5658641/), lido em parte | Em uma mensagem do fórum, uma pessoa conhecia o mínimo de 1.200 e 1.500 kcal e mesmo assim comia cerca de 900, o valor que o app lhe dava | Um limite conhecido não basta para proteger |
+| [Diretriz britânica NG246](https://www.nice.org.uk/guidance/ng246/chapter/physical-activity-and-diet), **página não aberta**, só o resumo da busca | Dietas de 800 a 1.200 kcal e abaixo de 800 kcal ficariam para serviços especializados | Ponto de partida para a conversa com o nutricionista. Não é o limite do app |
+
+Não encontrei estudo que mostre que esse tipo de aviso protege as pessoas.
+
+**Partes**
+
+| Parte | O que faz | Depende de |
+| --- | --- | --- |
+| A. Perguntas | Acrescentar as perguntas abaixo à primeira dúvida do documento do nutricionista | Sua autorização |
+| B. Código | Aviso, ajuste e ideias prontos, com o limite vazio. Testes com um limite fictício, só nos testes | Sua autorização |
+| C. Limite | Preencher o número, ajustar o texto e conferir em Android real | Parecer do nutricionista |
+
+**Perguntas para o nutricionista**
+
+1. Um limite só para todos serve, ou ele precisa variar por sexo, idade ou altura? O app não guarda esses dados.
+2. Avisar basta, ou abaixo de algum valor o app deve recusar a meta?
+3. O app deve mostrar o número do limite?
+4. O texto proposto está certo, inclusive para quem tem ou teve transtorno alimentar?
+5. O app deve dizer algo quando a média registrada é muito baixa, mesmo com uma meta normal?
+
+**Aceite**
+
+- Com o limite vazio, metas e ideias funcionam como hoje, e o ajuste não liga.
+- Abaixo do limite, salvar exige o segundo toque. No valor exato ou acima, não há aviso.
+- Mudar só proteína ou água não repete o aviso.
+- O ajuste nunca diz "manter" nem propõe número abaixo do limite, mas continua avisando sobre queda rápida.
+- O aviso funciona sem internet depois de uma conexão, com leitor de tela e letra grande.
 
 ## Fora desta etapa
 
@@ -215,3 +287,4 @@ Perguntas feitas, reunidas em nove dúvidas no documento:
 2. ~~Aprovar a parte 2, a ideia de refeição.~~ Aprovada em 01/01/2027; feita só no código.
 3. ~~Fazer a parte 3, desligada e sem sugerir reduzir calorias.~~ Pedida em 01/01/2027; feita só no código.
 4. Escolher o nutricionista e enviar o documento. Fica para a [lista final](FIT_SPHERE_FINAL_CHECKLIST.md).
+5. Aprovar o aviso de meta muito baixa: partes A e B agora, e a C depois do parecer.
