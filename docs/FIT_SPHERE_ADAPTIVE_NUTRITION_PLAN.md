@@ -1,6 +1,6 @@
 # Etapa 14 • Nutrição adaptativa, plano
 
-Situação em 01/01/2027: **plano aprovado. A parte 1 está pronta só no código.** As partes 2 a 4 não começaram. Não substitui revisão de nutricionista nem jurídica.
+Situação em 01/01/2027: **plano aprovado. As partes 1 e 2 estão prontas só no código.** As partes 3 e 4 não começaram. Não substitui revisão de nutricionista nem jurídica.
 
 ## Recomendação
 
@@ -9,7 +9,7 @@ Começar pela **parte 1**, a semana alimentar. Ela mostra se as metas que a pess
 | Parte | O que a pessoa ganha | Banco | Depende de |
 | --- | --- | --- | --- |
 | 1. Semana alimentar | Marcar o dia como completo e comparar a média com as próprias metas | Migração | Aprovada e feita só no código |
-| 2. Ideia de refeição | Ver quais das próprias refeições cabem no que falta do dia | Migração | Parte 1 |
+| 2. Ideia de refeição | Ver quais das próprias refeições cabem no que falta do dia | Migração | Aprovada e feita só no código |
 | 3. Ajuste de calorias pelo peso | Sugestão pequena, com motivo e confirmação | Migração | Autorização nova da pessoa. Público só depois do nutricionista |
 | 4. Documento para nutricionista | Regras e exemplos em um só lugar | Não muda | Partes 1 a 3 |
 
@@ -75,6 +75,22 @@ Os 4 dias e os 15% continuam sendo proposta minha, à espera do nutricionista.
 - **Aviso fixo:** isso não protege contra alergia. O app lê só o texto registrado e não conhece todos os ingredientes.
 - Sem metas ou sem refeições anteriores, o app explica o que falta. Funciona sem internet e sem IA.
 
+**Como ficou (só no código)**
+
+- O botão aparece só no dia de hoje. É preciso ter meta de calorias, carboidratos ou gorduras.
+- Uma refeição cabe quando não passa do que falta em nenhuma dessas três metas. **A proteína não elimina a refeição**: o app só avisa quando passa.
+- Com meta de calorias, refeição sem calorias informadas não aparece. Se faltar outro valor, o app diz o que não deu para conferir.
+- Se uma refeição de hoje estiver sem calorias, o app pede para corrigir, porque não sabe quanto falta.
+- Ordem: primeiro o que não foi comido hoje, depois o que deu para conferir por inteiro, a refeição habitual do horário, as favoritas e as mais recentes.
+- Palavras a evitar ignoram acento, plural e gênero, e conhecem alguns nomes regionais, como aipim. Na dúvida, deixam refeições a mais de fora. O app diz quantas saíram.
+- São até 30 palavras de até 40 letras, guardadas na conta. Entram em "Baixar meus dados" e na exclusão da conta. Se dois aparelhos mudarem a lista, vale a mudança mais recente.
+- A busca cobre as refeições guardadas no aparelho, em geral dos últimos 60 dias, e as favoritas.
+- O recurso fica escondido enquanto o servidor não o conhecer.
+
+**Evidência:** 110 testes da API em banco isolado, com a migração em banco vazio e com dados; 214 testes do app; TypeScript; exportações Android e web. Na versão web, com contas fictícias: ideias com o motivo, palavra sem acento tirando "Camarões", palavra removida sem servidor, resposta perdida reenviada sem duplicar, rascunho editável sem salvar sozinho, meta atingida e segunda conta sem ver nada. A ordem das ideias mudou depois do ensaio e foi conferida só por teste automático. **Falta conferir em Android real.**
+
+**Publicação:** a migração `20270101230000_avoid_foods` só acrescenta duas colunas. A ordem é banco, API e app. Os apps já instalados ignoram o campo novo.
+
 Receitas, cardápio da semana e lista de compras continuam na Etapa 17.
 
 ## Parte 3: ajuste de calorias pelo peso
@@ -119,6 +135,7 @@ Mesmo formato do documento da Educação Física, em um arquivo separado: cada r
 4. O desvio de 15% e os 4 dias completos da parte 1 servem?
 5. Os textos podem incentivar restrição exagerada?
 6. Quem deve ser excluído, e o que o app mostra a essa pessoa?
+7. Na parte 2, está certo a proteína não eliminar uma refeição, e as outras metas sim?
 
 **Para a revisão jurídica:** a [Lei 8.234/1991](https://www.planalto.gov.br/ccivil_03/leis/1989_1994/l8234.htm) reserva aos nutricionistas a assistência nutricional a pessoas sadias ou enfermas em consultório e a prescrição de dietas para enfermos. Ela não fala de aplicativos. Confirmar se sugerir calorias ou refeições pode ser entendido assim.
 
@@ -162,6 +179,6 @@ Mesmo formato do documento da Educação Física, em um arquivo separado: cada r
 ## Decisões do responsável
 
 1. ~~Aprovar o plano e começar pela parte 1.~~ Aprovado em 01/01/2027; parte 1 feita só no código.
-2. Aprovar a parte 2, a ideia de refeição.
+2. ~~Aprovar a parte 2, a ideia de refeição.~~ Aprovada em 01/01/2027; feita só no código.
 3. Aceitar que o app não sugira reduzir calorias antes do parecer do nutricionista.
 4. Escolher o nutricionista. Pode ficar para quando o documento estiver pronto.

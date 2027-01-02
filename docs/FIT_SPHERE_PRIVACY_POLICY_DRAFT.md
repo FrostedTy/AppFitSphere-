@@ -41,6 +41,7 @@ O Fit Sphere é destinado a pessoas com `[[18 anos]]` ou mais. Se soubermos que 
 | Check-in do dia: disposição, cansaço, estresse e recuperação que você informar, com o dia e o horário das respostas | Mostrar seu histórico. Podem revelar informações de saúde | Seu consentimento |
 | Refeições que você digita: nome, horário, porção, calorias e nutrientes, e suas favoritas | Montar seu diário alimentar | `[[Base legal a confirmar na revisão jurídica.]]` |
 | Suas metas diárias de calorias, nutrientes e água, a água que você registra e os dias que você marca como completos | Mostrar seu dia e suas médias ao lado das metas que você definiu | `[[Base legal a confirmar na revisão jurídica.]]` |
+| Palavras que você pede para evitar, sem informar o motivo | Deixar refeições de fora das ideias que o app mostra | `[[Base legal a confirmar na revisão jurídica.]]` |
 | Descrição da refeição enviada à IA | Fazer a estimativa. Guardamos só a refeição que você revisar e salvar | Seu consentimento |
 | Quantas estimativas por IA você pediu no último dia de uso | Aplicar o limite diário | `[[Base legal a confirmar na revisão jurídica.]]` |
 | Foto da refeição | Fazer a estimativa. Não guardamos a foto em nossos servidores | Seu consentimento |
@@ -175,7 +176,7 @@ Também vale decidir se os registros de entrada vencidos devem ter prazo. Hoje s
 
 ### Perguntas para a revisão jurídica
 
-1. As bases legais da seção 3 estão corretas? Refeições, cargas de treino e exercícios bloqueados devem ser tratados como dados de saúde?
+1. As bases legais da seção 3 estão corretas? Refeições, palavras a evitar, cargas de treino e exercícios bloqueados devem ser tratados como dados de saúde?
 2. Quais contratos com Render, Neon e Google e qual mecanismo cobrem o envio ao exterior? Quando se usam cláusulas-padrão, a [Resolução CD/ANPD 19/2024](https://www.in.gov.br/en/web/dou/-/resolucao-cd/anpd-n-19-de-23-de-agosto-de-2024-580095396), art. 17, § 2º, pede um documento público com finalidade, duração, país, responsável, compartilhamento, medidas de segurança e direitos. O § 3º permite incluí-lo com destaque na política.
 3. O responsável se enquadra como agente de pequeno porte e pode dispensar o encarregado, mesmo com dados de saúde? O texto da Resolução CD/ANPD 2/2022 não pôde ser aberto nesta pesquisa.
 4. O app é "de acesso provável" por menores segundo o art. 1º da [Lei 15.211/2025](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15211.htm), o ECA Digital, em vigor desde março de 2026? Declarar a idade basta? O art. 9º proíbe a autodeclaração para conteúdo impróprio a menores.

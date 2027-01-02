@@ -187,6 +187,8 @@ type Operation =
   | ({ action: "favorite"; id: string } & Dish)
   | { action: "drink"; id: string; ml: number; consumedAt: string }
   | ({ action: "goals"; id: string; at: string } & Goals)
+  // "salt" only keeps the words from being guessed in the receipt of the server.
+  | { action: "avoid"; id: string; salt: string; words: string[]; at: string }
   | { action: "day"; id: string; day: string; complete: boolean; at: string }
   | { action: "remove" | "unfavorite" | "undrink"; id: string };
 export type Remote = {
@@ -199,6 +201,7 @@ export type Remote = {
   goalsAt?: string | null;
   // Absent in servers that do not know complete days yet.
   completeDays?: string[];
+  avoid?: string[];
 };
 type Range = { from: string; to: string };
 type Book = {
@@ -211,6 +214,8 @@ type Book = {
   // Days where the person registered everything. Absent until a server that knows them answers, and then hidden:
   // an older one would refuse the mark and hold the queue.
   completeDays?: string[];
+  // Words to leave out of the meal ideas. Absent for the same reason.
+  avoid?: string[];
   queue: { op: Operation; key: string; sent?: boolean }[];
   version: number;
   // Everything from this local day on was read from the account at least once.
@@ -323,6 +328,19 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
     book.queue.push({ key: uuid(), op: { action: "goals", id: uuid(), at, ...goals } });
     save(book);
   }
+  function setAvoid(words: string[]) {
+    const book = read();
+    if (!book.avoid) throw Error("Conecte-se uma vez para guardar palavras a evitar.");
+    if (JSON.stringify(book.avoid) === JSON.stringify(words)) return;
+    book.avoid = words;
+    // As with the goals, only the latest decision matters.
+    book.queue = book.queue.filter((j) => j.sent || j.op.action !== "avoid");
+    book.queue.push({
+      key: uuid(),
+      op: { action: "avoid", id: uuid(), salt: uuid(), at: new Date().toISOString(), words },
+    });
+    save(book);
+  }
   /** Only the person says that everything eaten that day is in the diary. */
   function markDay(day: string, complete: boolean) {
     const book = read();
@@ -392,7 +410,7 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
     const from = startOf(day ?? recent),
       // Two days ahead, in case another device was in a time zone where the date had already changed.
       to = startOf(shiftDay(day ?? today, day ? 1 : 2));
-    const { meals, favorites, water, goals, analysis, barcode, goalsAt, completeDays } = await load({ from, to });
+    const { meals, favorites, water, goals, analysis, barcode, goalsAt, completeDays, avoid } = await load({ from, to });
     if (read().version !== current.version) return;
     const merge = <T extends { id: string; consumedAt: string }>(old: T[], fresh: T[]) => {
       const kept = old.filter((x) => x.consumedAt < from || x.consumedAt >= to);
@@ -403,6 +421,7 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
     save({
       ...current,
       goalsAt,
+      avoid,
       // The server also sends neighbouring days. Only the days asked for are replaced.
       completeDays: completeDays && [
         ...(current.completeDays ?? []).filter((x) => !asked(x)),
@@ -420,6 +439,6 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
     });
   }
   return {
-    read, onDay, waterOn, known, add, edit, remove, drink, undrink, correctWater, setGoals, markDay, toggleFavorite, drain, pull,
+    read, onDay, waterOn, known, add, edit, remove, drink, undrink, correctWater, setGoals, setAvoid, markDay, toggleFavorite, drain, pull,
   };
 }

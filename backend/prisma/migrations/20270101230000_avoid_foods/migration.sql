@@ -1,0 +1,5 @@
+BEGIN;
+ALTER TABLE users
+  ADD COLUMN avoid_foods TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  ADD COLUMN avoid_set_at TIMESTAMP(3);
+COMMIT;

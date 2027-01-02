@@ -413,6 +413,7 @@ export function connect(owner: string, token: string) {
       correctWater: (...args: Parameters<typeof meals.correctWater>) =>
         changeMeals(() => meals.correctWater(...args)),
       setGoals: (...args: Parameters<typeof meals.setGoals>) => changeMeals(() => meals.setGoals(...args)),
+      setAvoid: (...args: Parameters<typeof meals.setAvoid>) => changeMeals(() => meals.setAvoid(...args)),
       markDay: (...args: Parameters<typeof meals.markDay>) => changeMeals(() => meals.markDay(...args)),
       add: (...args: Parameters<typeof meals.add>) => changeMeals(() => meals.add(...args)),
       edit: (...args: Parameters<typeof meals.edit>) => changeMeals(() => meals.edit(...args)),

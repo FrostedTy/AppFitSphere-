@@ -31,7 +31,7 @@ const index = foods.map((food) => ({
 }));
 const ignored = new Set(["de", "da", "do", "das", "dos", "com", "e", "em", "a", "o"]);
 // Regional names for foods that the table lists under another one.
-const other: Record<string, string> = {
+export const regional: Record<string, string> = {
   aipim: "mandioca",
   macaxeira: "mandioca",
   mexerica: "tangerina",
@@ -47,7 +47,7 @@ const stem = (word: string) => {
 };
 /** Foods with every word typed or, when there is none, those with the most words in common. */
 export function searchFoods(query: string, limit = 30): { exact: boolean; total: number; rows: Food[] } {
-  const asked = [...new Set(words(query).filter((x) => !ignored.has(x)))].map((x) => other[x] ?? x);
+  const asked = [...new Set(words(query).filter((x) => !ignored.has(x)))].map((x) => regional[x] ?? x);
   // The table calls white rice "tipo 1" and "tipo 2".
   if (asked.includes("arroz") && asked.includes("branco")) asked[asked.indexOf("branco")] = "tipo";
   if (asked.join("").length < 2) return { exact: true, total: 0, rows: [] };

@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from "react-native";
 import { FoodWeekCard } from "../components/FoodWeekCard";
 import { GoalsCard } from "../components/GoalsCard";
 import { MealEditor } from "../components/MealEditor";
+import { MealIdeas } from "../components/MealIdeas";
 import { Btn, s } from "../components/PlanEditor";
 import { WaterCard } from "../components/WaterCard";
 import { readBarcode } from "../services/nutrition";
@@ -22,6 +23,7 @@ import {
   showDay,
   totals,
   type Dish,
+  type Favorite,
   type GoalsDraft,
   type Macro,
   type Meal,
@@ -34,7 +36,7 @@ const tint: Record<Macro, string> = {
   carbohydratesGrams: c.orange,
   fatGrams: c.blue,
 };
-type Editing = { meal?: Meal; copy?: Meal };
+type Editing = { meal?: Meal; copy?: Meal | Favorite };
 
 export function NutritionScreen({ token, db, onBack }: { token: string; db: TrainingService; onBack: () => void }) {
   const [, redraw] = useState(0);
@@ -204,6 +206,7 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
           </View>
         )}
 
+        {day === today && <MealIdeas db={db} today={today} change={change} use={(copy) => edit({ copy })} />}
         <WaterCard key={day} db={db} day={day} today={today} change={change} />
         <FoodWeekCard
           db={db}

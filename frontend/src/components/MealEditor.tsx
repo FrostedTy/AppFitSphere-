@@ -43,7 +43,7 @@ export function MealEditor({
 }: {
   // An existing meal to correct, or one to repeat as a new record.
   meal?: Meal;
-  copy?: Meal;
+  copy?: Meal | Favorite;
   day: string;
   rows: Meal[];
   favorites: Favorite[];

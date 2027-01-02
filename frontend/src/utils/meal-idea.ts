@@ -1,0 +1,117 @@
+import { normalize } from "./analysis.ts";
+import { regional } from "./foods.ts";
+import { macroKeys, recents, sameDish, totals, type Dish, type Favorite, type Goals, type Kind, type Macro, type Meal } from "./meals.ts";
+
+export const MAX_WORDS = 30,
+  MAX_WORD = 40;
+const LIMIT = 3;
+
+// "camarões" and "camarão", "nozes" and "noz" are the same word here.
+const singular = (word: string) => {
+  const one = word
+    .replace(/(oes|aes|aos)$/, "ao")
+    .replace(/([aeiou])ns$/, "$1m")
+    .replace(/([aeiou][rz])es$/, "$1")
+    .replace(/([aeou])is$/, "$1l");
+  return regional[one] ?? (one === word && word.length > 3 ? word.replace(/s$/, "") : one);
+};
+const words = (text: string) =>
+  normalize(text)
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .map((x) => regional[x] ?? singular(x))
+    .map((x) => regional[x] ?? x);
+// Leaving one meal too many out is better than one too few, so longer words also match their beginnings and gender.
+const like = (word: string, avoided: string) =>
+  word === avoided ||
+  (avoided.length > 3 && word.startsWith(avoided)) ||
+  (avoided.length > 4 && word.replace(/[ao]$/, "") === avoided.replace(/[ao]$/, ""));
+/** Reads only the text that was registered. It does not know the ingredients, so it does not protect from allergies. */
+export function avoids(dish: Pick<Dish, "name" | "portion">, list: string[]) {
+  const text = words(dish.name + " " + (dish.portion ?? ""));
+  return list.some((phrase) => {
+    const asked = words(phrase);
+    return !!asked.length && text.some((_, i) => asked.every((x, j) => i + j < text.length && like(text[i + j], x)));
+  });
+}
+/** Adds what was typed, one or more words separated by commas. The limits are the same as the server's. */
+export function withWords(list: string[], typed: string) {
+  const next = [...list];
+  for (const raw of typed.split(/[,;\n]/)) {
+    const word = raw.trim().replace(/\s+/g, " ");
+    if (!word) continue;
+    if (!words(word).length) throw Error("Use letras ou números em cada palavra.");
+    if (word.length > MAX_WORD) throw Error("Use até " + MAX_WORD + " letras em cada palavra.");
+    if (!next.some((x) => normalize(x) === normalize(word))) next.push(word);
+  }
+  if (next.length === list.length) throw Error(typed.trim() ? "Essa palavra já está na lista." : "Escreva uma palavra.");
+  if (next.length > MAX_WORDS) throw Error("Limite de " + MAX_WORDS + " palavras. Remova uma para adicionar outra.");
+  return next;
+}
+
+// A meal has to fit these. Passing the protein goal only adds a notice, because it does not rule a meal out.
+const ceilings: Macro[] = ["calories", "carbohydratesGrams", "fatGrams"];
+export type Idea = {
+  dish: Favorite | Meal;
+  favorite: boolean;
+  fits: { key: Macro; value: number; left: number }[];
+  // Goals that could not be checked, because the meal or the day lacks the value.
+  unchecked: Macro[];
+  proteinOver: number | null;
+};
+export type Ideas = { avoided: number } & (
+  | { status: "goals" | "empty" | "none" }
+  | { status: "reached" | "incomplete"; keys: Macro[] }
+  | { status: "ok"; ideas: Idea[] }
+);
+const usual = (hour: number): Kind | null =>
+  hour < 5 ? null : hour < 11 ? "breakfast" : hour < 15 ? "lunch" : hour < 18 ? "snack" : "dinner";
+const round = (n: number) => Math.round(n * 100) / 100;
+
+/** Meals the person already registered or saved that fit what is left of the goals of the day. */
+export function mealIdeas(
+  { rows, favorites, goals, avoid = [] }: { rows: Meal[]; favorites: Favorite[]; goals?: Goals; avoid?: string[] },
+  eaten: Meal[],
+  hour: number,
+): Ideas {
+  const asked = ceilings.filter((k) => goals?.[k]);
+  if (!asked.length) return { status: "goals", avoided: 0 };
+  const sums = totals(eaten),
+    left = (k: Macro) => round(goals![k]! - (sums[k].sum ?? 0));
+  const reached = asked.filter((k) => left(k) <= 0);
+  if (reached.length) return { status: "reached", keys: reached, avoided: 0 };
+  // What is left is unknown when a meal of today lacks the value.
+  const open = asked.filter((k) => !sums[k].missing);
+  if (!open.length || (goals!.calories && !open.includes("calories")))
+    return { status: "incomplete", keys: asked.filter((k) => sums[k].missing), avoided: 0 };
+
+  const all: (Favorite | Meal)[] = [...favorites];
+  for (const x of recents(rows, Infinity)) if (!all.some((y) => sameDish(x, y))) all.push(x);
+  if (!all.length) return { status: "empty", avoided: 0 };
+  const allowed = all.filter((x) => !avoids({ name: x.name!, portion: x.portion }, avoid)),
+    avoided = all.length - allowed.length,
+    now = usual(hour);
+  const ideas = allowed.flatMap((dish, i) => {
+    const fits = open.flatMap((key) => (dish[key] === null ? [] : [{ key, value: dish[key], left: left(key) }]));
+    if (!fits.length || (goals!.calories && dish.calories === null) || fits.some((x) => x.value > x.left)) return [];
+    const unchecked = macroKeys.filter((k) => goals![k] && (dish[k] === null || !!sums[k].missing));
+    const over =
+      goals!.proteinGrams && !unchecked.includes("proteinGrams") ? round(dish.proteinGrams! - left("proteinGrams")) : 0;
+    const idea: Idea = { dish, favorite: i < favorites.length, fits, unchecked, proteinOver: over > 0 ? over : null };
+    // What was not eaten today first, then fully checked, the usual meal of this hour, favorites and the latest.
+    const order = [
+      +eaten.some((x) => sameDish(x, dish)),
+      unchecked.length,
+      +!(now && dish.kind === now),
+      +!idea.favorite,
+      i,
+    ];
+    return [{ idea, order }];
+  });
+  if (!ideas.length) return { status: "none", avoided };
+  ideas.sort((a, b) => {
+    const at = a.order.findIndex((x, i) => x !== b.order[i]);
+    return at < 0 ? 0 : a.order[at] - b.order[at];
+  });
+  return { status: "ok", avoided, ideas: ideas.slice(0, LIMIT).map((x) => x.idea) };
+}

@@ -33,6 +33,9 @@ model User {
   fatGoalG          Decimal?           @map("fat_goal_g") @db.Decimal(10, 2)
   waterGoalMl       Int?               @map("water_goal_ml")
   goalsSetAt        DateTime?          @map("goals_set_at")
+  // Words the person does not want in meal ideas. The reason is never asked.
+  avoidFoods        String[]           @default([]) @map("avoid_foods")
+  avoidSetAt        DateTime?          @map("avoid_set_at")
   createdAt         DateTime           @default(now()) @map("created_at")
   updatedAt         DateTime           @updatedAt @map("updated_at")
 

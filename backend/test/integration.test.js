@@ -1542,6 +1542,31 @@ test("diary: a day is complete only when marked, replays safely, stays isolated 
   const answer = await diary8(a);
   assert.ok(answer.meals && answer.favorites && answer.water && answer.goals && "goalsAt" in answer);
 });
+test("diary: words to avoid replay safely, stay isolated, leave no copy and the latest decision prevails", async () => {
+  const op = (user, words, extra) => ({
+    action: "avoid", id: randomUUID(), owner: user.user.id, salt: randomUUID(), at: new Date().toISOString(), words, ...extra,
+  });
+  const avoid = async (user) => (await diary8(user)).avoid;
+  assert.deepEqual(await avoid(a), []);
+  const first = op(a, ["camarão", "leite"]),
+    key = randomUUID();
+  await put4(null, "/nutrition/diary", first, 401, key);
+  await write8(a, first, 200, key);
+  await write8(a, first, 200, key);
+  assert.deepEqual([await avoid(a), await avoid(b)], [["camarão", "leite"], []]);
+  await write8(b, op(a, []), 403);
+  await write8(a, op(a, [], { at: new Date(Date.now() - 60000).toISOString() }));
+  assert.deepEqual(await avoid(a), ["camarão", "leite"]);
+  const receipt = await prisma.mutationReceipt.findUnique({ where: { userId_key: { userId: a.user.id, key } } });
+  assert.ok(!/camar|leite/.test(JSON.stringify(receipt)) && !JSON.stringify(receipt).includes(first.salt));
+  for (const [words, extra] of [
+    [[" "]], [["x".repeat(41)]], [Array(31).fill("x")], ["leite"], [null], [[1]], [["ovo"], { salt: undefined }], [["ovo"], { reason: "x" }],
+  ])
+    await write8(a, op(a, words, extra), 400);
+  await write8(b, op(b, ["ovo"]));
+  await write8(b, op(b, []));
+  assert.deepEqual([await avoid(a), await avoid(b)], [["camarão", "leite"], []]);
+});
 test("consents: texts shown match the archive", async () => {
   const { consentTexts } = await import("../src/consents/texts.js");
   const { consents } = await import("../../frontend/src/utils/consents.ts");
@@ -2021,6 +2046,7 @@ test("export: every kind of account data, nothing secret and nothing from others
   assert.equal(file.refeicoes.find((x) => x.description === "Arroz").calories, 100.5);
   assert.equal(file.agua.length, await prisma.waterEntry.count({ where: { userId } }));
   assert.ok(file.agua.length && "waterGoalMl" in file.conta);
+  assert.deepEqual(file.conta.avoidFoods, ["camarão", "leite"]);
   assert.ok(file.diasCompletos.length);
   assert.deepEqual(Object.keys(file.diasCompletos[0]).sort(), ["complete", "day", "decidedAt"]);
   assert.match(file.diasCompletos[0].day, /^\d{4}-\d\d-\d\d$/);

@@ -61,7 +61,7 @@ export const readDiary = asyncHandler(async (req, res) => {
     }),
     prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { goalsSetAt: true, ...Object.fromEntries(Object.values(goalColumns).map((k) => [k, true])) },
+      select: { goalsSetAt: true, avoidFoods: true, ...Object.fromEntries(Object.values(goalColumns).map((k) => [k, true])) },
     }),
   ]);
   res.json({
@@ -70,6 +70,7 @@ export const readDiary = asyncHandler(async (req, res) => {
     water,
     goals: Object.fromEntries(Object.entries(goalColumns).map(([k, column]) => [k, Number(user[column]) || null])),
     goalsAt: user.goalsSetAt,
+    avoid: user.avoidFoods,
     completeDays: completeDays.map((x) => x.day.toISOString().slice(0, 10)),
     // Lets the app hide the estimate when this server has no AI.
     analysis: env.NUTRITION_AI_MODE === "mock" || !!env.GEMINI_API_KEY,
@@ -131,6 +132,16 @@ const change = z.discriminatedUnion("action", [
   z
     .object({
       ...keys,
+      action: z.literal("avoid"),
+      // Only part of the receipt's digest, never stored. Without it, common words could be guessed.
+      salt: uuidSchema,
+      at: z.string().datetime(),
+      words: z.array(z.string().trim().min(1).max(40)).max(30),
+    })
+    .strict(),
+  z
+    .object({
+      ...keys,
       action: z.literal("goals"),
       at: z.string().datetime(),
       calories: goal(20000, 1),
@@ -178,6 +189,12 @@ export const changeDiary = mutation(
       // The latest decision prevails, as with the goals.
       if (!row || row.decidedAt <= next.decidedAt)
         await tx.completeDay.upsert({ where, update: next, create: { ...where.userId_day, ...next } });
+    } else if (action === "avoid") {
+      const avoidSetAt = notLater(at);
+      await tx.user.updateMany({
+        where: { id: userId, OR: [{ avoidSetAt: null }, { avoidSetAt: { lte: avoidSetAt } }] },
+        data: { avoidSetAt, avoidFoods: data.words },
+      });
     } else {
       // As with corrections, the latest decision prevails when two devices changed the goals.
       const goalsSetAt = notLater(at);
