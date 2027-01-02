@@ -1,6 +1,6 @@
 # Etapa 17 • Receitas, semana e lista de compras, plano
 
-Situação em 02/01/2027: **parte 1 feita, só no código.** Não foi testada no celular nem publicada. As partes 2 a 4 esperam aprovação. Não substitui revisão jurídica nem de profissionais.
+Situação em 02/01/2027: **partes 1 e 2 feitas, só no código.** Não foram testadas no celular nem publicadas. As partes 3 e 4 esperam aprovação. Não substitui revisão jurídica nem de profissionais.
 
 ## Recomendação
 
@@ -9,11 +9,11 @@ O plano propôs começar pela **parte 1, a lista de compras**. É a menor, aprov
 | Parte | O que a pessoa ganha | IA e custo | Banco | Depende de |
 | --- | --- | --- | --- | --- |
 | 1. Lista de compras | Anotar o que falta, marcar no mercado e guardar em casa o que comprou | Sem IA, sem custo por uso | Não mudou | **Feita no código** |
-| 2. Minhas receitas | Guardar receitas próprias, calcular os valores por porção e registrar no diário | Sem IA, sem custo por uso | Migração pequena | Parte 1, só para mandar ingredientes à lista |
+| 2. Minhas receitas | Guardar receitas próprias, calcular os valores por porção e registrar no diário | Sem IA, sem custo por uso | Uma tabela nova | **Feita no código** |
 | 3. Minha semana | Escolher o que pretende comer em cada dia e gerar as compras | Sem IA, sem custo por uso | Migração pequena | Partes 1 e 2 |
 | 4. Receitas prontas do app | Receitas escritas pelo Fit Sphere, com fonte e revisão | Sem IA, custo da revisão | Não muda | Parte 2, textos próprios e nutricionista |
 
-As partes 1 a 3 podem ser feitas agora, uma de cada vez. A parte 4 espera a revisão. Nenhuma gera APK nem atualiza a Beta.
+As partes 1 e 2 estão prontas no código, e a 3 pode ser feita agora. A parte 4 espera a revisão. Nenhuma gera APK nem atualiza a Beta.
 
 ## O que já existe
 
@@ -23,7 +23,7 @@ As partes 1 a 3 podem ser feitas agora, uma de cada vez. A parte 4 espera a revi
 - Comparação de nomes, com nomes regionais, que na dúvida diz "não achei".
 - Favoritas, ideia de refeição e palavras a evitar.
 
-**O que falta:** receita com ingredientes e plano de dias.
+**O que faltava antes desta etapa:** receita com ingredientes e plano de dias.
 
 ## O que as fontes dizem
 
@@ -85,9 +85,25 @@ Dos dois estudos, li só os resumos.
 - A receita também entra em "O que cabe agora?", com as mesmas regras de metas e palavras a evitar.
 - Receita com palavra evitada continua guardada, com um aviso, e não aparece nas ideias.
 
-**Limites propostos:** 100 receitas, 30 ingredientes e 4.000 letras no preparo. Sem foto nesta parte.
+**Limites:** 100 receitas, 30 ingredientes e 4.000 letras no preparo. Sem foto nesta parte.
 
 Mudar uma receita não altera refeições já registradas.
+
+**Como ficou**
+
+- **Escrever ou ditar os ingredientes:** o app separa o texto em itens, entende colher, xícara e frações, como "1 e 1/2 xícara de leite", e mostra tudo para conferir antes de acrescentar.
+- **Ligar à tabela é escolha da pessoa.** O app sugere alimentos de nome parecido, mas não liga sozinho, porque cru, cozido e frito têm valores diferentes.
+- **Medida caseira não vira gramas sozinha.** Para contar nos valores, a pessoa informa o peso daquela colher, xícara ou unidade. Sem isso, o valor fica "não informado", com o motivo.
+- **Sal e água:** um botão marca todos como "não conta". Nada é marcado sem o toque.
+- **Fritura sem quantidade:** a receita mostra o aviso, a porção registrada no diário leva "sem contar o óleo da fritura" e ela não entra em "O que cabe agora?".
+- **Registrar:** em porções ou, com o peso pronto, em gramas. Abre o rascunho do diário, com a origem na tabela.
+- **Pôr nas compras:** usa as quantidades da tela, já ajustadas às pessoas. O que há em casa sem data passada vem desmarcado. Unidades são arredondadas para cima, e colheres e xícaras vão sem quantidade.
+- **Ideias:** uma receita já registrada não aparece duas vezes. As palavras a evitar leem também os ingredientes que não contam nos valores.
+- **Dois aparelhos:** se a mesma receita mudou nos dois, as duas ficam e um aviso explica. Excluir uma receita que mudou em outro aparelho não a apaga.
+- **Rascunho:** uma receita fechada pela metade pode ser continuada ou descartada.
+- **Servidor:** rota `/nutrition/recipes` e migração `20270102180000_recipes`, que só cria uma tabela e ainda não foi aplicada no banco da Beta. Sem ela, o botão fica escondido.
+
+**Conferido:** testes automáticos, com contas refeitas a partir da tabela, e ensaio no navegador com contas fictícias: criar, mudar porções, compras, diário, sem servidor, resposta perdida, conflito, rascunho, desfazer, segunda conta e letra 60% maior. As palavras a evitar foram conferidas só nos testes automáticos. **Falta:** o celular e o ditado. Nenhum nutricionista revisou os cálculos.
 
 ## Parte 3: minha semana
 
@@ -157,5 +173,5 @@ Isso atende à linha 17 da [matriz de aceite](FIT_SPHERE_ACCEPTANCE.md): planeja
 
 1. Parte 1 aprovada em 02/01/2027, só no computador.
 2. Uma única lista de compras por conta, confirmada em 02/01/2027.
-3. Aprovar as partes 2 e 3, uma por vez.
+3. Parte 2 aprovada em 02/01/2027, só no computador. A parte 3 espera aprovação.
 4. Deixar as receitas prontas para depois de haver um nutricionista, e a IA fora desta etapa.

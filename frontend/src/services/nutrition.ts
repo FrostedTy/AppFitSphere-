@@ -3,6 +3,7 @@ import { apiRequest } from "./api";
 import type { MealPhoto } from "./meal-photo";
 import type { Meal, Remote } from "../utils/meals";
 import { places, type Item, type Request } from "../utils/pantry";
+import { partUnits, type Recipe, type Request as RecipeRequest } from "../utils/recipes";
 import { isProduct, type Lookup } from "../utils/barcode";
 import { validEstimate, type Estimate } from "../utils/estimate";
 
@@ -60,6 +61,18 @@ export async function readPantry(token: string): Promise<{ items: Item[] }> {
 }
 export const sendPantry = (token: string, body: Request, idempotencyKey: string) =>
   apiRequest<{ id: string; action: string }>("/api/v1/nutrition/pantry", { token, body, method: "PUT", idempotencyKey });
+
+const partUnit = new Set<string | null>([null, ...partUnits.map(([k]) => k)]);
+export async function readRecipes(token: string): Promise<{ items: Recipe[] }> {
+  const data = await apiRequest<{ items: Recipe[] }>("/api/v1/nutrition/recipes", { token });
+  if (!Array.isArray(data.items) ||
+      !data.items.every((x) => typeof x?.id === "string" && typeof x.rev === "string" && typeof x.name === "string" && x.servings > 0 &&
+        Array.isArray(x.ingredients) && x.ingredients.every((y) => typeof y?.name === "string" && partUnit.has(y.unit))))
+    throw new Error("O servidor retornou receitas inválidas.");
+  return data;
+}
+export const sendRecipe = (token: string, body: RecipeRequest, idempotencyKey: string) =>
+  apiRequest<{ id: string; action: string; conflict?: boolean }>("/api/v1/nutrition/recipes", { token, body, method: "PUT", idempotencyKey });
 
 export const sendDiary = (token: string, body: unknown, idempotencyKey: string) =>
   apiRequest<{ id: string; action: string }>("/api/v1/nutrition/diary", {

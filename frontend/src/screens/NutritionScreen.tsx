@@ -39,7 +39,7 @@ const tint: Record<Macro, string> = {
   carbohydratesGrams: c.orange,
   fatGrams: c.blue,
 };
-type Editing = { meal?: Meal; copy?: Meal | Favorite };
+type Editing = { meal?: Meal; copy?: Meal | Favorite; recipe?: Dish };
 
 export function NutritionScreen({
   token,
@@ -47,12 +47,14 @@ export function NutritionScreen({
   onBack,
   pantry,
   shopping,
+  recipes,
 }: {
   token: string;
   db: TrainingService;
   onBack: () => void;
   pantry: () => void;
   shopping: () => void;
+  recipes: () => void;
 }) {
   const [, redraw] = useState(0);
   // null follows the calendar, so the screen does not stay on yesterday after midnight.
@@ -88,6 +90,7 @@ export function NutritionScreen({
   }, [db, day]);
   useEffect(() => void refresh(), [refresh]);
   useEffect(() => void db.pantry.refresh().catch(() => {}), [db]);
+  useEffect(() => void db.recipes.refresh().catch(() => {}), [db]);
 
   const go = (next: string | null) => {
     pick(next === today ? null : next);
@@ -174,6 +177,7 @@ export function NutritionScreen({
             go={shopping}
           />
         )}
+        {db.recipes.read().ready && <Btn t="Minhas receitas" go={recipes} />}
 
         {!!message && <Text style={{ color: c.green, fontSize: 14 }}>{message}</Text>}
         {!!error && <Text style={{ color: c.red, fontSize: 14 }}>{error}</Text>}
@@ -236,7 +240,7 @@ export function NutritionScreen({
         )}
 
         {day === today && (
-          <MealIdeas db={db} today={today} change={change} use={(copy) => edit({ copy })} editGoals={openGoals} pantry={pantry} />
+          <MealIdeas db={db} today={today} change={change} use={(dish, recipe) => edit(recipe ? { recipe: dish as Favorite } : { copy: dish })} editGoals={openGoals} pantry={pantry} />
         )}
         <WaterCard key={day} db={db} day={day} today={today} change={change} />
         <FoodWeekCard db={db} today={today} change={change} editGoals={openGoals} />
@@ -316,7 +320,7 @@ export function NutritionScreen({
       {editing && (
         <MealEditor
           {...editing}
-          day={editing.copy ? today : day}
+          day={editing.copy || editing.recipe ? today : day}
           rows={book.rows}
           favorites={book.favorites}
           lookup={book.barcode ? (code) => readBarcode(token, code) : undefined}

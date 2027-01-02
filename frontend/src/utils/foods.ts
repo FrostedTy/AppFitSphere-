@@ -78,8 +78,8 @@ export function gramsOf(raw: string) {
   return Number(text);
 }
 // Works in whole tenths, so adding portions does not accumulate binary rounding.
-const portionOf = (per100: number, grams: number) => Math.round(per100 * 10) * Math.round(grams * 10);
-const rounded = (units: number, key: Macro) =>
+export const portionOf = (per100: number, grams: number) => Math.round(per100 * 10) * Math.round(grams * 10);
+export const rounded = (units: number, key: Macro) =>
   key === "calories" ? Math.round(units / 10000) : Math.round(units / 1000) / 10;
 export function valuesOf(items: { food: Food; grams: number }[]): Record<Macro, number | null> {
   const one = (key: Macro) => {

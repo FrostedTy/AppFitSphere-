@@ -34,6 +34,7 @@ export function MealEditor({
   meal,
   copy,
   food,
+  recipe,
   day,
   rows,
   favorites,
@@ -47,6 +48,8 @@ export function MealEditor({
   copy?: Meal | Favorite;
   // A food from the table to start with. The person still types the amount.
   food?: Food;
+  // A portion of a recipe, already added up from the table.
+  recipe?: Dish;
   day: string;
   rows: Meal[];
   favorites: Favorite[];
@@ -58,7 +61,7 @@ export function MealEditor({
   save: (dish: Dish, consumedAt: string, source?: Source, adjusted?: boolean) => void;
 }) {
   const [first] = useState<Draft>(() =>
-    draftOf(meal ?? copy ?? {}, meal ? localTime(new Date(meal.consumedAt)) : day + " " + localTime().slice(11)),
+    draftOf(meal ?? copy ?? recipe ?? {}, meal ? localTime(new Date(meal.consumedAt)) : day + " " + localTime().slice(11)),
   );
   const [draft, set] = useState(first);
   const [error, fail] = useState("");
@@ -68,7 +71,7 @@ export function MealEditor({
     [start] = useState<Item[]>(food ? [{ key: 1, food, grams: "" }] : []),
     [items, setItems] = useState(start),
     // What the search filled in last. Used to tell the origin and not to replace a name typed by hand.
-    [given, give] = useState<(Omit<Dish, "kind"> & { source: Source }) | null>(null);
+    [given, give] = useState<(Omit<Dish, "kind"> & { source: Source }) | null>(() => recipe ? { ...recipe, source: "TACO" } : null);
   const [request, ask] = useState<EstimateRequest>({ description: "", photo: null }),
     [estimate, receive] = useState<Estimate | null>(null),
     // What the AI answered, to tell whether the person changed it. undefined: this record has no estimate.
@@ -163,7 +166,7 @@ export function MealEditor({
                     ? items.some((x) => isAi(x.food))
                       ? "Revisar estimativa"
                       : "Buscar alimento"
-                    : meal ? "Corrigir refeição" : copy ? "Repetir refeição" : "Registrar refeição"}
+                    : meal ? "Corrigir refeição" : copy ? "Repetir refeição" : recipe ? "Registrar receita" : "Registrar refeição"}
               </Text>
             </View>
             <ScrollView
@@ -192,8 +195,8 @@ export function MealEditor({
                 <>
                   <Btn t={lookup ? "Buscar alimento ou código de barras" : "Buscar alimento na tabela"} go={() => go("foods")} />
                   {!!ai && <Btn t="Estimar com IA" go={describe} />}
-                  {!meal && !copy && list("Favoritas", favorites)}
-                  {!meal && !copy && list("Registradas antes", recent)}
+                  {!meal && !copy && !recipe && list("Favoritas", favorites)}
+                  {!meal && !copy && !recipe && list("Registradas antes", recent)}
                   <Field label="O que você comeu" value={draft.name} max={2000} change={(name) => change({ name })} />
                   <Dictate live={listen} add={(text) => change((x) => ({ name: appended(x.name, text, 2000) }))} />
                   <Text style={s.muted}>Refeição do dia (opcional)</Text>

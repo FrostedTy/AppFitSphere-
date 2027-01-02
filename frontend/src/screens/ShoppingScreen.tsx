@@ -143,6 +143,7 @@ export function ShoppingScreen({ db, back }: { db: TrainingService; back: () => 
     touch(false);
   };
   const list = useItemList({
+    store: db.pantry,
     db,
     back,
     unsaved: !!typed.trim() || dirty,

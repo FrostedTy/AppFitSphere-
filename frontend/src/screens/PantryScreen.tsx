@@ -1,15 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Keyboard, ScrollView, Text, View } from "react-native";
 import { Dictate } from "../components/Dictate";
-import { Choice, ListBar, OfflineNote, placeList, problem, Refused, unitList, useItemList } from "../components/ItemList";
+import { Choice, FoodLink, ListBar, OfflineNote, placeList, problem, Refused, unitList, useItemList } from "../components/ItemList";
 import { MealEditor } from "../components/MealEditor";
 import { Btn, Field, s } from "../components/PlanEditor";
 import type { TrainingService } from "../services/training";
 import { colors as c } from "../theme";
 import { appended } from "../utils/dictation";
-import { credit, foods, type Food } from "../utils/foods";
-import { linkable } from "../utils/home-match";
-import { completeNote, dayOf, macroKeys, macros } from "../utils/meals";
+import { foods, type Food } from "../utils/foods";
+import { completeNote, dayOf } from "../utils/meals";
 import {
   amountText,
   atHome,
@@ -31,34 +30,6 @@ import {
   type Place,
   type Stored,
 } from "../utils/pantry";
-
-const number = (n: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(n);
-function FoodLink({ draft, set }: { draft: Draft; set: (x: Partial<Draft>) => void }) {
-  const linked = foods.find((x) => x.id === draft.foodId);
-  const { exact, rows } = linked ? { exact: false, rows: [] } : linkable(draft.name);
-  if (!linked && (!exact || !rows.length)) return null;
-  return (
-    <View style={{ gap: 8 }}>
-      <Text style={s.muted}>Alimento parecido na tabela (opcional)</Text>
-      {linked ? (
-        <>
-          <Text style={s.text}>{linked.name}</Text>
-          <Text style={s.muted}>
-            Em 100 g:{" "}
-            {macroKeys
-              .map((k) => macros[k].label.toLowerCase() + " " + (linked[k] === null ? "não informado" : number(linked[k]) + " " + macros[k].unit))
-              .join(", ")}
-            .
-          </Text>
-          <Text style={s.muted}>{credit}</Text>
-          <Btn t="Tirar ligação" label={"Tirar ligação com " + linked.name} go={() => set({ foodId: null })} />
-        </>
-      ) : (
-        rows.map((x) => <Btn key={x.id} t={x.name} label={"Ligar a " + x.name} go={() => set({ foodId: Number(x.id) })} />)
-      )}
-    </View>
-  );
-}
 
 function Editor({
   item,
@@ -107,7 +78,7 @@ function Editor({
         <Btn t="Abri hoje" label="Marcar que abri hoje" go={() => set({ openedOn: today })} />
       )}
       <Field label="Anotação (opcional)" value={draft.note} max={MAX_NOTE} change={(note) => set({ note })} />
-      <FoodLink draft={draft} set={set} />
+      <FoodLink name={draft.name} foodId={draft.foodId} set={(foodId) => set({ foodId })} />
       {!!error && (
         <Text accessibilityLiveRegion="assertive" style={{ color: c.red, fontSize: 15 }}>
           {error}
@@ -190,7 +161,8 @@ export function PantryScreen({ db, back }: { db: TrainingService; back: () => vo
     edit(null);
     touch(false);
   };
-  const bar = useItemList({
+  const bar = useItemList<Item>({
+    store: db.pantry,
     db,
     back,
     unsaved: !!typed.trim() || dirty,

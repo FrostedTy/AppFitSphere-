@@ -99,6 +99,11 @@ export function homeNotes(items: Item[], today: string) {
     return found.length ? "Você anotou que tem em casa: " + found.join("; ") + "." : "";
   };
 }
+/** Whether the list has the same food, without a past date. It says nothing about the amount. */
+export function usableAtHome(items: Item[], today: string) {
+  const list = atHome(items).filter((x) => !labelState(x.labelDate, today).past).map((x) => core(x.name));
+  return (name: string) => list.some((x) => sameFood(x, core(name)));
+}
 
 const tableNames = new Set(foods.map((x) => normalize(x.name)));
 const weighed = /\s*\(\d+(?:[.,]\d+)?\s*(?:g|ml)\)\s*$/i;

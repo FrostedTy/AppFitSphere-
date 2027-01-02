@@ -50,6 +50,7 @@ model User {
   completeDays       CompleteDay[]
   calorieAdjustments CalorieAdjustment[]
   pantry             PantryItem[]
+  recipes            Recipe[]
   sleep              SleepEntry[]
   checkIns           CheckIn[]
   aiUsage            AiUsage?
@@ -132,6 +133,25 @@ model PantryItem {
 
   @@id([userId, id])
   @@map("pantry_items")
+}
+
+/// A recipe written by the person. "rev" changes at every edit, so a version from another device is not replaced.
+model Recipe {
+  userId      String   @map("user_id") @db.Uuid
+  id          String   @db.Uuid
+  rev         String   @db.Uuid
+  name        String
+  servings    Int
+  minutes     Int?
+  method      String?
+  // Weight of everything when ready, measured by the person.
+  readyGrams  Decimal? @map("ready_grams") @db.Decimal(10, 2)
+  ingredients Json
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, id])
+  @@map("recipes")
 }
 
 /// A calorie goal the person confirmed after a suggestion. The weight behind it is not copied here.

@@ -1202,12 +1202,13 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
     data: { id: randomUUID(), userId, intent: "gain", rule: 1, before: 2000, suggested: 2100, after: 2100 },
   });
   await prisma.pantryItem.create({ data: { id: randomUUID(), userId, state: "have", name: "Arroz", place: "cupboard", decidedAt: new Date() } });
+  await prisma.recipe.create({ data: { id: randomUUID(), userId, rev: randomUUID(), name: "Bolo", servings: 1, ingredients: [] } });
   const full = await count();
   for (const table of [
     "users", "exercises", "workouts", "workout_exercises", "workout_sets", "workout_templates", "template_exercises",
     "training_plans", "exercise_favorites", "meals", "body_weight_entries", "auth_sessions", "refresh_tokens",
     "mutation_receipts", "consents", "favorite_meals", "water_entries", "sleep_entries", "check_ins",
-    "load_adjustments", "day_changes", "complete_days", "calorie_adjustments", "pantry_items",
+    "load_adjustments", "day_changes", "complete_days", "calorie_adjustments", "pantry_items", "recipes",
   ])
     assert.ok(full[table] > before[table], table);
 
@@ -1695,6 +1696,67 @@ test("shopping list: same item from buying to home, no package data before, own 
   assert.ok(!(await get(a, path)).items.some((x) => x.name === "x"));
   await prisma.user.delete({ where: { id: c.user.id } });
   assert.equal(await prisma.pantryItem.count({ where: { userId: c.user.id } }), 0);
+});
+test("recipes: safe replay, isolation, a version from another device is never replaced, limits and erasure", async () => {
+  const path = "/nutrition/recipes",
+    c = await account("recipes");
+  const part = (extra) => ({ name: "Arroz", amount: 200, unit: "g", grams: null, foodId: 3, count: "yes", ...extra });
+  const recipe = (extra) => ({
+    action: "put", id: randomUUID(), owner: c.user.id, from: [], rev: randomUUID(), name: "Arroz de forno", servings: 4,
+    minutes: 40, method: "Misture.\nAsse.", readyGrams: 850.5, ingredients: [part(), part({ name: "Ovos", amount: 2, unit: "un", grams: 100.5, foodId: null })], ...extra,
+  });
+  const write = (op, status = 200, key = randomUUID(), user = c) => put4(user, path, op, status, key);
+  const read = async (user = c) => (await get(user, path)).items;
+  await get(null, path, 401);
+  await write(recipe(), 401, randomUUID(), null);
+  const one = recipe(),
+    key = randomUUID();
+  await write(one, 200, key);
+  assert.deepEqual(await write(one, 200, key), { id: one.id, action: "put" });
+  const { action, owner, from, ...saved } = one;
+  assert.deepEqual(await read(), [saved]);
+  // Nobody writes for someone else, and the same number in another account is another recipe.
+  await write(one, 403, randomUUID(), b);
+  await write({ ...one, owner: b.user.id, name: "Outra" }, 200, randomUUID(), b);
+  assert.deepEqual([(await read()).map((x) => x.name), (await read(b)).map((x) => x.name)], [["Arroz de forno"], ["Outra"]]);
+
+  const two = { ...one, from: [one.rev], rev: randomUUID(), name: "Segunda", readyGrams: null, minutes: null, method: null };
+  assert.deepEqual(await write(two), { id: one.id, action: "put" });
+  // The answer was lost and the person edited again before knowing: both versions are known to this device.
+  const three = { ...two, from: [one.rev, two.rev], rev: randomUUID(), name: "Terceira" };
+  await write(three);
+  // Another device still had the first one.
+  const conflict = (act) => ({ id: one.id, action: act, conflict: true });
+  assert.deepEqual(await write({ ...one, from: [one.rev], rev: randomUUID(), name: "De outro aparelho" }), conflict("put"));
+  assert.deepEqual(await write({ ...one, from: [], rev: randomUUID() }), conflict("put"));
+  const drop = (known) => ({ action: "remove", id: one.id, owner: c.user.id, from: known });
+  assert.deepEqual(await write(drop([one.rev])), conflict("remove"));
+  assert.equal((await read())[0].name, "Terceira");
+  const file = await get(c, "/auth/export");
+  assert.deepEqual([file.receitas.length, file.receitas[0].name, file.receitas[0].ingredients.length], [1, "Terceira", 2]);
+  await write(drop([three.rev]));
+  await write(drop([three.rev]));
+  assert.equal((await prisma.recipe.count({ where: { userId: c.user.id } })), 0);
+  // An edit made without knowing of the removal keeps the text.
+  await write({ ...three, from: [three.rev], rev: randomUUID() });
+  assert.equal((await read()).length, 1);
+
+  for (const bad of [
+    { name: " " }, { name: "x".repeat(81) }, { servings: 0 }, { servings: 1.5 }, { servings: 51 }, { minutes: 0 }, { method: "" }, { method: "x".repeat(4001) },
+    { readyGrams: 0 }, { ingredients: [] }, { ingredients: Array(31).fill(part()) }, { rev: undefined }, { from: undefined }, { extra: 1 },
+    ...[{ name: "" }, { amount: 2, unit: null }, { amount: null }, { unit: "kg" }, { grams: 200 }, { amount: 1.234 }, { foodId: 1.5 }, { count: "maybe" }, { x: 1 }]
+      .map((x) => ({ ingredients: [part(x)] })),
+  ])
+    await write(recipe(bad), 400);
+  await write(recipe(), 400, "");
+
+  const many = Array.from({ length: 249 }, () => ({ id: randomUUID(), userId: c.user.id, rev: randomUUID(), name: "x", servings: 1, ingredients: [] }));
+  await prisma.recipe.createMany({ data: many });
+  await write(recipe(), 409);
+  await write(recipe({ id: many[0].id, from: [many[0].rev] }));
+  await prisma.user.delete({ where: { id: c.user.id } });
+  assert.equal(await prisma.recipe.count({ where: { userId: c.user.id } }), 0);
+  await write({ action: "remove", id: one.id, owner: b.user.id, from: [one.rev] }, 200, randomUUID(), b);
 });
 test("calorie adjustment: off by default, own authorization, confirmation, undo, erasure and isolation", async () => {
   const { env } = await import("../src/config/env.js"),
@@ -2268,6 +2330,7 @@ test("export: every kind of account data, nothing secret and nothing from others
     completeDays: "diasCompletos",
     calorieAdjustments: "ajustesDeCalorias",
     pantry: "itensEmCasa",
+    recipes: "receitas",
     sleep: "sono",
     checkIns: "checkIns",
     loadAdjustments: "ajustesDeCarga",

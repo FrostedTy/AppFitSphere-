@@ -2,8 +2,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { BackHandler, Keyboard, ScrollView, Text, View } from "react-native";
 import type { TrainingService } from "../services/training";
 import { colors as c } from "../theme";
-import { placeKeys, places, units, type Item, type Place, type Unit } from "../utils/pantry";
-import { Btn, s } from "./PlanEditor";
+import { placeKeys, places, units, type Place, type Unit } from "../utils/pantry";
+import { credit, foods } from "../utils/foods";
+import { linkable } from "../utils/home-match";
+import { macroKeys, macros } from "../utils/meals";
+import { Btn, Field, s } from "./PlanEditor";
 
 export const problem = (e: unknown) =>
   e instanceof Error ? e.message : "Não foi possível salvar neste aparelho. Confira o espaço disponível.";
@@ -31,14 +34,17 @@ export const placeList = placeKeys.map((k): [Place, string] => [k, places[k]]);
 export const unitList = (Object.keys(units) as Unit[]).map((k): [Unit, string] => [k, k === "un" ? "unidades" : k]);
 
 type Extra = { t: string; label: string; go: () => void };
-/** What the lists of home and of shopping have in common: reading the account, messages, undo and leaving. */
-export function useItemList({
+type Store<T> = { read: () => { queue: unknown[] }; refresh: () => Promise<void>; restore: (items: T[]) => void };
+/** What the lists of home, shopping and recipes have in common: reading the account, messages, undo and leaving. */
+export function useItemList<T extends { name: string }>({
+  store,
   db,
   back,
   unsaved,
   clear,
   inner,
 }: {
+  store: Store<T>;
   db: TrainingService;
   back: () => void;
   unsaved: boolean;
@@ -50,7 +56,7 @@ export function useItemList({
   const [, redraw] = useState(0),
     [leaving, leave] = useState(false),
     [message, say] = useState(""),
-    [undo, offer] = useState<Item[] | null>(null),
+    [undo, offer] = useState<T[] | null>(null),
     [extra, suggest] = useState<Extra | null>(null),
     [error, fail] = useState(""),
     [offline, setOffline] = useState(false),
@@ -59,7 +65,7 @@ export function useItemList({
   async function refresh() {
     lock(true);
     try {
-      await db.pantry.refresh();
+      await store.refresh();
       setOffline(false);
     } catch {
       setOffline(true);
@@ -102,7 +108,7 @@ export function useItemList({
     return () => handler.remove();
   });
   // Every change passes here, so a full device storage is reported instead of ignored.
-  const change = (action: () => void, done: string, before?: Item[], next?: Extra) => {
+  const change = (action: () => void, done: string, before?: T[], next?: Extra) => {
     quiet();
     try {
       action();
@@ -116,13 +122,13 @@ export function useItemList({
     }
   };
   const asking = leaving && unsaved;
-  return { asking, leave, message, undo, extra, error, offline, busy, scroll, top, refresh, quiet, drop, exit, change, fail, db };
+  return { asking, leave, message, undo, extra, error, offline, busy, scroll, top, refresh, quiet, drop, exit, change, fail, store };
 }
-type List = ReturnType<typeof useItemList>;
+type List<T extends { name: string }> = ReturnType<typeof useItemList<T>>;
 
-export function ListBar({ title, list }: { title: string; list: List }) {
+export function ListBar<T extends { name: string }>({ title, list }: { title: string; list: List<T> }) {
   const { undo, extra } = list,
-    waiting = list.db.pantry.read().queue.length;
+    waiting = list.store.read().queue.length;
   return (
     <View style={s.bar}>
       <View style={s.row}>
@@ -152,7 +158,7 @@ export function ListBar({ title, list }: { title: string; list: List }) {
             <Btn
               t="Desfazer"
               label={"Desfazer: " + undo.map((x) => x.name).join(", ")}
-              go={() => list.change(() => list.db.pantry.restore(undo), "Desfeito.")}
+              go={() => list.change(() => list.store.restore(undo), "Desfeito.")}
             />
           )}
           {extra && <Btn {...extra} />}
@@ -173,12 +179,71 @@ export function ListBar({ title, list }: { title: string; list: List }) {
     </View>
   );
 }
-export function OfflineNote({ list: { offline, busy, refresh } }: { list: List }) {
+export function OfflineNote({ list: { offline, busy, refresh } }: { list: Pick<List<{ name: string }>, "offline" | "busy" | "refresh"> }) {
   if (!offline) return null;
   return (
     <View style={{ gap: 8 }}>
       <Text style={s.muted}>Não foi possível atualizar agora. Você vê a cópia deste aparelho e pode continuar usando.</Text>
       <Btn t={busy ? "Atualizando…" : "Tentar novamente"} off={busy} go={() => void refresh()} />
+    </View>
+  );
+}
+const number = (n: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(n);
+/** The food of the table for a name. Only the person links it, because a similar name may be another food. */
+export function FoodLink({
+  name,
+  foodId,
+  set,
+  search = false,
+}: {
+  name: string;
+  foodId: number | null;
+  set: (foodId: number | null) => void;
+  // Also lets the person look for another name.
+  search?: boolean;
+}) {
+  const [typed, type] = useState("");
+  const linked = foods.find((x) => x.id === foodId);
+  const { exact, rows } = linked ? { exact: false, rows: [] } : linkable(typed.trim() || name);
+  const found = exact ? rows : [];
+  if (!linked && !found.length && !search) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={s.muted}>Alimento parecido na tabela (opcional)</Text>
+      {linked ? (
+        <>
+          <Text style={s.text}>{linked.name}</Text>
+          <Text style={s.muted}>
+            Em 100 g:{" "}
+            {macroKeys
+              .map((k) => macros[k].label.toLowerCase() + " " + (linked[k] === null ? "não informado" : number(linked[k]) + " " + macros[k].unit))
+              .join(", ")}
+            .
+          </Text>
+          <Text style={s.muted}>{credit}</Text>
+          <Btn t="Tirar ligação" label={"Tirar ligação com " + linked.name} go={() => set(null)} />
+        </>
+      ) : (
+        <>
+          {found.map((x) => (
+            <Btn
+              key={x.id}
+              t={x.name}
+              label={"Ligar a " + x.name}
+              go={() => {
+                set(Number(x.id));
+                type("");
+              }}
+            />
+          ))}
+          {search && (
+            <>
+              {!found.length && <Text style={s.muted}>Não achei esse nome na tabela.</Text>}
+              <Field label="Buscar outro nome na tabela, por exemplo: arroz cozido" value={typed} max={60} change={type} />
+            </>
+          )}
+        </>
+      )}
     </View>
   );
 }

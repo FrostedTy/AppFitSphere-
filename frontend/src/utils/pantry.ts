@@ -116,7 +116,7 @@ export function finished(items: Item[], limit = 12) {
 }
 export const matches = (x: Item, query: string) => key(x.name + " " + (x.note ?? "")).includes(key(query));
 
-const spoken: Record<string, string> = {
+export const spoken: Record<string, string> = {
   um: "1", uma: "1", dois: "2", duas: "2", tres: "3", quatro: "4", cinco: "5", seis: "6", sete: "7", oito: "8", nove: "9", dez: "10",
 };
 const measures: [RegExp, Unit][] = [
@@ -130,7 +130,7 @@ export type Entry = Pick<Content, "name" | "amount" | "unit"> & {
   // Already in the same place, or repeated in the text.
   repeated: boolean;
 };
-function entryOf(text: string): Omit<Entry, "repeated"> {
+export function entryOf(text: string): Omit<Entry, "repeated"> {
   const words = text.split(" "),
     number = spoken[normalize(words[0])] ?? words[0],
     glued = number.match(/^(\d+(?:[.,]\d+)?)(kg|g|ml|l)$/i);
@@ -150,13 +150,13 @@ function entryOf(text: string): Omit<Entry, "repeated"> {
   return { name: text, amount: null, unit: null };
 }
 // Commas, lines and "e" separate items, and a comma inside a number does not.
-const parsed = (raw: string) =>
+export const separate = (raw: string) =>
   raw
     .replace(/(^|\s)v[ií]rgula(?=\s|$)/gi, ",")
     .split(/[;\n]|(?<!\d),|,(?!\d)|\s+e\s+(?!mei[oa]\b)/i)
     .map((x) => x.replace(/^[\s.,•*-]+|[\s.,!]+$/g, "").replace(/\s+/g, " "))
-    .filter((x) => key(x).replace(/[^a-z0-9]/g, ""))
-    .map(entryOf);
+    .filter((x) => key(x).replace(/[^a-z0-9]/g, ""));
+const parsed = (raw: string) => separate(raw).map(entryOf);
 /** What will be saved, shown before saving. */
 export function entries(raw: string, items: Item[], place: Place): Entry[] {
   const seen = new Set(atHome(items).filter((x) => x.place === place).map((x) => key(x.name)));
@@ -180,10 +180,11 @@ export type ShopRow = Pick<Content, "name" | "amount" | "unit"> & {
   added?: number;
 };
 /** What changes in the shopping list. Adds only the same name in the same unit, and never guesses an amount. */
-export function shopRows(raw: string, items: Item[]): ShopRow[] {
+export const shopRows = (raw: string, items: Item[]) => mergeRows(parsed(raw), items);
+export function mergeRows(list: Omit<Entry, "repeated">[], items: Item[]): ShopRow[] {
   const known: ShopRow[] = toBuy(items).buy.map(({ id, name, amount, unit }) => ({ id, name, amount, unit })),
     rows: ShopRow[] = [];
-  for (const entry of parsed(raw)) {
+  for (const entry of list) {
     const old = [...rows, ...known].find((x) => shopKey(x.name) === shopKey(entry.name) && x.unit === entry.unit),
       total = old && entry.amount !== null ? Math.round((old.amount! + entry.amount) * 100) / 100 : null;
     if (!old || (total !== null && total > 100000)) {

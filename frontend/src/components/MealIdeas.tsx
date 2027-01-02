@@ -6,6 +6,7 @@ import { homeMatcher } from "../utils/home-match";
 import { mealIdeas, withWords, type Ideas } from "../utils/meal-idea";
 import { kinds, macroKeys, macros, type Favorite, type Macro, type Meal } from "../utils/meals";
 import { atHome, type Item } from "../utils/pantry";
+import { ideasFrom } from "../utils/recipes";
 import { Btn, Field, s } from "./PlanEditor";
 
 const number = (n: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(n);
@@ -19,7 +20,7 @@ function reason(x: Exclude<Ideas, { status: "ok" | "home" }>) {
     return "Você já chegou à sua meta de hoje: " + names(x.keys) + ". Não precisa compensar. Registre normalmente o que comer.";
   if (x.status === "incomplete")
     return "Não dá para saber quanto falta hoje, porque há refeição sem: " + names(x.keys) + ". Corrija a refeição para comparar.";
-  if (x.status === "empty") return "Registre ou favorite refeições. As ideias usam só o que você já registrou.";
+  if (x.status === "empty") return "Registre ou favorite refeições, ou guarde receitas. As ideias usam só o que é seu.";
   return "Nenhuma das suas refeições cabe no que falta das metas de hoje. Isso não quer dizer que você não deva comer.";
 }
 
@@ -45,7 +46,7 @@ export function MealIdeas({
   db: TrainingService;
   today: string;
   change: (action: () => void, done: string) => boolean;
-  use: (dish: Favorite | Meal) => void;
+  use: (dish: Favorite | Meal, recipe: boolean) => void;
   editGoals: () => void;
   pantry: () => void;
 }) {
@@ -62,7 +63,7 @@ export function MealIdeas({
     using = withHome && !!home.ready;
   const avoid = book.avoid,
     result = mealIdeas(
-      book,
+      { ...book, recipes: ideasFrom(db.recipes.read().items) },
       db.meals.onDay(today),
       new Date().getHours(),
       using ? homeMatcher(home.items, today) : undefined,
@@ -108,17 +109,17 @@ export function MealIdeas({
         </>
       ) : (
         <>
-          <Text style={s.muted}>Refeições suas que cabem no que falta das metas de hoje. Os valores são os que você registrou.</Text>
+          <Text style={s.muted}>Refeições suas que cabem no que falta das metas de hoje. Os valores são os que você registrou, e os das receitas são estimados pela tabela.</Text>
           {using && (
             <Text style={s.muted}>
               Comparei só os nomes com a sua lista. Não sei a quantidade nem se dá para preparar.
             </Text>
           )}
-          {result.ideas.map(({ dish, favorite, fits, unchecked, proteinOver, home: match }) => (
+          {result.ideas.map(({ dish, favorite, recipe, fits, unchecked, proteinOver, home: match }) => (
             <View key={dish.id} style={{ gap: 6, borderTopWidth: 1, borderColor: c.border, paddingTop: 12 }}>
               <Text style={s.h}>{dish.name}</Text>
               <Text style={s.muted}>
-                {[dish.portion, dish.kind && kinds[dish.kind], favorite && "Favorita"].filter(Boolean).join(" · ") || "Registrada antes"}
+                {[dish.portion, dish.kind && kinds[dish.kind], favorite && "Favorita", recipe && "Sua receita"].filter(Boolean).join(" · ") || "Registrada antes"}
               </Text>
               <Text style={s.text}>
                 {macroKeys
@@ -151,7 +152,7 @@ export function MealIdeas({
                 </Text>
               )}
               {proteinOver !== null && <Text style={s.muted}>Passa {number(proteinOver)} g da sua meta de proteína.</Text>}
-              <Btn t="Abrir rascunho" label={"Abrir rascunho com " + dish.name} go={() => use(dish)} />
+              <Btn t="Abrir rascunho" label={"Abrir rascunho com " + dish.name} go={() => use(dish, recipe)} />
             </View>
           ))}
         </>

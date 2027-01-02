@@ -318,7 +318,7 @@ test("each list has its own limit", () => {
   assert.equal(names(db).length, 1);
 });
 test("the list opens from the diary and goes back to it", () => {
-  for (const x of ["pantry", "shopping"])
+  for (const x of ["pantry", "shopping", "recipes"])
     assert.deepEqual([tabOf(x), parentOf(x, false), parentOf(x, true), ownsBack(x)], ["nutrition", "nutrition", "nutrition", true]);
   assert.deepEqual([fromPanel("nutrition", "pantry", true), fromPanel("pantry", "nutrition", true), fromPanel("nutrition", "pantry", false)], [true, true, false]);
 });

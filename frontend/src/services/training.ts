@@ -14,7 +14,8 @@ import { loadConsent } from "./consents";
 import { blockStore } from "../utils/blocks";
 import { mealStore } from "../utils/meals";
 import { pantryStore } from "../utils/pantry";
-import { readDiary, readPantry, sendDiary, sendPantry } from "./nutrition";
+import { recipeStore } from "../utils/recipes";
+import { readDiary, readPantry, readRecipes, sendDiary, sendPantry, sendRecipe } from "./nutrition";
 import { oneAtATime, profileStore, type Remote } from "../utils/profile";
 import { onReconnect, syncOpen, training } from "../utils/local";
 import { restDeadline, unsavedInputs, type Run, type Cache } from "../utils/execution";
@@ -32,6 +33,7 @@ export function connect(owner: string, token: string) {
   const profile = profileStore(store, owner, randomUUID);
   const meals = mealStore(store, owner, randomUUID);
   const pantry = pantryStore(store, owner, randomUUID);
+  const recipes = recipeStore(store, owner, randomUUID);
   const sleep = sleepStore(store, owner, randomUUID);
   const checkIn = checkInStore(store, owner, randomUUID);
   const listeners = new Set<() => void>();
@@ -176,6 +178,31 @@ export function connect(owner: string, token: string) {
       publish();
       void syncPantry(true);
     };
+  // Recipes too: a long text that fails must not hold the shopping list.
+  const attemptRecipes = oneAtATime(async () => {
+    if (closed) return;
+    try {
+      await recipes.drain((op, key) => {
+        if (closed) throw Error("Conta encerrada.");
+        return sendRecipe(token, op, key);
+      });
+      // Both versions were kept, so the one from the other device is shown right away too.
+      if (recipes.read().notice && !closed) await recipes.pull(() => readRecipes(token));
+    } finally {
+      publish();
+    }
+  });
+  function syncRecipes(force = false) {
+    if (!closed && recipes.read().queue.length) return attemptRecipes(force);
+  }
+  const changeRecipes =
+    <A extends unknown[], R>(change: (...args: A) => R) =>
+    (...args: A) => {
+      const result = change(...args);
+      publish();
+      void syncRecipes(true);
+      return result;
+    };
   // Sleep and check-in have their own queues too, so a failure here never holds workouts.
   function recovery<R>(
     local: {
@@ -282,6 +309,7 @@ export function connect(owner: string, token: string) {
     void syncProfile(force);
     void syncMeals(force);
     void syncPantry(force);
+    void syncRecipes(force);
     void sleeping.sync(force);
     void checking.sync(force);
     return flush(force);
@@ -293,6 +321,7 @@ export function connect(owner: string, token: string) {
       syncProfile(true),
       syncMeals(true),
       syncPantry(true),
+      syncRecipes(true),
       sleeping.sync(true),
       checking.sync(true),
     ]);
@@ -483,6 +512,24 @@ export function connect(owner: string, token: string) {
         publish();
       },
     },
+    recipes: {
+      read: recipes.read,
+      keep: changeRecipes(recipes.keep),
+      remove: changeRecipes(recipes.remove),
+      restore: changeRecipes(recipes.restore),
+      understood: changeRecipes(recipes.understood),
+      async refresh() {
+        await syncRecipes(true);
+        if (closed) return;
+        try {
+          await recipes.pull(() => readRecipes(token));
+        } catch (e) {
+          // This server does not know recipes yet, so they stay hidden.
+          if ((e as { status?: number }).status !== 404 || recipes.read().ready) throw e;
+        }
+        publish();
+      },
+    },
     lessons: {
       read: () => store.read<Read>("lessons") ?? {},
       toggle(lesson: Lesson) {
@@ -527,6 +574,7 @@ export function connect(owner: string, token: string) {
           void syncProfile(true);
           void syncMeals(true);
           void syncPantry(true);
+          void syncRecipes(true);
           void sleeping.sync(true);
           void checking.sync(true);
           // Wait for an attempt already failing offline, then send without its accumulated delay.

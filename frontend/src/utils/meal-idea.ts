@@ -55,6 +55,7 @@ const ceilings: Macro[] = ["calories", "carbohydratesGrams", "fatGrams"];
 export type Idea = {
   dish: Favorite | Meal;
   favorite: boolean;
+  recipe: boolean;
   fits: { key: Macro; value: number; left: number }[];
   // Goals that could not be checked, because the meal or the day lacks the value.
   unchecked: Macro[];
@@ -81,7 +82,16 @@ export function mealIdeas(
     goals,
     avoid = [],
     lowGoal,
-  }: { rows: Meal[]; favorites: Favorite[]; goals?: Goals; avoid?: string[]; lowGoal?: number | null },
+    recipes = [],
+  }: {
+    rows: Meal[];
+    favorites: Favorite[];
+    goals?: Goals;
+    avoid?: string[];
+    lowGoal?: number | null;
+    // One portion of each recipe, with its ingredients to compare and all its words to avoid.
+    recipes?: { dish: Favorite; parts: string; text: string }[];
+  },
   eaten: Meal[],
   hour: number,
   // Chooses among what already fits. It never brings back a meal that was left out.
@@ -100,23 +110,28 @@ export function mealIdeas(
   if (!open.length || (goals!.calories && !open.includes("calories")))
     return { status: "incomplete", keys: asked.filter((k) => sums[k].missing), avoided: 0 };
 
-  const all: (Favorite | Meal)[] = [...favorites];
+  const all: (Favorite | Meal)[] = [...favorites],
+    own = new Map<Favorite | Meal, (typeof recipes)[number]>(recipes.map((x) => [x.dish, x]));
   for (const x of recents(rows, Infinity)) if (!all.some((y) => sameDish(x, y))) all.push(x);
+  // A recipe already registered or saved would appear twice. The recipe knows its ingredients, so it stays.
+  const known = recipes.map((x) => x.dish);
+  all.splice(0, all.length, ...all.filter((x) => !known.some((y) => sameDish({ ...x, kind: null }, y))), ...known);
   if (!all.length) return { status: "empty", avoided: 0 };
-  const allowed = all.filter((x) => !avoids({ name: x.name!, portion: x.portion }, avoid)),
+  const allowed = all.filter((x) => !avoids({ name: own.get(x)?.text ?? x.name!, portion: x.portion }, avoid)),
     avoided = all.length - allowed.length,
     now = usual(hour);
+  const starred = new Set<Favorite | Meal>(favorites);
   const ideas = allowed.flatMap((dish, i) => {
     const fits = open.flatMap((key) => (dish[key] === null ? [] : [{ key, value: dish[key], left: left(key) }]));
     if (!fits.length || (goals!.calories && dish.calories === null) || fits.some((x) => x.value > x.left)) return [];
     const unchecked = macroKeys.filter((k) => goals![k] && (dish[k] === null || !!sums[k].missing));
     const over =
       goals!.proteinGrams && !unchecked.includes("proteinGrams") ? round(dish.proteinGrams! - left("proteinGrams")) : 0;
-    const idea: Idea = { dish, favorite: i < favorites.length, fits, unchecked, proteinOver: over > 0 ? over : null };
+    const idea: Idea = { dish, favorite: starred.has(dish), recipe: own.has(dish), fits, unchecked, proteinOver: over > 0 ? over : null };
     // What was not eaten today first, then fully checked, the usual meal of this hour, favorites and the latest.
-    if (home) idea.home = home(dish.name!);
+    if (home) idea.home = home(own.get(dish)?.parts ?? dish.name!);
     const order = [
-      +eaten.some((x) => sameDish(x, dish)),
+      +eaten.some((x) => sameDish(idea.recipe ? { ...x, kind: null } : x, dish)),
       // With the list, the fewest foods not found and then the most found.
       idea.home ? idea.home.missing.length + idea.home.past.length : 0,
       idea.home ? -idea.home.found.length : 0,
