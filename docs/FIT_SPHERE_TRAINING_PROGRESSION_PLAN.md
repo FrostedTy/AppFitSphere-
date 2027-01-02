@@ -44,6 +44,8 @@ Para adultos saudáveis. Li os resumos dos estudos e só trechos do texto do ACS
 
 ## Regras da carga, versão 1
 
+Esta é a proposta original. Mudanças depois dela: [versão 2](#parte-2-o-que-foi-feito) e [versão 3](#regras-da-carga-versão-3), a atual.
+
 **Os números são proposta minha e precisam de revisão profissional.** O app compara os treinos feitos com a meta atual da ficha, no mesmo treino e no mesmo exercício. Só contam treinos finalizados e séries de trabalho concluídas; aquecimento não conta.
 
 | O que aconteceu | O que o app sugere |
@@ -260,7 +262,25 @@ Só no computador, em 01/01/2027. Nada foi enviado, publicado ou ligado. O banco
 
 Escrito em 01/01/2027, no mesmo documento da [Etapa 12](FIT_SPHERE_WORKOUT_GENERATION_PLAN.md#parte-3-documento-para-revisão), fora do repositório. Ele ainda estava sem respostas. **Estar pronto não é estar aprovado:** a parte 4 só termina com o parecer.
 
-- **Conteúdo novo:** regras 25 a 44 (14 de carga, 6 de semana) e 22 exemplos (16 de carga, 6 de semana), todos com campo de parecer. O parecer final separa fichas, carga e semana.
-- **Cinco dúvidas destacadas:** mesma regra para iniciante e avançado; volta depois de 1 mês ou de 1 ano com as mesmas opções; primeira carga guardada mesmo com repetições abaixo da faixa; dias seguidos ao encaixar um treino; e se o aviso de dor basta.
-- **Conferência:** as sugestões dos exemplos foram calculadas pelas regras reais e comparadas com o texto. Nenhum código mudou.
-- O parecer vale para a carga versão 2 e a semana versão 1. Se uma regra mudar antes da revisão, atualizar o documento.
+- **Conteúdo novo:** regras 25 a 45 (15 de carga, 6 de semana) e 25 exemplos (19 de carga, 6 de semana), todos com campo de parecer. O parecer final separa fichas, carga e semana.
+- **Cinco dúvidas destacadas:** mesma regra para iniciante e avançado; prazos e reduções na volta depois de uma pausa; redução da primeira carga pesada demais; dias seguidos ao encaixar um treino; e se o aviso de dor basta.
+- **Conferência:** as sugestões dos exemplos foram calculadas pelas regras reais e comparadas com o texto.
+- O parecer vale para a carga versão 3 e a semana versão 1. Se uma regra mudar antes da revisão, atualizar o documento.
+
+## Regras da carga, versão 3
+
+Só no computador, em 01/01/2027. Preparar o documento mostrou dois casos pouco cuidadosos, corrigidos antes da revisão. **Os números são proposta minha e precisam de revisão profissional.**
+
+| Situação | Antes | Agora |
+| --- | --- | --- |
+| Mais de 21 dias parado | Última carga ou cerca de 10% menos | Igual |
+| Mais de 8 semanas parado | Igual ao caso acima | Só cerca de 25% menos |
+| Mais de 6 meses parado | Igual ao caso acima | Só metade |
+| Primeira carga com a maioria das séries abaixo do mínimo | Guardar a carga usada | Cerca de 10% menos; 20% se fez metade das repetições ou menos |
+| Ficha pede mais de 25% acima do que a pessoa usou | "Siga a ficha" ou "Mantenha" | Guardar a carga usada e subir um passo por vez |
+
+- A última linha evita um salto: quem recomeçasse com 50 kg ouviria "Siga a ficha", que ainda pede 100 kg.
+- Sem carga, depois de 8 semanas, o app orienta a começar abaixo da meta. Com assistência, mais leve significa mais ajuda.
+- **Fontes, lidas só no resumo:** uma [revisão com atletas](https://pubmed.ncbi.nlm.nih.gov/23529287/) achou queda média de 14,5% na força em cerca de 7 semanas; [outra](https://pubmed.ncbi.nlm.nih.gov/23347054/), que a perda cresce com o tempo parado e é maior depois dos 65 anos. Nenhuma define quanto tirar da carga.
+- **Conferência:** casos à mão nos limites de cada prazo e 30.000 históricos sorteados, sem nunca oferecer a última carga depois de 8 semanas. Passaram os 108 testes da API e os 199 do app. A tela não mudou e não foi ensaiada de novo.
+- Não muda banco, rota nem app.

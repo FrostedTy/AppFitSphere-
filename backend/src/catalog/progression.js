@@ -1,10 +1,15 @@
 // Rules for the next load of one exercise. Same history, same answer: no randomness, network or AI.
 // The numbers are a draft until a fitness professional reviews them. Raise the version on any change.
-export const version = 2;
+export const version = 3;
 
 const day = 86400000;
 export const limits = {
   pauseDays: 21,
+  // After these, the last load is no longer offered. Longest first; least, most and aim are the share taken off.
+  longPauses: [
+    { days: 182, name: "6 meses", least: 0.45, most: 0.55, aim: 0.5 },
+    { days: 56, name: "8 semanas", least: 0.2, most: 0.3, aim: 0.25 },
+  ],
   // Largest load the plan accepts.
   load: 2000,
   reps: { step: 2, max: 20 },
@@ -12,6 +17,8 @@ export const limits = {
   // A step above this share of the load asks for extra repetitions first.
   bigStep: 0.1,
   extraReps: 2,
+  // A plan above the load used by more than this share is not the next step.
+  farPlan: 0.25,
 };
 export const notice =
   "Sugestão automática para adultos saudáveis. Não substitui um profissional. Com dor ou mal-estar, não aumente e procure orientação.";
@@ -109,7 +116,32 @@ export function advise({
     return value == null ? [] : [{ kind: "lower", set: loaded(value) }];
   };
   const eased = field && planned != null && planned * sign < used * sign;
+  const reached = (s, goal) => s.sets.length >= work.length && s.sets.every((x) => (x[metric] ?? 0) >= goal);
 
+  const long = limits.longPauses.find((x) => now - last.at > x.days * day);
+  if (long) {
+    const text = "Faz mais de " + long.name + " que você fez este exercício neste treino. ";
+    if (!field) return keep("long_pause", text + "Comece abaixo da meta e pare antes do seu limite.");
+    if (planned != null && planned * sign <= used * (sign - long.least) + 1e-9)
+      return keep("long_pause", text + "A ficha já está bem mais leve que a última vez. Comece por ela.");
+    const options = lighter([long.least, long.most], long.aim);
+    if (!options.length) return keep("long_pause", text + "Recomece bem mais leve que a última vez.");
+    return {
+      action: "choose",
+      reason: "long_pause",
+      text: text + "Recomece mais leve, mesmo que pareça fácil, e suba aos poucos.",
+      options,
+    };
+  }
+  // Without a load in the plan, a first try that was too heavy is not saved as it was.
+  const below = (limit) => last.sets.filter((x) => (x[metric] ?? 0) <= limit).length > last.sets.length / 2;
+  if (field && planned == null && low != null && below(low - 1)) {
+    const text =
+      "Você usou " + kg(used) + (sign < 0 ? " de ajuda" : "") + ", e a maioria das séries ficou abaixo de " + low + " repetições. ";
+    const options = below(low / 2) ? lighter([0.15, 0.25], 0.2) : lighter([0.05, 0.15], 0.1);
+    if (!options.length) return keep("first_heavy", text + "Tente mais leve no próximo treino.");
+    return { action: "save", reason: "first_heavy", text: text + "Comece mais leve.", options };
+  }
   if (now - last.at > limits.pauseDays * day) {
     const text = "Faz mais de " + limits.pauseDays + " dias que você fez este exercício neste treino. ";
     if (!field) return keep("pause", text + "Mantenha a meta e veja como se sente.");
@@ -135,7 +167,6 @@ export function advise({
     before && !before.repeated && !before.sets.some(extra) && last.at - before.at <= limits.pauseDays * day
       ? [last, before].filter((s) => s.sets.every((x) => loadOf(x) === used))
       : [last];
-  const reached = (s, goal) => s.sets.length >= work.length && s.sets.every((x) => (x[metric] ?? 0) >= goal);
   const twice = (check) => streak.length === 2 && streak.every(check);
   const unit = timed ? " segundos" : " repetições";
 
@@ -151,12 +182,25 @@ export function advise({
         }
       : null;
 
+  // The plan asks for much more than the person used, as after a pause. Going back to it at once is a jump.
+  const far = field && used > 0 && (planned - used) * sign > used * limits.farPlan + 1e-9;
+  const ahead = far
+    ? {
+        action: "save",
+        reason: "ahead",
+        text:
+          "Você usou " + kg(used) + (sign < 0 ? " de ajuda" : "") + ". A ficha pede " + kg(planned) +
+          ", bem mais difícil. Guarde o que você usou e suba aos poucos.",
+        options: [{ kind: "save", set: loaded(used) }],
+      }
+    : null;
+
   if (reached(last, top)) {
     const goal = "Você chegou a " + top + unit + " em todas as séries";
     if (last.sets.some((s) => s.rir === 0 || s.rpe >= 10))
-      return keep("max_effort", goal + ", mas com esforço máximo. Repita antes de aumentar.");
+      return ahead ?? keep("max_effort", goal + ", mas com esforço máximo. Repita antes de aumentar.");
     if (!twice((s) => reached(s, top)))
-      return behind ?? keep("repeat", goal + ". Repita no próximo treino para confirmar.");
+      return ahead ?? behind ?? keep("repeat", goal + ". Repita no próximo treino para confirmar.");
     const done = goal + ", em dois treinos seguidos";
 
     if (!field) {
@@ -178,13 +222,13 @@ export function advise({
 
     if (sign < 0 && !used) return keep("no_help", done + ", já sem ajuda.");
     if (step == null)
-      return keep("no_step", done + ". O app não sabe o próximo peso deste equipamento. Aumente só se for pouco.");
+      return ahead ?? keep("no_step", done + ". O app não sabe o próximo peso deste equipamento. Aumente só se for pouco.");
     const next = Math.max(0, round(used + sign * step));
     if (next > limits.load) return keep("ceiling", done + ".");
-    if (planned * sign >= next * sign) return keep("already", "A ficha já pede mais do que você usou. Siga a ficha.");
+    if (!far && planned * sign >= next * sign) return keep("already", "A ficha já pede mais do que você usou. Siga a ficha.");
     const more = top + limits.extraReps;
     if (Math.abs(next - used) > used * limits.bigStep + 1e-9 && !twice((s) => reached(s, more)))
-      return {
+      return ahead ?? {
         ...keep(
           "reps_first",
           done + ". O próximo passo, " + kg(next) + ", é grande. Antes, tente " + more + " repetições com " + kg(used) + ".",
@@ -215,7 +259,7 @@ export function advise({
       options,
     };
   }
-  return behind ?? keep(
+  return ahead ?? behind ?? keep(
     "in_range",
     (field ? "Mantenha a carga" : "Mantenha a meta") +
       (last.sets.length < work.length ? " e tente completar todas as séries." : " e tente mais" + unit + " quando se sentir bem."),

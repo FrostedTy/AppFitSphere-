@@ -1191,7 +1191,7 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
   await prisma.loadAdjustment.create({
     data: {
       userId, planId: block.planId, templateId: block.id, exerciseId: own.id, basedOn: randomUUID(),
-      kind: "up", rule: 2, before: { weightKg: 40 }, after: { weightKg: 42.5 },
+      kind: "up", rule: 3, before: { weightKg: 40 }, after: { weightKg: 42.5 },
     },
   });
   await prisma.dayChange.create({
@@ -2204,7 +2204,7 @@ test("next load: off by default, isolated, late workouts, open and warm-up sets 
     assert.equal((await ask(0, 1)).reason, "no_history");
     // Reading never changes the plan, and turning the feature off hides it again.
     const answer = await get(c, url);
-    assert.deepEqual([answer.version, answer.planVersion, answer.planId], [2, plan.version, plan.id]);
+    assert.deepEqual([answer.version, answer.planVersion, answer.planId], [3, plan.version, plan.id]);
     assert.ok(answer.notice);
     assert.deepEqual(await get(c, "/plans/" + plan.id), before);
     // The suggested value is accepted by the usual save, and is not suggested again.

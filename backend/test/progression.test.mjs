@@ -52,6 +52,45 @@ test("weight: the plan is not pushed again after it was raised or eased", () => 
   assert.equal(barbell(37.5, bad).reason, "already");
   assert.equal(barbell(40, bad).reason, "below");
 });
+test("weight: a plan far above what was used is reached one step at a time", () => {
+  // Back from a pause with half of the load: "follow the plan" would be a jump.
+  const half = [at(50, "10 9 9"), at(50, "12 12 12", 5)];
+  const r = barbell(100, half);
+  assert.deepEqual([r.action, r.reason, sets(r)], ["save", "ahead", [{ weightKg: 50 }]]);
+  assert.match(r.text, /Você usou 50 kg\. A ficha pede 100 kg, bem mais difícil/);
+  const twice = [at(50, "12 12 12"), at(50, "12 12 12", 5)];
+  assert.deepEqual([barbell(100, twice).action, sets(barbell(100, twice))], ["up", [{ weightKg: 52.5 }]]);
+  assert.equal(barbell(100, [twice[0]]).reason, "ahead");
+  assert.equal(barbell(100, [done("12 12 12", { weightKg: 50, rir: 0 })]).reason, "ahead");
+  assert.equal(barbell(100, twice, { equipment: ["Elástico"] }).reason, "ahead");
+  assert.equal(barbell(20, [at(10, "12 12 12"), at(10, "12 12 12", 5)], { equipment: ["Halteres"] }).reason, "ahead");
+  // Exactly 25% above is not far.
+  assert.equal(barbell(62.5, half).reason, "in_range");
+  assert.equal(barbell(63, half).reason, "ahead");
+  const helped = { tracking: help, equipment: ["Máquina"], sets: plan({ ...range, assistanceKg: 30 }), now };
+  const a = advise({ ...helped, sessions: [done("9 9 9", { assistanceKg: 45 })] });
+  assert.deepEqual([a.reason, sets(a)], ["ahead", [{ assistanceKg: 45 }]]);
+});
+test("weight: a first load that was too heavy is offered lighter", () => {
+  const first = (reps, kg = 140, ago) => barbell(null, [at(kg, reps, ago)]);
+  const r = first("5 4 4");
+  assert.deepEqual([r.action, r.reason, r.options], ["save", "first_heavy", [{ kind: "lower", set: { weightKg: 112.5 } }]]);
+  assert.match(r.text, /Você usou 140 kg, e a maioria das séries ficou abaixo de 8 repetições\. Comece mais leve/);
+  assert.deepEqual(sets(first("7 7 6", 100)), [{ weightKg: 90 }]);
+  assert.deepEqual(sets(first("5 5 4", 100)), [{ weightKg: 90 }]);
+  // One set below is normal. Only the sets that were done count.
+  assert.equal(first("10 8 7").reason, "first_load");
+  assert.equal(first("8 7").reason, "first_load");
+  assert.equal(first("3").reason, "first_heavy");
+  // A short pause does not bring the heavy load back.
+  assert.equal(first("5 4 4", 140, 30).reason, "first_heavy");
+  // Without a target of repetitions there is nothing to compare.
+  assert.equal(ask(plan({}), [at(140, "5 4 4")]).reason, "first_load");
+  const none = advise({ tracking: added, equipment: ["Anilhas"], sets: plan(range), sessions: [done("3 3 3", { addedKg: 0 })], now });
+  assert.deepEqual([none.action, none.reason], ["keep", "first_heavy"]);
+  const helped = advise({ tracking: help, equipment: ["Máquina"], sets: plan(range), sessions: [done("6 6 6", { assistanceKg: 40 })], now });
+  assert.deepEqual(sets(helped), [{ assistanceKg: 45 }]);
+});
 test("weight: first load is saved as used, never guessed", () => {
   const r = barbell(null, [at(32.5, "10 9 8")]);
   assert.deepEqual([r.action, sets(r)], ["save", [{ weightKg: 32.5 }]]);
@@ -98,6 +137,26 @@ test("pause: 21 days still counts, more than that never increases", () => {
   assert.deepEqual(barbell(90, [at(100, "8 8 8", 30)]).options, []);
   const r2 = advise({ tracking: body, sets: plan(range), sessions: [done("12 12 12", {}, 30)], now });
   assert.deepEqual([r2.reason, r2.options], ["pause", []]);
+});
+test("long pause: the last load is not offered, and the longer the lighter", () => {
+  const go = (ago, planned = 100) => barbell(planned, [at(100, "12 12 12", ago), at(100, "12 12 12", ago + 3)]);
+  assert.deepEqual([go(56).reason, sets(go(56))], ["pause", [{ weightKg: 100 }, { weightKg: 90 }]]);
+  assert.deepEqual([go(57).reason, sets(go(57))], ["long_pause", [{ weightKg: 75 }]]);
+  assert.match(go(57).text, /mais de 8 semanas .*Recomece mais leve/);
+  assert.deepEqual(sets(go(182)), [{ weightKg: 75 }]);
+  for (const ago of [183, 365, 2000]) assert.deepEqual(sets(go(ago)), [{ weightKg: 50 }]);
+  assert.match(go(365).text, /mais de 6 meses/);
+  assert.deepEqual(sets(go(365, null)), [{ weightKg: 50 }]);
+  // A plan only a little lighter is still too much; one already much lighter is kept.
+  assert.deepEqual(sets(go(365, 90)), [{ weightKg: 50 }]);
+  assert.deepEqual([go(365, 55).options, go(365, 40).options, go(57, 80).options], [[], [], []]);
+  const help40 = (planned, kg = 40) =>
+    advise({ tracking: help, equipment: ["Máquina"], sets: plan({ ...range, assistanceKg: planned }), sessions: [done("9 9 9", { assistanceKg: kg }, 365)], now });
+  assert.deepEqual(sets(help40(40)), [{ assistanceKg: 60 }]);
+  assert.deepEqual([help40(60).action, help40(0, 0).action], ["keep", "keep"]);
+  const free = advise({ tracking: body, sets: plan(range), sessions: [done("12 12 12", {}, 365)], now });
+  assert.deepEqual([free.reason, free.options], ["long_pause", []]);
+  assert.match(free.text, /Comece abaixo da meta/);
 });
 test("step: dumbbells use 2 kg and a big step asks for repetitions first", () => {
   const equipment = ["Halteres", "Banco reto"];
@@ -216,7 +275,7 @@ test("30,000 random histories: one step at most, never negative, same answer and
         rir: pick([null, 1, 2, 3, null, 2, 1, 3, null, 2, 1, 0]),
       })),
     });
-    const gap = pick([1, 3, 7, 21, 22, 90]);
+    const gap = pick([1, 3, 7, 21, 22, 90, 365]);
     const input = {
       tracking,
       equipment,
@@ -250,8 +309,9 @@ test("30,000 random histories: one step at most, never negative, same answer and
         const used = last.sets[0][field];
         const harder = (field === "assistanceKg" ? -1 : 1) * (v - used);
         if (kind === "up") assert.ok(harder > 0 && harder <= defaultStep(equipment) + 1e-9, where);
-        else if (kind === "lower") assert.ok(harder < 0 && -harder <= used * 0.15 + 1e-9, where);
+        else if (kind === "lower") assert.ok(harder < 0 && -harder <= used * (gap > 182 ? 0.55 : gap > 56 ? 0.3 : 0.25) + 1e-9, where);
         else assert.equal(v, used, where);
+        if (gap > 56) assert.equal(kind, "lower", where);
       }
   }
   for (const action of ["up", "keep", "save", "choose", "none"]) assert.ok(count[action] > 200, JSON.stringify(count));
