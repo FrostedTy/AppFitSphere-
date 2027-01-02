@@ -1,6 +1,6 @@
 # Etapa 16 • Geladeira inteligente, plano
 
-Situação em 02/01/2027: **só o plano, à espera da aprovação do responsável.** Nenhum código mudou, nada foi enviado a uma IA e nada foi contratado. Não substitui revisão jurídica nem de profissionais.
+Situação em 02/01/2027: **parte 1 aprovada pelo responsável e pronta só no código**, sem teste em celular. As partes 2 e 3 não começaram. Nada foi enviado a uma IA e nada foi contratado. Não substitui revisão jurídica nem de profissionais.
 
 ## Recomendação
 
@@ -56,7 +56,23 @@ Não encontrei um estudo que meça o Gemini com fotos reais de geladeira. Por is
 
 **Limites propostos:** 200 itens por conta, 60 letras no nome e 200 na anotação. Há pessoas com mais itens; o número pode subir depois.
 
-**Banco:** uma tabela nova, só com acréscimo. Entra em "Baixar meus dados" e na exclusão da conta. Não muda nada para as versões instaladas. A ordem é banco, API e app, e o recurso fica escondido enquanto o servidor não o conhecer.
+**Como ficou (só no código)**
+
+- O botão "O que tenho em casa" fica em Nutrição e mostra quantos itens merecem ser olhados primeiro.
+- O texto vira uma lista para conferir antes de guardar. Vírgula, linha nova e "e" separam os itens. Ao ditar, a palavra "vírgula" também separa. Cabem até 50 itens por vez.
+- O app reconhece a quantidade escrita no começo, como "2 kg de arroz" ou "dois ovos". Ele não deduz quantidade.
+- Nome que já está no mesmo local aparece marcado e só entra de novo se a pessoa pedir.
+- "Acabou" e "Excluir" têm "Desfazer", que devolve o item completo. Em "Acabou há pouco", "Comprei de novo" traz só o nome, o local e a ligação com a tabela.
+- A ligação com a TACO é opcional e mostra os valores em 100 g, com a fonte.
+- O código de barras ainda não preenche o nome, porque a consulta de produtos está desligada.
+- A lista tem envio próprio. Uma falha aqui não atrasa refeições nem treinos, e um item recusado não segura os outros.
+- Item excluído fica no servidor por até 180 dias só com o número e a data, sem nome nem outro conteúdo, para um envio atrasado não trazê-lo de volta.
+- O servidor guarda até 500 itens por conta e os 50 últimos que acabaram. A folga sobre os 200 do app cobre dois aparelhos que ficaram sem internet.
+- O aviso de dados não enviados, ao sair ou apagar, inclui a lista.
+
+**Evidência:** 123 testes da API em banco isolado, com a migração em banco vazio e com dados; 253 testes do app; TypeScript; exportações Android e web. Na versão web, com contas fictícias: guardar, editar, tirar e desfazer sem servidor, fechar e reabrir, resposta perdida reenviada sem duplicar, item excluído em outro aparelho durante a edição, data só com mês, segunda conta sem ver nada, arquivo de dados e letra 60% maior sem cortes. **Falta conferir em Android real**, inclusive o ditado da lista.
+
+**Banco:** a migração `20270102120000_pantry_items` só acrescenta uma tabela. Entra em "Baixar meus dados" e na exclusão da conta. Não muda nada para as versões instaladas. A ordem é banco, API e app, e o recurso fica escondido enquanto o servidor não o conhecer.
 
 ## Parte 2: usar o que tenho
 
@@ -134,7 +150,7 @@ Isso atende à linha 16 da [matriz de aceite](FIT_SPHERE_ACCEPTANCE.md): identif
 
 ## Decisões do responsável
 
-1. Aprovar a parte 1, só no computador.
-2. Aprovar a parte 2, depois da primeira.
-3. Confirmar os três locais e o aviso de 3 dias antes da data.
+1. Parte 1, com os três locais e o aviso de 3 dias antes da data: aprovada em 02/01/2027.
+2. Aprovar a parte 2, usar a lista na ideia de refeição.
+3. Revisão das frases de segurança dos alimentos por um profissional, antes do lançamento.
 4. Deixar a foto para depois do teste da IA de refeições. É o que recomendo: a chave, a cota e a idade mínima são as mesmas.

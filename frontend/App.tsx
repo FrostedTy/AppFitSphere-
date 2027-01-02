@@ -26,6 +26,7 @@ import {connect,notify} from "./src/services/training";
 import { sessions } from "./src/services/api";
 import { ApiError } from "./src/services/session";
 import { NutritionScreen } from "./src/screens/NutritionScreen";
+import { PantryScreen } from "./src/screens/PantryScreen";
 import { BodyScreen } from "./src/screens/BodyScreen";
 import { SleepScreen } from "./src/screens/SleepScreen";
 import { CheckInScreen } from "./src/screens/CheckInScreen";
@@ -133,7 +134,7 @@ function Root() {
 
   const handleLogout = async () => {
     if(training && unfinished(training)){
-      const warning="Há treinos, medidas, refeições, água, metas, sono, check-ins ou perfil em andamento ou sem confirmação de envio. Os dados ficarão neste aparelho e só poderão sincronizar quando você voltar à mesma conta.";
+      const warning="Há treinos, medidas, refeições, água, metas, itens em casa, sono, check-ins ou perfil em andamento ou sem confirmação de envio. Os dados ficarão neste aparelho e só poderão sincronizar quando você voltar à mesma conta.";
       const leave=Platform.OS==="web"?window.confirm(warning+" Sair mesmo assim?"):await new Promise<boolean>(resolve=>Alert.alert("Sair com dados locais?",warning,[{text:"Continuar na conta",onPress:()=>resolve(false)},{text:"Sair e preservar",onPress:()=>resolve(true)}]));
       if(!leave)return;
     }
@@ -231,7 +232,8 @@ function Member({token,user,training,screen,viaPanel,go,logout,remove,eraseLocal
     case "ask":return <AskScreen db={training} back={home} go={go}/>;
     case "learn":return <LearnScreen db={training} back={home} go={go}/>;
     case "workouts":return <WorkoutsScreen token={token} training={training} onBack={up} reminders={()=>go("reminders")}/>;
-    case "nutrition":return <NutritionScreen token={token} db={training} onBack={up}/>;
+    case "nutrition":return <NutritionScreen token={token} db={training} onBack={up} pantry={()=>go("pantry")}/>;
+    case "pantry":return <PantryScreen db={training} back={up}/>;
     case "progress":return <ProgressScreen token={token} db={training} back={home} body={()=>go("body")} sleep={()=>go("sleep")}/>;
     case "body":return <BodyScreen db={training} back={()=>go("progress")}/>;
     case "sleep":return <SleepScreen db={training} back={up} checkIn={()=>go("checkin")} history={()=>go("recovery")}/>;

@@ -1201,12 +1201,13 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
   await prisma.calorieAdjustment.create({
     data: { id: randomUUID(), userId, intent: "gain", rule: 1, before: 2000, suggested: 2100, after: 2100 },
   });
+  await prisma.pantryItem.create({ data: { id: randomUUID(), userId, state: "have", name: "Arroz", place: "cupboard", decidedAt: new Date() } });
   const full = await count();
   for (const table of [
     "users", "exercises", "workouts", "workout_exercises", "workout_sets", "workout_templates", "template_exercises",
     "training_plans", "exercise_favorites", "meals", "body_weight_entries", "auth_sessions", "refresh_tokens",
     "mutation_receipts", "consents", "favorite_meals", "water_entries", "sleep_entries", "check_ins",
-    "load_adjustments", "day_changes", "complete_days", "calorie_adjustments",
+    "load_adjustments", "day_changes", "complete_days", "calorie_adjustments", "pantry_items",
   ])
     assert.ok(full[table] > before[table], table);
 
@@ -1569,6 +1570,91 @@ test("diary: words to avoid replay safely, stay isolated, leave no copy and the 
   await write8(b, op(b, ["ovo"]));
   await write8(b, op(b, []));
   assert.deepEqual([await avoid(a), await avoid(b)], [["camarão", "leite"], []]);
+});
+test("pantry: optional fields, safe replay, isolation, latest decision prevails and removed items keep no content", async () => {
+  const path = "/nutrition/pantry",
+    now = (ms = 0) => new Date(Date.now() + ms).toISOString();
+  const item = (user, extra) => ({
+    action: "put", id: randomUUID(), owner: user.user.id, salt: randomUUID(), at: now(), state: "have", name: "Arroz", place: "cupboard",
+    amount: null, unit: null, labelDate: null, openedOn: null, note: null, foodId: null, ...extra,
+  });
+  const gone = (user, id, at = now()) => ({ action: "remove", id, owner: user.user.id, salt: randomUUID(), at });
+  const write = (user, op, status = 200, key = randomUUID()) => put4(user, path, op, status, key);
+  const read = async (user) => (await get(user, path)).items;
+  await get(null, path, 401);
+  await write(null, item(a), 401);
+  assert.deepEqual(await read(a), []);
+
+  const rice = item(a, { amount: 1500.5, unit: "g", labelDate: "2027-03", note: "Pacote azul" }),
+    key = randomUUID();
+  assert.deepEqual(await write(a, rice, 200, key), { id: rice.id, action: "put" });
+  await write(a, rice, 200, key);
+  const { action, owner, salt, ...saved } = rice;
+  assert.deepEqual(await read(a), [saved]);
+  const receipt = JSON.stringify(await prisma.mutationReceipt.findUnique({ where: { userId_key: { userId: a.user.id, key } } }));
+  assert.ok(!/Arroz|azul/.test(receipt) && !receipt.includes(salt));
+
+  // The same number in another account is another item, and nobody writes for someone else.
+  await write(b, rice, 403);
+  await write(b, item(b, { id: rice.id, name: "Feijão" }));
+  await write(b, gone(b, rice.id));
+  assert.deepEqual([await read(a), await read(b)], [[saved], []]);
+
+  const early = now(-60000);
+  await write(a, { ...rice, at: early, name: "Antigo" });
+  await write(a, gone(a, rice.id, early));
+  assert.deepEqual(await read(a), [saved]);
+  // A fast clock does not win forever.
+  await write(a, item(a, { ...saved, name: "Arroz integral", at: now(86400000) }));
+  await new Promise((r) => setTimeout(r, 5));
+  await write(a, item(a, { ...saved, at: now() }));
+  assert.equal((await read(a))[0].name, "Arroz");
+
+  // What ran out keeps only what is needed to add it again.
+  const milk = item(a, { name: "Leite", place: "fridge", amount: 1, unit: "un", openedOn: "2027-01-02", note: "x", labelDate: "2027-01-05", foodId: 458 });
+  await write(a, milk);
+  await write(a, { ...milk, salt: randomUUID(), at: now(), state: "finished" });
+  const ended = (await read(a)).find((x) => x.id === milk.id);
+  assert.deepEqual(
+    [ended.state, ended.name, ended.place, ended.foodId, ended.amount, ended.unit, ended.labelDate, ended.openedOn, ended.note],
+    ["finished", "Leite", "fridge", 458, null, null, null, null, null],
+  );
+  await write(a, gone(a, milk.id));
+  await write(a, { ...milk, salt: randomUUID(), at: early });
+  assert.equal((await read(a)).length, 1);
+  const row = await prisma.pantryItem.findUnique({ where: { userId_id: { userId: a.user.id, id: milk.id } } });
+  assert.deepEqual([row.state, row.name, row.note, row.foodId], ["removed", null, null, null]);
+  // A removal that arrives before the item also holds.
+  const late = item(a, { at: early });
+  await write(a, gone(a, late.id));
+  await write(a, late);
+  assert.equal((await read(a)).length, 1);
+
+  for (const bad of [
+    { name: " " }, { name: "x".repeat(61) }, { place: "garage" }, { amount: 0, unit: "g" }, { amount: 1.234, unit: "g" }, { amount: 100001, unit: "g" },
+    { amount: 2 }, { unit: "g" }, { amount: 1, unit: "kg" }, { labelDate: "2027-13" }, { labelDate: "2027-02-30" }, { labelDate: "05/01/2027" },
+    { openedOn: "2027-01" }, { note: "" }, { note: "x".repeat(201) }, { foodId: 1.5 }, { state: "removed" }, { salt: undefined }, { at: undefined }, { safe: true },
+  ])
+    await write(a, item(a, bad), 400);
+  await write(a, rice, 400, "");
+
+  // Full lists refuse new items, but still accept corrections and removals.
+  const c = await account("pantry"),
+    many = Array.from({ length: 500 }, () => ({ id: randomUUID(), userId: c.user.id, state: "have", name: "x", place: "fridge", decidedAt: new Date() }));
+  await prisma.pantryItem.createMany({ data: many });
+  await write(c, item(c), 409);
+  await write(c, item(c, { id: many[0].id, at: now(1000) }));
+  await write(c, gone(c, many[1].id, now(1000)));
+  await write(c, item(c));
+  // Only the latest 50 that ran out keep a name, and old removals are cleaned up.
+  await prisma.pantryItem.updateMany({ where: { userId: c.user.id }, data: { state: "finished" } });
+  await prisma.pantryItem.create({ data: { id: randomUUID(), userId: c.user.id, state: "removed", decidedAt: new Date(Date.now() - 181 * 86400000) } });
+  await write(c, item(c, { state: "finished", name: "Café", at: now(1000) }));
+  const last = await read(c);
+  assert.ok(last.length === 50 && last.some((x) => x.name === "Café"));
+  assert.equal(await prisma.pantryItem.count({ where: { userId: c.user.id, decidedAt: { lt: new Date(Date.now() - 180 * 86400000) } } }), 0);
+  await prisma.user.delete({ where: { id: c.user.id } });
+  assert.equal(await prisma.pantryItem.count({ where: { userId: c.user.id } }), 0);
 });
 test("calorie adjustment: off by default, own authorization, confirmation, undo, erasure and isolation", async () => {
   const { env } = await import("../src/config/env.js"),
@@ -2141,6 +2227,7 @@ test("export: every kind of account data, nothing secret and nothing from others
     water: "agua",
     completeDays: "diasCompletos",
     calorieAdjustments: "ajustesDeCalorias",
+    pantry: "itensEmCasa",
     sleep: "sono",
     checkIns: "checkIns",
     loadAdjustments: "ajustesDeCarga",
@@ -2172,6 +2259,8 @@ test("export: every kind of account data, nothing secret and nothing from others
   assert.ok(file.agua.length && "waterGoalMl" in file.conta);
   assert.deepEqual(file.conta.avoidFoods, ["camarão", "leite"]);
   assert.ok(file.diasCompletos.length);
+  const rice = file.itensEmCasa.find((x) => x.name === "Arroz");
+  assert.deepEqual([rice.amount, rice.unit, rice.labelDate, rice.place], [1500.5, "g", "2027-03", "cupboard"]);
   assert.deepEqual(Object.keys(file.diasCompletos[0]).sort(), ["complete", "day", "decidedAt"]);
   assert.match(file.diasCompletos[0].day, /^\d{4}-\d\d-\d\d$/);
   const vitamin = file.refeicoesFavoritas.at(-1);

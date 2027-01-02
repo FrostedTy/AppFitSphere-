@@ -27,7 +27,7 @@ const problems: Record<string, string> = {
   "speech-timeout": silence,
   "language-not-supported":
     "O português não está instalado no reconhecimento de voz deste celular. Instale nas configurações do Android ou digite.",
-  "not-allowed": "Microfone sem permissão. Digite a refeição.",
+  "not-allowed": "Microfone sem permissão. Você pode digitar.",
   busy: "O microfone está em uso por outro app. Tente de novo ou digite.",
 };
 

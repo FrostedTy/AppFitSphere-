@@ -7,6 +7,7 @@ import { changeAdjustment, readAdjustment } from "../controllers/adjustment.js";
 import { readBarcode } from "../controllers/barcode.js";
 import { changeDiary, readDiary } from "../controllers/diary.js";
 import { consentFor } from "../controllers/consents.js";
+import { changePantry, readPantry } from "../controllers/pantry.js";
 import { analyzeMeal, deleteMeal, estimateMeal, getDailyMealHistory } from "../controllers/nutrition.controller.js";
 
 const router = Router();
@@ -44,6 +45,7 @@ const upload = multer({
 router.get("/history", getDailyMealHistory);
 router.delete("/meals/:id", deleteMeal);
 router.route("/diary").get(readDiary).put(changeDiary);
+router.route("/pantry").get(readPantry).put(changePantry);
 router.route("/adjustment").get(readAdjustment).put(changeAdjustment);
 router.get(
   "/barcode/:code",

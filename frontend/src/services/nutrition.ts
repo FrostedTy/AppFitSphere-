@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 import { apiRequest } from "./api";
 import type { MealPhoto } from "./meal-photo";
 import type { Meal, Remote } from "../utils/meals";
+import { places, type Item, type Request } from "../utils/pantry";
 import { isProduct, type Lookup } from "../utils/barcode";
 import { validEstimate, type Estimate } from "../utils/estimate";
 
@@ -48,6 +49,16 @@ export async function readBarcode(token: string, code: string): Promise<Lookup> 
     return { status: "unavailable" };
   return data;
 }
+
+export async function readPantry(token: string): Promise<{ items: Item[] }> {
+  const data = await apiRequest<{ items: Item[] }>("/api/v1/nutrition/pantry", { token });
+  if (!Array.isArray(data.items) ||
+      !data.items.every((x) => typeof x?.id === "string" && typeof x.name === "string" && x.place in places && Number.isFinite(Date.parse(x.at))))
+    throw new Error("O servidor retornou uma lista inválida.");
+  return data;
+}
+export const sendPantry = (token: string, body: Request, idempotencyKey: string) =>
+  apiRequest<{ id: string; action: string }>("/api/v1/nutrition/pantry", { token, body, method: "PUT", idempotencyKey });
 
 export const sendDiary = (token: string, body: unknown, idempotencyKey: string) =>
   apiRequest<{ id: string; action: string }>("/api/v1/nutrition/diary", {

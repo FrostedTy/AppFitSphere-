@@ -49,6 +49,7 @@ model User {
   water              WaterEntry[]
   completeDays       CompleteDay[]
   calorieAdjustments CalorieAdjustment[]
+  pantry             PantryItem[]
   sleep              SleepEntry[]
   checkIns           CheckIn[]
   aiUsage            AiUsage?
@@ -107,6 +108,30 @@ model CompleteDay {
 
   @@id([userId, day])
   @@map("complete_days")
+}
+
+/// What the person has at home, as typed. "state" is have, finished or removed. A removed item keeps no content,
+/// only what is needed to ignore an older change that arrives late.
+model PantryItem {
+  userId    String   @map("user_id") @db.Uuid
+  id        String   @db.Uuid
+  state     String
+  name      String?
+  place     String?
+  amount    Decimal? @db.Decimal(10, 2)
+  unit      String?
+  // Typed from the package: YYYY-MM-DD, or YYYY-MM when it brings only the month.
+  labelDate String?  @map("label_date")
+  openedOn  String?  @map("opened_on")
+  note      String?
+  // Number in the food table of the app.
+  foodId    Int?     @map("food_id")
+  decidedAt DateTime @map("decided_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, id])
+  @@map("pantry_items")
 }
 
 /// A calorie goal the person confirmed after a suggestion. The weight behind it is not copied here.

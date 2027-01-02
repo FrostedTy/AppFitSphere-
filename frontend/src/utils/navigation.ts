@@ -3,6 +3,7 @@ export type Screen =
   | "panel"
   | "workouts"
   | "nutrition"
+  | "pantry"
   | "progress"
   | "profile"
   | "body"
@@ -12,25 +13,29 @@ export type Screen =
   | "reminders"
   | "learn"
   | "ask";
-const recovery: Screen[] = ["sleep", "checkin", "recovery"];
-/** Opened from the day panel, or still among the recovery tabs reached from it. */
+const recovery: Screen[] = ["sleep", "checkin", "recovery"],
+  food: Screen[] = ["nutrition", "pantry"];
+/** Opened from the day panel, or still among the screens reached from it. */
 export const fromPanel = (current: Screen, next: Screen, before: boolean) =>
   current === "panel"
     ? next === "workouts" || next === "nutrition" || recovery.includes(next)
-    : before && recovery.includes(current) && recovery.includes(next);
+    : before && [recovery, food].some((x) => x.includes(current) && x.includes(next));
 /** Where "back" leads, on the screen button and on the Android one. */
 export function parentOf(screen: Screen, viaPanel: boolean): Screen {
+  if (screen === "pantry") return "nutrition";
   if (viaPanel) return "panel";
   if (screen === "body" || recovery.includes(screen)) return "progress";
   return screen === "reminders" ? "profile" : "dashboard";
 }
 /** These handle the Android button themselves, to close a detail or to ask before leaving something typed. */
-export const ownsBack = (screen: Screen) => screen === "sleep" || screen === "body" || screen === "progress" || screen === "learn" || screen === "ask";
+export const ownsBack = (screen: Screen) => screen === "sleep" || screen === "body" || screen === "progress" || screen === "learn" || screen === "ask" || screen === "pantry";
 export const tabOf = (screen: Screen): Screen =>
   screen === "body" || recovery.includes(screen)
     ? "progress"
     : screen === "reminders"
       ? "profile"
-      : screen === "panel" || screen === "learn" || screen === "ask"
-        ? "dashboard"
-        : screen;
+      : screen === "pantry"
+        ? "nutrition"
+        : screen === "panel" || screen === "learn" || screen === "ask"
+          ? "dashboard"
+          : screen;

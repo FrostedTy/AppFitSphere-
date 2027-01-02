@@ -29,6 +29,7 @@ import {
   type Macro,
   type Meal,
 } from "../utils/meals";
+import { lookFirst } from "../utils/pantry";
 
 const number = (n: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(n);
 const tint: Record<Macro, string> = {
@@ -39,7 +40,17 @@ const tint: Record<Macro, string> = {
 };
 type Editing = { meal?: Meal; copy?: Meal | Favorite };
 
-export function NutritionScreen({ token, db, onBack }: { token: string; db: TrainingService; onBack: () => void }) {
+export function NutritionScreen({
+  token,
+  db,
+  onBack,
+  pantry,
+}: {
+  token: string;
+  db: TrainingService;
+  onBack: () => void;
+  pantry: () => void;
+}) {
   const [, redraw] = useState(0);
   // null follows the calendar, so the screen does not stay on yesterday after midnight.
   const [picked, pick] = useState<string | null>(null);
@@ -73,6 +84,7 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
     }
   }, [db, day]);
   useEffect(() => void refresh(), [refresh]);
+  useEffect(() => void db.pantry.refresh().catch(() => {}), [db]);
 
   const go = (next: string | null) => {
     pick(next === today ? null : next);
@@ -101,7 +113,9 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
       ? " Você marcou " + list.join(" e ") + " como completo. Confira se a marca ainda está certa."
       : "";
   };
-  const waiting = book.queue.length;
+  const waiting = book.queue.length,
+    home = db.pantry.read(),
+    look = lookFirst(home.items, today).length;
   const openGoals = () => book.goals && editGoals(goalsDraft(book.goals));
 
   return (
@@ -147,6 +161,14 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
         {day !== today && <Btn t="Voltar para hoje" go={() => go(null)} />}
 
         <Btn t="＋ Registrar refeição" on go={() => edit({})} />
+
+        {home.ready && (
+          <Btn
+            t={"O que tenho em casa" + (look ? " · " + look + " para olhar" : "")}
+            label={"O que tenho em casa" + (look ? ". " + look + (look === 1 ? " item para olhar primeiro" : " itens para olhar primeiro") : "")}
+            go={pantry}
+          />
+        )}
 
         {!!message && <Text style={{ color: c.green, fontSize: 14 }}>{message}</Text>}
         {!!error && <Text style={{ color: c.red, fontSize: 14 }}>{error}</Text>}

@@ -13,7 +13,8 @@ import { sleepStore, type SleepRow } from "../utils/sleep";
 import { loadConsent } from "./consents";
 import { blockStore } from "../utils/blocks";
 import { mealStore } from "../utils/meals";
-import { readDiary, sendDiary } from "./nutrition";
+import { pantryStore } from "../utils/pantry";
+import { readDiary, readPantry, sendDiary, sendPantry } from "./nutrition";
 import { oneAtATime, profileStore, type Remote } from "../utils/profile";
 import { onReconnect, syncOpen, training } from "../utils/local";
 import { restDeadline, unsavedInputs, type Run, type Cache } from "../utils/execution";
@@ -30,6 +31,7 @@ export function connect(owner: string, token: string) {
   const body = bodyStore(store, owner, randomUUID);
   const profile = profileStore(store, owner, randomUUID);
   const meals = mealStore(store, owner, randomUUID);
+  const pantry = pantryStore(store, owner, randomUUID);
   const sleep = sleepStore(store, owner, randomUUID);
   const checkIn = checkInStore(store, owner, randomUUID);
   const listeners = new Set<() => void>();
@@ -152,6 +154,28 @@ export function connect(owner: string, token: string) {
     publish();
     void syncMeals(true);
   }
+  // The list of what is at home has its own queue, so it never holds the diary.
+  const attemptPantry = oneAtATime(async () => {
+    if (closed) return;
+    try {
+      await pantry.drain((op, key) => {
+        if (closed) throw Error("Conta encerrada.");
+        return sendPantry(token, op, key);
+      });
+    } finally {
+      publish();
+    }
+  });
+  function syncPantry(force = false) {
+    if (!closed && pantry.read().queue.length) return attemptPantry(force);
+  }
+  const changePantry =
+    <A extends unknown[]>(change: (...args: A) => void) =>
+    (...args: A) => {
+      change(...args);
+      publish();
+      void syncPantry(true);
+    };
   // Sleep and check-in have their own queues too, so a failure here never holds workouts.
   function recovery<R>(
     local: {
@@ -257,6 +281,7 @@ export function connect(owner: string, token: string) {
   const syncAll = (force = false) => {
     void syncProfile(force);
     void syncMeals(force);
+    void syncPantry(force);
     void sleeping.sync(force);
     void checking.sync(force);
     return flush(force);
@@ -267,6 +292,7 @@ export function connect(owner: string, token: string) {
       flush(true),
       syncProfile(true),
       syncMeals(true),
+      syncPantry(true),
       sleeping.sync(true),
       checking.sync(true),
     ]);
@@ -432,6 +458,27 @@ export function connect(owner: string, token: string) {
         publish();
       },
     },
+    pantry: {
+      read: pantry.read,
+      add: changePantry(pantry.add),
+      edit: changePantry(pantry.edit),
+      finish: changePantry(pantry.finish),
+      again: changePantry(pantry.again),
+      remove: changePantry(pantry.remove),
+      restore: changePantry(pantry.restore),
+      // Fails without a connection. The screen keeps showing the device copy.
+      async refresh() {
+        await syncPantry(true);
+        if (closed) return;
+        try {
+          await pantry.pull(() => readPantry(token));
+        } catch (e) {
+          // This server does not know the list yet, so it stays hidden.
+          if ((e as { status?: number }).status !== 404 || pantry.read().ready) throw e;
+        }
+        publish();
+      },
+    },
     lessons: {
       read: () => store.read<Read>("lessons") ?? {},
       toggle(lesson: Lesson) {
@@ -475,6 +522,7 @@ export function connect(owner: string, token: string) {
         onReconnect(() => {
           void syncProfile(true);
           void syncMeals(true);
+          void syncPantry(true);
           void sleeping.sync(true);
           void checking.sync(true);
           // Wait for an attempt already failing offline, then send without its accumulated delay.

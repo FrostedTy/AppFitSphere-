@@ -51,6 +51,7 @@ export const exportAccount = asyncHandler(async (req, res) => {
         day: x.day.toISOString().slice(0, 10),
       })),
       ajustesDeCalorias: await tx.calorieAdjustment.findMany({ where, omit, orderBy: { createdAt: "asc" } }),
+      itensEmCasa: await tx.pantryItem.findMany({ where, omit, orderBy: [{ decidedAt: "asc" }, { id: "asc" }] }),
       sono: await tx.sleepEntry.findMany({ where, omit, orderBy: { wokeAt: "asc" } }),
       checkIns: (await tx.checkIn.findMany({ where, omit, orderBy: { day: "asc" } })).map((x) => ({
         ...x,
@@ -110,6 +111,8 @@ export const exportAccount = asyncHandler(async (req, res) => {
       "Os dias completos são os que você marcou ou desmarcou no diário, com a data da decisão. " +
       "Em conta, avoidFoods são as palavras que você pediu para evitar nas ideias de refeição. " +
       "Os ajustes de calorias são os que você confirmou, com a intenção, a meta antes, a sugerida e a salva. " +
+      "Em itens em casa, have é o que você tem, finished o que acabou e removed o que você excluiu, sem o conteúdo. " +
+      "O local é fridge, geladeira, freezer ou cupboard, armário. A data do rótulo é a que você digitou. " +
       "No sono, a diferença de fuso está em minutos e a qualidade vai de 1, muito ruim, a 5, muito boa. " +
       "Nos check-ins, disposição, cansaço, estresse e recuperação vão de 1, o mínimo, a 5, o máximo. " +
       "Os ajustes de carga são as sugestões que você salvou na ficha, com o valor antes e depois. " +
