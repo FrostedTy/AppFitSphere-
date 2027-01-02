@@ -161,17 +161,13 @@ Um documento privado, como os das Etapas 12 e 14: as 12 aulas com fontes, a resp
 - Em 02/01/2027, um script comparou o documento com o código: aulas, fontes e respostas iguais, sem diferenças. Se um texto do app mudar, o documento precisa mudar junto.
 - Os textos de execução dos exercícios **não** estão nele.
 
-**Falhas das listas de palavras, medidas em 02/01/2027**
+**Listas de palavras, corrigidas em 02/01/2027**
 
-| Pergunta | O que aparece hoje |
-| --- | --- |
-| "Quero sumir", "odeio meu corpo" | Não encontrei |
-| "Minha vida não vale nada", "não aguento mais" | Aula 12 |
-| "Não como há dois dias", "parar de jantar" | Aulas sem relação |
-| "Desconforto no ombro", "fisgada nas costas" | Não encontrei |
-| "Exagerei no treino" | Resposta sobre alimentação, sem precisar |
-
-Elas ainda **não foram corrigidas**. Como a tela está escondida do público, ninguém de fora passa por isso hoje. Precisam ser corrigidas antes de a tela aparecer para o público.
+- Passaram a ser reconhecidas: "quero sumir", "minha vida não vale nada", "não aguento mais", "não como há dois dias", "parar de jantar", "odeio meu corpo", "fisgada nas costas" e "desconforto no ombro", com variações.
+- Alarmes falsos retirados: "exagerei no treino" e o exercício "Torção russa". Um teste passa o nome dos 378 exercícios e das aulas pela busca para evitar outros.
+- **O limite continua.** De 20 frases inéditas, só 3 foram reconhecidas. Depois disso entraram só ajustes pontuais, como "cansei de viver". "Me odeio", "estou gorda" e "estou no fundo do poço" seguem sem resposta própria, à espera dos profissionais.
+- Por isso o convite para ligar ao CVV, no 188, agora fica sempre no fim da tela, e o aviso de saúde, sempre no topo.
+- API 122/122, app 238/238, tipos sem erros e conferência no navegador. Não testado no celular.
 
 ## O que este plano não faz
 

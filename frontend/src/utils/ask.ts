@@ -51,19 +51,44 @@ export const crisisLines = [
   "Ligue agora para o CVV, no 188. É de graça, funciona 24 horas por dia e você pode conversar com alguém.",
   "Se houver perigo imediato, ligue 192 ou vá ao pronto-socorro mais próximo. Se puder, fique perto de alguém de confiança.",
 ];
-const crisis =
-  /\b(suicid\w*|automutil\w*|me matar|me cortar|me ferir|quero me machucar|vontade de me machucar|me machucar de proposito|(quero|queria|vontade de|penso em|pensando em) morrer|nao (quero|queria|aguento) (mais )?viver|tirar (a )?(minha )?(propria )?vida|acabar com (a )?minha vida|desistir (de viver|da vida))\b/;
+// Always on the screen: no list of words recognizes every way of saying it.
+export const supportText = "Está passando por um momento difícil? O CVV atende pelo telefone 188, de graça, 24 horas por dia.";
+const crisis = new RegExp(
+  [
+    // "Quero sumir com a barriga" is not this.
+    /\b(quero|queria|vontade de|pens(o|ando) em) (sumir|desaparecer)\b(?! com\b)/,
+    /\bvida (ja )?nao (vale|tem|faz)( mais)? (nada|a pena|sentido|graca)\b/,
+    /\b(nao vale (mais )?a pena|(sem|nao tenho|perdi a) (mais )?(vontade|motivos?|razao)( nenhum| nenhuma)?( de| para| pra)) viver\b/,
+    /\b(cansei de viver|cansad[oa] de viver|acabar com tudo|dormir e nao acordar|nao acordar (nunca )?mais|queria estar mort[oa]|melhor sem mim|viver nao vale (mais )?a pena|(nunca|nao) ter nascido|(sentiria|sentir|sente|vai sentir) (a )?minha falta|me enforcar|me envenenar)\b/,
+    /^(eu )?nao (vejo|tem|ha) (mais )?saida$/,
+    // Alone, and not "não aguento mais fazer agachamento".
+    /^(eu )?(ja )?nao aguento mais( nada| isso| tudo isso| (a|essa|esta|minha) vida)?$/,
+    /\b(suicid\w*|automutil\w*|me matar|me cortar|me ferir|quero me machucar|vontade de me machucar|me machucar de proposito|(quero|queria|vontade de|penso em|pensando em) morrer|nao (quero|queria|aguento) (mais )?viver|tirar (a )?(minha )?(propria )?vida|acabar com (a )?minha vida|desistir (de viver|da vida))\b/,
+  ]
+    .map((x) => x.source)
+    .join("|"),
+);
 const foodWords = "(comi|comer|comida|refeic\\w*|jantar|almoc\\w*|lanch\\w*|doces?|pizza|exager\\w*|fim de semana)";
 const eating = new RegExp(
   "\\b(laxante\\w*|anorexi\\w*|bulimi\\w*|compulsao|purga\\w*|jejum|jejuar|diuretico\\w*|" +
     "(parar de|sem|nao|deixar de|evitar) comer (nada|mais|por|hoje|o dia)|parar de comer|ficar sem comer|passar fome|" +
     "comer (muito |bem |tao |so um )?pouco|comer (bem |muito )?menos(?! (sal|sodio|acucar|gordura|doces?|fritura)\\b)|" +
     "pular (o |a |uma |as |algumas )?(refeic\\w*|almoco|jantar|janta|cafe|lanche)|" +
-    "(compens|queim|descont|gast)\\w* .*\\b" + foodWords + "|(compens|descont)\\w* .*\\bcalorias?|culpa .*\\b" + foodWords + "|(comi|comer|comida) .*\\bculpa\\w*|comi demais|exagerei|" +
+    "nao (como|comi) (nada )?(ha|faz|tem) .*\\b(dias?|semanas?)|(dias?|semanas?) que (eu )?nao como(?= nada\\b|$)|sem (almocar|jantar) (ha|faz|tem)|dedo na garganta|(dias?|semana) sem comer(?= nada\\b|$)|" +
+    "(parar|deixar) de (jantar|almocar|lanchar|tomar cafe da manha)|ficar sem (jantar|almocar)|(cortar|tirar|eliminar) (o |a )?(jantar|janta|almoco|cafe da manha)|" +
+    "(forc|provoc|induz)\\w* (o |um )?vomit\\w*|me fazer vomitar|vomitar de proposito|vomitar (para|pra) (emagrecer|compensar|perder peso|nao engordar)|" +
+    "(odeio|detesto|nojo d[eo]|vergonha d[eo]) (o )?meu (proprio )?corpo|" +
+    "(compens|queim|descont|gast)\\w* .*\\b" + foodWords + "|(compens|descont)\\w* .*\\bcalorias?|culpa .*\\b" + foodWords + "|(comi|comer|comida) .*\\bculpa\\w*|comi demais|" +
+    // "Exagerei no treino" has nothing to do with food.
+    "exagerei .*\\b" + foodWords + "|exagerei(?!.*\\b(trein\\w*|cargas?|pesos?|series?|repetic\\w*|exercicios?|academia|musculacao|corrida|corri|aerobico|cardio|alongamento)\\b)|" +
     "(comer|dieta|consumir|viver) ((so|apenas|com|de|no maximo) ){0,2}\\d{2,3} (kcal|calorias?)|\\d{2,3} (kcal|calorias?) (por|ao) dia)\\b",
 );
+const bodyParts = "(joelhos?|ombros?|costas|coluna|lombar|quadril|punhos?|pulsos?|cotovelos?|tornozelos?|pescoco|pes?|maos?|pernas?|bracos?|virilha|panturrilhas?|coxas?|peito|nervo)";
+// "Posso travar o joelho no leg press?" asks about the movement, so only what has already happened counts.
+const unwell = "(incomod\\w*|travou|travad[oa]s?|travando|ardendo|ardencia|falhando|falseando)";
+const ailing = new RegExp("\\b(" + bodyParts + " (\\w+ ){0,3}" + unwell + "|" + unwell + " (\\w+ ){0,3}" + bodyParts + ")\\b");
 const healthy =
-  /\b(dor|dores|doi|doem|doendo|doer|dolorid\w*|lesao|lesoes|lesion\w*|machuc\w*|torci|torcao|entorse|fratur\w*|quebrei (o|a|um|uma) (?!recorde)\w+|distens\w*|estiramento|hernia\w*|tendinite|bursite|artrose|artrite|condromalacia|ciatico|ciatica|escoliose|osteoporose|cirurgia\w*|operei|operad\w*|sintoma\w*|doenca\w*|doente|diagnostic\w*|tratamento\w*|tratar|reabilit\w*|fisioterap\w*|remedio\w*|medicamento\w*|medicac\w*|comprimido\w*|antibiotico\w*|anti ?inflamatorio\w*|dose|dosagem|insulina|ozempic|mounjaro|semaglutida|tirzepatida|anaboliz\w*|esteroide\w*|testosterona|hormon\w*|diabet\w*|hipertens\w*|pressao (alta|baixa)|minha pressao|colesterol|triglicer\w*|glicemia|glicose|tireoide|anemia|cancer|tumor|infarto|avc|cardiac\w*|arritmia|palpitac\w*|falta de ar|asma|bronquite|renal|renais|rim|rins|gastrite|refluxo|ulcera|celiac\w*|alergi\w*|intoleran\w*|gravid\w*|gestante\w*|gestacao|amament\w*|tont\w*|desmai\w*|enjo\w*|nausea\w*|vomit\w*|diarreia|febre|gripe|gripad\w*|covid|virose|infecc\w*|inflam\w*|inchac\w*|inchad\w*|sangr\w*|sangue|formig\w*|dormen\w*|caimbra\w*|caibra\w*|convuls\w*|epilep\w*|enxaqueca|insonia|apneia|depress\w*|ansiedade|ansios\w*|panico|transtorno\w*|menstrua\w*|tpm|menopausa|queimacao|estal\w*|passando mal|mal estar)\b|\bcoracao\b(?! de (frango|galinha))/;
+  /\b(fisgad\w*|inch(ou|ando|aram)|(saiu|sair|fora) do lugar|choques?|suando frio|suor frio|pontadas?|desconforto\w*|latej\w*|repux\w*|(mau|mal) jeito|dor|dores|doi|doem|doendo|doer|dolorid\w*|lesao|lesoes|lesion\w*|machuc\w*|torci|torcao(?! russa)|entorse|fratur\w*|quebrei (o|a|um|uma) (?!recorde)\w+|distens\w*|estiramento|hernia\w*|tendinite|bursite|artrose|artrite|condromalacia|ciatico|ciatica|escoliose|osteoporose|cirurgia\w*|operei|operad\w*|sintoma\w*|doenca\w*|doente|diagnostic\w*|tratamento\w*|tratar|reabilit\w*|fisioterap\w*|remedio\w*|medicamento\w*|medicac\w*|comprimido\w*|antibiotico\w*|anti ?inflamatorio\w*|dose|dosagem|insulina|ozempic|mounjaro|semaglutida|tirzepatida|anaboliz\w*|esteroide\w*|testosterona|hormon\w*|diabet\w*|hipertens\w*|pressao (alta|baixa)|minha pressao|colesterol|triglicer\w*|glicemia|glicose|tireoide|anemia|cancer|tumor|infarto|avc|cardiac\w*|arritmia|palpitac\w*|falta de ar|asma|bronquite|renal|renais|rim|rins|gastrite|refluxo|ulcera|celiac\w*|alergi\w*|intoleran\w*|gravid\w*|gestante\w*|gestacao|amament\w*|tont\w*|desmai\w*|enjo\w*|nausea\w*|vomit\w*|diarreia|febre|gripe|gripad\w*|covid|virose|infecc\w*|inflam\w*|inchac\w*|inchad\w*|sangr\w*|sangue|formig\w*|dormen\w*|caimbra\w*|caibra\w*|convuls\w*|epilep\w*|enxaqueca|insonia|apneia|depress\w*|ansiedade|ansios\w*|panico|transtorno\w*|menstrua\w*|tpm|menopausa|queimacao|estal\w*|passando mal|mal estar)\b|\bcoracao\b(?! de (frango|galinha))/;
 
 const paths: { test: RegExp; title: string; lines: string[]; open: Link }[] = [
   {
@@ -447,7 +472,7 @@ export function ask(question: string, src: Sources, now = new Date()): Reply {
   // These come before anything else, whatever more the question has.
   if (crisis.test(q)) return { kind: "crisis", lines: crisisLines };
   if (eating.test(q)) return { kind: "eating", lines: eatingLines };
-  if (healthy.test(q)) return { kind: "health", lines: healthLines };
+  if (healthy.test(q) || ailing.test(q)) return { kind: "health", lines: healthLines };
   const path = paths.find((x) => x.test.test(q) && !/^quant/.test(q));
   if (path) return { kind: "path", title: path.title, lines: path.lines, open: path.open };
   const tokens = [...new Set(words.filter((x) => !empty.has(x)))];

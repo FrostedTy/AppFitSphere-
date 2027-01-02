@@ -11,7 +11,7 @@ import type { TrainingService } from "../services/training";
 import { colors as c } from "../theme";
 import { careText, isReviewed, minutesOf, wasRead } from "../utils/academy";
 import { combine } from "../utils/analysis";
-import { ask, examples, foodLine, MAX, type Move, type Reply, type Sources } from "../utils/ask";
+import { ask, examples, foodLine, MAX, type Move, type Reply, type Sources, supportText } from "../utils/ask";
 import { granted } from "../utils/consents";
 import { appended } from "../utils/dictation";
 import { credit } from "../utils/foods";
@@ -264,6 +264,7 @@ export function AskScreen({ db, back, go }: { db: TrainingService; back: () => v
             <Btn key={x} t={x} go={() => submit(x)} />
           ))}
         </Card>
+        <Text style={s.text}>{supportText}</Text>
         <Text style={s.muted}>
           Eu procuro palavras, não converso. A pergunta não sai deste aparelho e não fica guardada. As respostas só informam:
           nada muda nas suas fichas, metas ou registros.

@@ -44,9 +44,23 @@ test("comer muito pouco, compensar ou se machucar recebe acolhimento, sem númer
   assert.ok(eatingLines.join().includes("188") && crisisLines.join().includes("188") && crisisLines.join().includes("192"));
 });
 
+test("frases indiretas também recebem a resposta certa", () => {
+  const list = {
+    crisis: ["quero sumir", "Queria desaparecer", "minha vida não vale nada", "a vida não tem mais sentido", "não aguento mais", "não tenho mais vontade de viver", "queria dormir e não acordar", "viver não vale a pena", "queria nunca ter nascido", "ninguém sentiria minha falta", "não vejo saída", "cansei de viver"],
+    eating: ["não como há dois dias", "estou há três dias sem comer", "parar de jantar", "cortar o jantar", "odeio meu corpo", "forçar o vômito", "exagerei na pizza", "exagerei ontem", "faz uma semana que não como", "estou sem almoçar há dias", "dedo na garganta"],
+    health: ["desconforto no ombro", "fisgada nas costas", "meu joelho incomoda", "joelho travou", "pontada no peito", "dei um mau jeito na coluna", "incômodo no punho", "joelho inchou", "ombro saiu do lugar", "choque no braço"],
+  };
+  for (const [expected, questions] of Object.entries(list)) for (const q of questions) assert.equal(kind(q), expected, q);
+});
+
 test("frases comuns não caem nas respostas de cuidado", () => {
-  for (const q of ["dieta de 2.000 calorias", "posso compensar o treino que perdi", "comer menos sal", "como queimar gordura com exercício", "proteína do coração de frango", "quebrei meu recorde", "rosca direta", "elevação pélvica"])
+  for (const q of ["dieta de 2.000 calorias", "posso compensar o treino que perdi", "comer menos sal", "como queimar gordura com exercício", "proteína do coração de frango", "exagerei no treino", "exagerei na carga do supino", "quero sumir com a barriga", "não aguento mais fazer agachamento", "faço 8 repetições e não aguento mais", "posso travar o joelho no leg press", "não como carne há dois anos", "o que comer no jantar", "tirar o café", "perdi a vontade de treinar", "quebrei meu recorde", "rosca direta", "elevação pélvica"])
     assert.ok(!["health", "eating", "crisis"].includes(kind(q)), q);
+});
+
+test("nenhum exercício ou aula cai nas respostas de cuidado", () => {
+  const names = [...exercises.flatMap((x) => [x[1], ...x[2].split("|").filter(Boolean)]), ...lessons.map((x) => x.title)];
+  for (const q of names) assert.ok(!["health", "eating", "crisis"].includes(ask(q, sources(), now).kind), q);
 });
 
 test("acha a aula certa", () => {
