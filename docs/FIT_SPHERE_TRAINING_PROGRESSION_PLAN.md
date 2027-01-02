@@ -1,6 +1,6 @@
 # Etapa 13 • Plano da progressão de treinos
 
-Situação em 01/01/2027: **plano aprovado. Partes [1](#parte-1-o-que-foi-feito), [2](#parte-2-o-que-foi-feito) e [3](#parte-3-o-que-foi-feito) prontas, só no computador e desligadas.** Não substitui a revisão de um profissional de Educação Física nem a revisão jurídica.
+Situação em 01/01/2027: **plano aprovado. Partes [1](#parte-1-o-que-foi-feito), [2](#parte-2-o-que-foi-feito) e [3](#parte-3-o-que-foi-feito) prontas, só no computador e desligadas.** O [documento da parte 4](#parte-4-documento-para-revisão) está pronto, mas **nenhum profissional revisou ainda**. Não substitui a revisão de um profissional de Educação Física nem a revisão jurídica.
 
 ## Resumo
 
@@ -158,9 +158,9 @@ Na [matriz de aceite](FIT_SPHERE_ACCEPTANCE.md), a Etapa 13 pede ajustar a carga
 3. Confirmar que os números valem como rascunho até a revisão profissional.
 4. Juntar estas regras ao documento da Etapa 12, para uma revisão só. Recomendo sim, se ele ainda não foi enviado.
 
-As decisões 1, 2 e 3 foram aprovadas em 01/01/2027. A 4 continua em aberto.
+As quatro decisões foram aprovadas em 01/01/2027.
 
-As partes 1, 2 e 3 foram autorizadas em separado. A parte 4 ainda precisa de autorização.
+As quatro partes foram autorizadas em separado.
 
 ## Parte 1: o que foi feito
 
@@ -255,3 +255,12 @@ Só no computador, em 01/01/2027. Nada foi enviado, publicado ou ligado. O banco
 - O dia escolhido para repor fica só naquele aparelho e não cria lembrete.
 - Com internet, o app vê treinos de outros aparelhos. Sem ela, avisa que pode faltar algum.
 - Ligar na Beta segue a mesma ordem da parte 2, agora com duas migrações.
+
+## Parte 4: documento para revisão
+
+Escrito em 01/01/2027, no mesmo documento da [Etapa 12](FIT_SPHERE_WORKOUT_GENERATION_PLAN.md#parte-3-documento-para-revisão), fora do repositório. Ele ainda estava sem respostas. **Estar pronto não é estar aprovado:** a parte 4 só termina com o parecer.
+
+- **Conteúdo novo:** regras 25 a 44 (14 de carga, 6 de semana) e 22 exemplos (16 de carga, 6 de semana), todos com campo de parecer. O parecer final separa fichas, carga e semana.
+- **Cinco dúvidas destacadas:** mesma regra para iniciante e avançado; volta depois de 1 mês ou de 1 ano com as mesmas opções; primeira carga guardada mesmo com repetições abaixo da faixa; dias seguidos ao encaixar um treino; e se o aviso de dor basta.
+- **Conferência:** as sugestões dos exemplos foram calculadas pelas regras reais e comparadas com o texto. Nenhum código mudou.
+- O parecer vale para a carga versão 2 e a semana versão 1. Se uma regra mudar antes da revisão, atualizar o documento.

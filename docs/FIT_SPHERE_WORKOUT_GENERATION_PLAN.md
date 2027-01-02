@@ -194,6 +194,7 @@ Escrito em 01/01/2027 e guardado fora do repositório, na conta do responsável.
 - **Conteúdo:** 24 regras e 12 fichas com campo de parecer, os 134 exercícios da lista, as instruções dos 22 novos e o parecer final.
 - **Seis dúvidas destacadas:** cinco exercícios pesados no mesmo treino; grupos repetidos em dias seguidos; faixa de repetições sem carga; costas sem equipamento; iniciante com barra; e se o aviso de saúde basta, já que o app não pergunta idade nem saúde.
 - **Conferência:** as regras numéricas foram comparadas com o código em 2.835 combinações. Fichas e exercícios foram gerados do código, sem cópia manual.
+- **Uma revisão só:** desde 01/01/2027, o documento também traz as regras de [carga e semana da Etapa 13](FIT_SPHERE_TRAINING_PROGRESSION_PLAN.md#parte-4-documento-para-revisão), em uma aba própria.
 - **O que ficar em branco vale como não aprovado.**
 - Nome, CREF e respostas do profissional **não entram neste repositório**, que é público. Aqui fica só o resultado, e o nome só com permissão.
 
