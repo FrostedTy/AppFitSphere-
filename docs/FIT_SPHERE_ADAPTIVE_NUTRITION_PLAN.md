@@ -1,6 +1,6 @@
 # Etapa 14 • Nutrição adaptativa, plano
 
-Situação em 01/01/2027: **plano aprovado. As partes 1 a 3 estão prontas só no código.** A parte 3 fica desligada no servidor. A parte 4 não começou. Não substitui revisão de nutricionista nem jurídica.
+Situação em 02/01/2027: **plano aprovado. As partes 1 a 3 estão prontas só no código.** A parte 3 fica desligada no servidor. O documento da parte 4 está escrito, sem parecer. Não substitui revisão de nutricionista nem jurídica.
 
 ## Recomendação
 
@@ -11,7 +11,7 @@ Começar pela **parte 1**, a semana alimentar. Ela mostra se as metas que a pess
 | 1. Semana alimentar | Marcar o dia como completo e comparar a média com as próprias metas | Migração | Aprovada e feita só no código |
 | 2. Ideia de refeição | Ver quais das próprias refeições cabem no que falta do dia | Migração | Aprovada e feita só no código |
 | 3. Ajuste de calorias pelo peso | Sugestão pequena, com motivo e confirmação | Migração | Feita só no código e desligada. Público só depois do nutricionista |
-| 4. Documento para nutricionista | Regras e exemplos em um só lugar | Não muda | Partes 1 a 3 |
+| 4. Documento para nutricionista | Regras e exemplos em um só lugar | Não muda | Documento pronto. Falta o parecer |
 
 As partes 1 a 3 são regras fixas, sem IA e sem custo por uso. Cada uma é aprovada, testada e enviada em separado. Nenhuma gera APK nem atualiza a Beta.
 
@@ -151,7 +151,14 @@ Regras que acrescentei ao plano, também à espera do nutricionista:
 
 ## Parte 4: documento para nutricionista
 
-Mesmo formato do documento da Educação Física, em um arquivo separado: cada regra e exemplo com espaço para aprovar ou corrigir. Perguntas já abertas:
+Escrito em 02/01/2027, no mesmo formato do documento da Educação Física, separado dele e fora do repositório. Ainda sem respostas. **Estar pronto não é estar aprovado:** a parte 4 só termina com o parecer.
+
+- **Conteúdo:** 25 regras (5 da semana, 7 das ideias e 13 do ajuste) e 25 exemplos (5, 6 e 14), todos com campo de parecer; os textos do ajuste; as fontes, dizendo que só os resumos foram lidos; e um parecer final separado por parte.
+- **Conferência:** os exemplos foram calculados pelas regras reais e comparados com o texto.
+- **Caso em destaque:** com meta de 900 kcal e peso na faixa, o app sugere manter 900 kcal, sem aviso. A regra não foi mudada; é a primeira dúvida do documento. **Não ligar a parte 3 antes de resolver isso.**
+- O parecer vale para o ajuste de calorias versão 1. Se uma regra mudar antes da revisão, atualizar o documento.
+
+Perguntas feitas, reunidas em nove dúvidas no documento:
 
 1. Qual o mínimo de calorias, e ele exige altura, idade e sexo?
 2. As faixas, os prazos e o passo da parte 3 servem?
@@ -207,4 +214,4 @@ Mesmo formato do documento da Educação Física, em um arquivo separado: cada r
 1. ~~Aprovar o plano e começar pela parte 1.~~ Aprovado em 01/01/2027; parte 1 feita só no código.
 2. ~~Aprovar a parte 2, a ideia de refeição.~~ Aprovada em 01/01/2027; feita só no código.
 3. ~~Fazer a parte 3, desligada e sem sugerir reduzir calorias.~~ Pedida em 01/01/2027; feita só no código.
-4. Escolher o nutricionista. Pode ficar para quando o documento estiver pronto.
+4. Escolher o nutricionista e enviar o documento. Fica para a [lista final](FIT_SPHERE_FINAL_CHECKLIST.md).
