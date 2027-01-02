@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { homeMatcher, linkable, partsOf } from "../src/utils/home-match.ts";
+import { homeMatcher, homeNotes, linkable, partsOf } from "../src/utils/home-match.ts";
 import { mealIdeas } from "../src/utils/meal-idea.ts";
 import { foods } from "../src/utils/foods.ts";
 
@@ -43,6 +43,12 @@ test("in doubt it is not found, even when a word is shared", () => {
     ["lima", "limão"], ["coco", "coca"], ["mel", "melancia"], ["morango", "moranga"], ["ovo", "Ovo, de codorna, inteiro, cru"], ["patinho moído", "Carne, bovina, patinho, sem gordura, grelhado"], ["couve", "couve-flor"],
     ["manteiga", "Couve, manteiga, crua"], ["sal", "Manteiga, com sal"], ["galinha", "Ovo, de galinha, inteiro, frito"], ["constructor", "toString"],
   ]) assert.ok(!has(home, food), home + " / " + food);
+});
+test("buying something that is at home is reminded, with the amount and the past date", () => {
+  const note = homeNotes([item("arroz branco", { amount: 2000, unit: "g" }), item("leite", { labelDate: "2026-12-01" }), item("café", { state: "buy", place: null })], today);
+  assert.equal(note("arroz"), "Você anotou que tem em casa: arroz branco, 2 kg.");
+  assert.equal(note("leite"), "Você anotou que tem em casa: leite, com a data já passada.");
+  assert.deepEqual([note("café"), note("arroz integral"), note("doce de leite")], ["", "", ""]);
 });
 test("the same food is offered first to be linked", () => {
   const names = (x) => linkable(x).rows.map((y) => y.name);

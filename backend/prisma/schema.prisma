@@ -110,7 +110,7 @@ model CompleteDay {
   @@map("complete_days")
 }
 
-/// What the person has at home, as typed. "state" is have, finished or removed. A removed item keeps no content,
+/// What the person has at home and the shopping list, as typed. "state" is have, finished, buy, cart or removed. A removed item keeps no content,
 /// only what is needed to ignore an older change that arrives late.
 model PantryItem {
   userId    String   @map("user_id") @db.Uuid

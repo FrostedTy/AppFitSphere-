@@ -1656,6 +1656,46 @@ test("pantry: optional fields, safe replay, isolation, latest decision prevails 
   await prisma.user.delete({ where: { id: c.user.id } });
   assert.equal(await prisma.pantryItem.count({ where: { userId: c.user.id } }), 0);
 });
+test("shopping list: same item from buying to home, no package data before, own limit and separate export", async () => {
+  const path = "/nutrition/pantry",
+    c = await account("shopping"),
+    now = (ms = 0) => new Date(Date.now() + ms).toISOString();
+  const item = (extra) => ({
+    action: "put", id: randomUUID(), owner: c.user.id, salt: randomUUID(), at: now(), state: "buy", name: "Arroz", place: null,
+    amount: 1000, unit: "g", labelDate: null, openedOn: null, note: "tipo 1", foodId: null, ...extra,
+  });
+  const write = (op, status = 200) => put4(c, path, op, status, randomUUID());
+  const read = async () => (await get(c, path)).items;
+  const rice = item({ labelDate: "2027-03", openedOn: "2027-01-02" });
+  await write(rice);
+  const [bought] = await read();
+  assert.deepEqual([bought.state, bought.place, bought.amount, bought.labelDate, bought.openedOn, bought.note], ["buy", null, 1000, null, null, "tipo 1"]);
+  await write({ ...rice, state: "cart", at: now() });
+  assert.equal((await read())[0].state, "cart");
+  for (const state of ["have", "finished"]) await write({ ...rice, state, at: now() }, 400);
+  let data = await get(c, "/auth/export");
+  assert.deepEqual([data.listaDeCompras.map((x) => x.name), data.itensEmCasa], [["Arroz"], []]);
+  // Stored once, even if the answer is lost and the request is sent again with another key.
+  const home = { ...rice, state: "have", place: "cupboard", at: now(), labelDate: "2027-03" };
+  await write(home);
+  await write(home);
+  // A late change from the shopping device does not take it out of home.
+  await write({ ...rice, state: "cart", at: now(-60000) });
+  assert.deepEqual((await read()).map((x) => [x.state, x.place, x.labelDate]), [["have", "cupboard", "2027-03"]]);
+  data = await get(c, "/auth/export");
+  assert.deepEqual([data.listaDeCompras, data.itensEmCasa.map((x) => x.name)], [[], ["Arroz"]]);
+
+  // Each list has its own limit, and moving between "buy" and "cart" needs no room.
+  const many = Array.from({ length: 500 }, () => ({ id: randomUUID(), userId: c.user.id, state: "buy", name: "x", decidedAt: new Date() }));
+  await prisma.pantryItem.createMany({ data: many });
+  await write(item(), 409);
+  await write(item({ state: "cart" }), 409);
+  await write(item({ id: many[0].id, state: "cart", at: now(1000) }));
+  await write(item({ state: "have", place: "fridge" }));
+  assert.ok(!(await get(a, path)).items.some((x) => x.name === "x"));
+  await prisma.user.delete({ where: { id: c.user.id } });
+  assert.equal(await prisma.pantryItem.count({ where: { userId: c.user.id } }), 0);
+});
 test("calorie adjustment: off by default, own authorization, confirmation, undo, erasure and isolation", async () => {
   const { env } = await import("../src/config/env.js"),
     { limits } = await import("../src/nutrition/adjust.js");

@@ -4,9 +4,11 @@ import { asyncHandler, HttpError, parseOrThrow, uuidSchema } from "../lib/http.j
 import { mutation } from "./workouts.controller.js";
 
 const DAY = 86400000;
-// The app stops at 200. The margin lets two devices that were offline send everything.
+// Each list, at home and to buy. The app stops at 200. The margin lets two devices that were offline send everything.
 const MOST = 500;
 const FINISHED = 50;
+// An item moves between the lists by changing its state, so storing what was bought never duplicates or loses it.
+const lists = [["have"], ["buy", "cart"]];
 const fields = ["name", "place", "amount", "unit", "labelDate", "openedOn", "note", "foodId"];
 const empty = Object.fromEntries(fields.map((k) => [k, null]));
 
@@ -18,7 +20,7 @@ const item = (row) => ({
   amount: row.amount === null ? null : Number(row.amount),
 });
 
-/** GET /api/v1/nutrition/pantry. What the person has at home and what ran out lately. */
+/** GET /api/v1/nutrition/pantry. What the person has at home, what ran out lately and the shopping list. */
 export const readPantry = asyncHandler(async (req, res) => {
   const rows = await prisma.pantryItem.findMany({
     where: { userId: req.auth.userId, state: { not: "removed" } },
@@ -40,9 +42,10 @@ const change = z.discriminatedUnion("action", [
     .object({
       ...keys,
       action: z.literal("put"),
-      state: z.enum(["have", "finished"]),
+      state: z.enum(["have", "finished", "buy", "cart"]),
       name: z.string().trim().min(1).max(60),
-      place: z.enum(["fridge", "freezer", "cupboard"]),
+      // Unknown only while the item was not bought.
+      place: z.enum(["fridge", "freezer", "cupboard"]).nullable(),
       amount: z.number().positive().max(100000).multipleOf(0.01).nullable(),
       unit: z.enum(["g", "ml", "un"]).nullable(),
       // As printed on the package, which may bring only the month. The server never fills one in.
@@ -64,6 +67,9 @@ export const changePantry = mutation(
     if (owner !== userId) throw new HttpError(403, "Conta divergente.");
     if (action === "put" && (data.amount === null) !== (data.unit === null))
       throw new HttpError(400, "Quantidade sem unidade.");
+    const list = action === "put" && lists.find((x) => x.includes(data.state)),
+      shopping = !!list && list !== lists[0];
+    if (action === "put" && !shopping && !data.place) throw new HttpError(400, "Item sem local.");
     const where = { userId_id: { userId, id } };
     const row = await tx.pantryItem.findUnique({ where });
     // A device with a fast clock must not win over later changes.
@@ -75,9 +81,12 @@ export const changePantry = mutation(
         ? { ...empty, state: "removed" }
         : data.state === "finished"
           ? { ...empty, state: "finished", name: data.name, place: data.place, foodId: data.foodId }
-          : data;
-    if (next.state === "have" && row?.state !== "have") {
-      const count = await tx.pantryItem.count({ where: { userId, state: "have" } });
+          : shopping
+            ? // These belong to the package, which was not bought yet.
+              { ...data, labelDate: null, openedOn: null }
+            : data;
+    if (list && !list.includes(row?.state)) {
+      const count = await tx.pantryItem.count({ where: { userId, state: { in: list } } });
       if (count >= MOST) throw new HttpError(409, "A lista da sua conta está cheia. Exclua itens para guardar outros.");
     }
     await tx.pantryItem.upsert({

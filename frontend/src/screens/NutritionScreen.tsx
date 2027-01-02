@@ -30,7 +30,7 @@ import {
   type Macro,
   type Meal,
 } from "../utils/meals";
-import { lookFirst } from "../utils/pantry";
+import { lookFirst, toBuy } from "../utils/pantry";
 
 const number = (n: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(n);
 const tint: Record<Macro, string> = {
@@ -46,11 +46,13 @@ export function NutritionScreen({
   db,
   onBack,
   pantry,
+  shopping,
 }: {
   token: string;
   db: TrainingService;
   onBack: () => void;
   pantry: () => void;
+  shopping: () => void;
 }) {
   const [, redraw] = useState(0);
   // null follows the calendar, so the screen does not stay on yesterday after midnight.
@@ -110,7 +112,8 @@ export function NutritionScreen({
   const recheck = (...days: string[]) => completeNote(db.meals.read().completeDays, days);
   const waiting = book.queue.length,
     home = db.pantry.read(),
-    look = lookFirst(home.items, today).length;
+    look = lookFirst(home.items, today).length,
+    missing = toBuy(home.items).buy.length;
   const openGoals = () => book.goals && editGoals(goalsDraft(book.goals));
 
   return (
@@ -162,6 +165,13 @@ export function NutritionScreen({
             t={"O que tenho em casa" + (look ? " · " + look + " para olhar" : "")}
             label={"O que tenho em casa" + (look ? ". " + look + (look === 1 ? " item para olhar primeiro" : " itens para olhar primeiro") : "")}
             go={pantry}
+          />
+        )}
+        {home.ready && (
+          <Btn
+            t={"Lista de compras" + (missing ? " · " + missing : "")}
+            label={"Lista de compras" + (missing ? ". " + missing + (missing === 1 ? " item" : " itens") + " para comprar" : "")}
+            go={shopping}
           />
         )}
 

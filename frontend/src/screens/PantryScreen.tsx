@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
-import { BackHandler, Keyboard, ScrollView, Text, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Keyboard, ScrollView, Text, View } from "react-native";
 import { Dictate } from "../components/Dictate";
+import { Choice, ListBar, OfflineNote, placeList, problem, Refused, unitList, useItemList } from "../components/ItemList";
 import { MealEditor } from "../components/MealEditor";
 import { Btn, Field, s } from "../components/PlanEditor";
 import type { TrainingService } from "../services/training";
@@ -25,29 +26,13 @@ import {
   openedText,
   placeKeys,
   places,
-  units,
   type Draft,
   type Item,
   type Place,
-  type Unit,
+  type Stored,
 } from "../utils/pantry";
 
 const number = (n: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(n);
-const problem = (e: unknown) =>
-  e instanceof Error ? e.message : "Não foi possível salvar neste aparelho. Confira o espaço disponível.";
-
-function Choice<K extends string>({ list, value, pick, label }: { list: [K, string][]; value: K; pick: (x: K) => void; label: string }) {
-  return (
-    <View style={s.row}>
-      {list.map(([id, name]) => (
-        <Btn key={id} t={name} label={label + ": " + name} on={value === id} go={() => pick(id)} />
-      ))}
-    </View>
-  );
-}
-const placeList = placeKeys.map((k): [Place, string] => [k, places[k]]);
-const unitList = (Object.keys(units) as Unit[]).map((k): [Unit, string] => [k, k === "un" ? "unidades" : k]);
-
 function FoodLink({ draft, set }: { draft: Draft; set: (x: Partial<Draft>) => void }) {
   const linked = foods.find((x) => x.id === draft.foodId);
   const { exact, rows } = linked ? { exact: false, rows: [] } : linkable(draft.name);
@@ -83,7 +68,7 @@ function Editor({
   remove,
   close,
 }: {
-  item: Item;
+  item: Stored;
   today: string;
   touched: (x: boolean) => void;
   // Throws with what has to be corrected.
@@ -156,7 +141,7 @@ function Line({
   edit,
   eat,
 }: {
-  item: Item;
+  item: Stored;
   today: string;
   place?: boolean;
   refused?: string;
@@ -174,9 +159,7 @@ function Line({
       <Text style={label.soon ? { color: c.orange, fontSize: 14, lineHeight: 20 } : s.muted}>{label.text}</Text>
       {!!item.openedOn && <Text style={s.muted}>{openedText(item.openedOn)}</Text>}
       {!!item.note && <Text style={s.muted}>{item.note}</Text>}
-      {!!refused && (
-        <Text style={{ color: c.red, fontSize: 14, lineHeight: 20 }}>Não foi aceito pela conta: {refused} Edite ou exclua.</Text>
-      )}
+      <Refused text={refused} />
       <View style={s.row}>
         <Btn t="Acabou" label={"Acabou: " + item.name} go={finish} />
         <Btn t="Editar" label={"Editar " + item.name} go={edit} />
@@ -189,90 +172,34 @@ function Line({
 
 /** What the person says is at home. Nothing here tells whether a food is good to eat. */
 export function PantryScreen({ db, back }: { db: TrainingService; back: () => void }) {
-  const [, redraw] = useState(0),
-    [typed, type] = useState(""),
+  const [typed, type] = useState(""),
     [place, pickPlace] = useState<Place>("fridge"),
     [repeat, includeRepeated] = useState(false),
     [listening, listen] = useState(false);
   const [shown, filter] = useState<Place | "all">("all"),
     [query, search] = useState("");
-  const [editing, edit] = useState<Item | null>(null),
+  const [editing, edit] = useState<Stored | null>(null),
     [dirty, touch] = useState(false),
-    [leaving, leave] = useState(false),
     [eating, eat] = useState<Food | null>(null);
-  const [message, say] = useState(""),
-    [undo, offer] = useState<Item | null>(null),
-    [error, fail] = useState(""),
-    [offline, setOffline] = useState(false),
-    [busy, lock] = useState(false);
-  const scroll = useRef<ScrollView>(null);
   const today = dayOf(new Date()),
     book = db.pantry.read(),
     items = atHome(book.items),
     first = lookFirst(book.items, today),
     gone = finished(book.items);
-  async function refresh() {
-    lock(true);
-    try {
-      await db.pantry.refresh();
-      setOffline(false);
-    } catch {
-      setOffline(true);
-    } finally {
-      lock(false);
-    }
-  }
-  useEffect(() => {
-    const stop = db.listen(() => redraw((n) => n + 1));
-    void refresh();
-    return stop;
-  }, [db]);
-  const unsaved = !!typed.trim() || dirty;
-  // An old message must not stay next to a new one, or wait here until the next visit.
-  const quiet = () => {
-    say("");
-    offer(null);
-    fail("");
-  };
-  // This screen stays mounted, so an open editor would still be there on the next visit.
-  const drop = () => {
-    type("");
-    close();
-    leave(false);
-    quiet();
-    back();
-  };
-  const exit = () => {
-    Keyboard.dismiss();
-    if (unsaved && !leaving) {
-      leave(true);
-      scroll.current?.scrollTo({ y: 0, animated: false });
-    } else drop();
-  };
-  useEffect(() => {
-    const handler = BackHandler.addEventListener("hardwareBackPress", () => {
-      exit();
-      return true;
-    });
-    return () => handler.remove();
-  });
-  // Every change passes here, so a full device storage is reported instead of ignored.
-  const change = (action: () => void, done: string, before?: Item) => {
-    quiet();
-    try {
-      action();
-      say(done);
-      offer(before ?? null);
-      return true;
-    } catch (e) {
-      fail(problem(e));
-      return false;
-    }
-  };
   const close = () => {
     edit(null);
     touch(false);
   };
+  const bar = useItemList({
+    db,
+    back,
+    unsaved: !!typed.trim() || dirty,
+    clear: () => {
+      type("");
+      close();
+    },
+  });
+  const { change, quiet, fail } = bar;
 
   // Removed on another device while it was being edited.
   const lost = !!editing && !items.some((x) => x.id === editing.id);
@@ -299,7 +226,12 @@ export function PantryScreen({ db, back }: { db: TrainingService; back: () => vo
       includeRepeated(false);
     }
   };
-  const line = (item: Item, withPlace = false) => {
+  const need = (item: Item) => ({
+    t: "Pôr nas compras",
+    label: "Pôr nas compras: " + item.name,
+    go: () => void change(() => db.pantry.need(item.id), item.name + " está nas compras."),
+  });
+  const line = (item: Stored, withPlace = false) => {
     const linked = foods.find((x) => x.id === item.foodId);
     return editing?.id === item.id ? (
       <Editor
@@ -314,7 +246,7 @@ export function PantryScreen({ db, back }: { db: TrainingService; back: () => vo
           change(() => {}, "Item salvo.");
         }}
         remove={() => {
-          if (change(() => db.pantry.remove(item.id), item.name + " foi excluído.", item)) close();
+          if (change(() => db.pantry.remove(item.id), item.name + " foi excluído.", [item])) close();
         }}
       />
     ) : (
@@ -324,7 +256,7 @@ export function PantryScreen({ db, back }: { db: TrainingService; back: () => vo
         today={today}
         place={withPlace}
         refused={book.queue.find((j) => j.id === item.id)?.refused}
-        finish={() => change(() => db.pantry.finish(item.id), item.name + " saiu da lista.", item)}
+        finish={() => change(() => db.pantry.finish(item.id), item.name + " saiu da lista.", [item], need(item))}
         edit={() => {
           // Opening another would drop what was typed in this one.
           if (dirty) return fail("Salve ou cancele a edição de " + editing!.name + " antes de abrir outro item.");
@@ -344,63 +276,9 @@ export function PantryScreen({ db, back }: { db: TrainingService; back: () => vo
 
   return (
     <View style={s.root}>
-      <View style={s.bar}>
-        <View style={s.row}>
-          <Btn t="‹" label="Voltar" go={exit} />
-          <View style={s.grow}>
-            <Text style={s.tag}>NUTRIÇÃO</Text>
-            <Text accessibilityRole="header" style={s.h}>
-              O que tenho em casa
-            </Text>
-          </View>
-        </View>
-        {leaving && unsaved && (
-          <View accessibilityLiveRegion="assertive" style={{ gap: 8 }}>
-            <Text style={s.text}>Há algo digitado que ainda não foi salvo.</Text>
-            <View style={s.row}>
-              <Btn t="Continuar aqui" on go={() => leave(false)} />
-              <Btn
-                t="Sair sem salvar"
-                danger
-                go={drop}
-              />
-            </View>
-          </View>
-        )}
-        {!!message && (
-          <View style={s.row}>
-            <Text accessibilityLiveRegion="polite" style={[s.grow, { color: c.green, fontSize: 15 }]}>
-              {message}
-            </Text>
-            {undo && (
-              <Btn
-                t="Desfazer"
-                label={"Desfazer: " + undo.name + " volta para a lista"}
-                go={() => change(() => db.pantry.restore(undo), undo.name + " voltou para a lista.")}
-              />
-            )}
-          </View>
-        )}
-        {!!error && (
-          <Text accessibilityRole="alert" style={{ color: c.red, fontSize: 15 }}>
-            {error}
-          </Text>
-        )}
-        {!!book.queue.length && (
-          <Text style={{ color: c.orange, fontSize: 14 }}>
-            {book.queue.length === 1
-              ? "1 alteração salva neste aparelho aguarda envio."
-              : book.queue.length + " alterações salvas neste aparelho aguardam envio."}
-          </Text>
-        )}
-      </View>
-      <ScrollView ref={scroll} contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
-        {offline && (
-          <View style={{ gap: 8 }}>
-            <Text style={s.muted}>Não foi possível atualizar agora. Você vê a cópia deste aparelho e pode continuar usando.</Text>
-            <Btn t={busy ? "Atualizando…" : "Tentar novamente"} off={busy} go={() => void refresh()} />
-          </View>
-        )}
+      <ListBar title="O que tenho em casa" list={bar} />
+      <ScrollView ref={bar.scroll} contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+        <OfflineNote list={bar} />
         <View style={s.card}>
           <Text style={s.tag}>GUARDAR ITENS</Text>
           <Field
@@ -409,7 +287,7 @@ export function PantryScreen({ db, back }: { db: TrainingService; back: () => vo
             max={MAX_TYPED}
             change={(x) => {
               type(x);
-              leave(false);
+              bar.leave(false);
               fail("");
             }}
           />
@@ -489,6 +367,7 @@ export function PantryScreen({ db, back }: { db: TrainingService; back: () => vo
                     label={"Comprei de novo: " + x.name}
                     go={() => change(() => db.pantry.again(x.id), x.name + " voltou para a lista.")}
                   />
+                  <Btn {...need(x)} />
                   <Btn
                     t="Esquecer"
                     label={"Esquecer " + x.name}
@@ -521,8 +400,10 @@ export function PantryScreen({ db, back }: { db: TrainingService; back: () => vo
             // Errors stay inside the editor, with what was typed.
             db.meals.add(dish, at, source, adjusted);
             eat(null);
-            quiet();
-            say("Refeição salva no diário. Sua lista não mudou." + completeNote(db.meals.read().completeDays, [dayOf(at)]));
+            change(
+              () => {},
+              "Refeição salva no diário. Sua lista não mudou." + completeNote(db.meals.read().completeDays, [dayOf(at)]),
+            );
           }}
         />
       )}

@@ -53,7 +53,8 @@ export async function readBarcode(token: string, code: string): Promise<Lookup> 
 export async function readPantry(token: string): Promise<{ items: Item[] }> {
   const data = await apiRequest<{ items: Item[] }>("/api/v1/nutrition/pantry", { token });
   if (!Array.isArray(data.items) ||
-      !data.items.every((x) => typeof x?.id === "string" && typeof x.name === "string" && x.place in places && Number.isFinite(Date.parse(x.at))))
+      !data.items.every((x) => typeof x?.id === "string" && typeof x.name === "string" &&
+        (x.place === null ? x.state === "buy" || x.state === "cart" : x.place in places) && Number.isFinite(Date.parse(x.at))))
     throw new Error("O servidor retornou uma lista inválida.");
   return data;
 }

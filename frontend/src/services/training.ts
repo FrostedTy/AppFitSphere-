@@ -466,6 +466,10 @@ export function connect(owner: string, token: string) {
       again: changePantry(pantry.again),
       remove: changePantry(pantry.remove),
       restore: changePantry(pantry.restore),
+      buy: changePantry(pantry.buy),
+      move: changePantry(pantry.move),
+      need: changePantry(pantry.need),
+      store: changePantry(pantry.store),
       // Fails without a connection. The screen keeps showing the device copy.
       async refresh() {
         await syncPantry(true);

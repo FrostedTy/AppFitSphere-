@@ -1,7 +1,7 @@
 import { normalize } from "./analysis.ts";
 import { foods, searchFoods } from "./foods.ts";
 import { words } from "./meal-idea.ts";
-import { atHome, labelState, type Item } from "./pantry.ts";
+import { amountText, atHome, labelState, type Item } from "./pantry.ts";
 
 // Compares only names. When in doubt the answer is "not found", never "you have it".
 const participle = (word: string) => word.replace(/([aiu]d)a$/, "$1o");
@@ -86,6 +86,18 @@ export function linkable(name: string) {
     asked = core(name),
     same = rows.filter((x) => sameFood(asked, core(x.name)));
   return { exact, rows: [...same, ...rows.filter((x) => !same.includes(x))].slice(0, 3) };
+}
+/** What to remind when something is going to be bought. It never takes the item off the list. */
+export function homeNotes(items: Item[], today: string) {
+  const list = atHome(items).map((item) => ({ item, name: core(item.name) }));
+  return (name: string) => {
+    const asked = core(name),
+      found = list.filter((x) => sameFood(x.name, asked)).map(({ item }) => {
+        const amount = amountText(item);
+        return item.name + (amount ? ", " + amount : "") + (labelState(item.labelDate, today).past ? ", com a data já passada" : "");
+      });
+    return found.length ? "Você anotou que tem em casa: " + found.join("; ") + "." : "";
+  };
 }
 
 const tableNames = new Set(foods.map((x) => normalize(x.name)));

@@ -1,14 +1,14 @@
 # Etapa 17 • Receitas, semana e lista de compras, plano
 
-Situação em 02/01/2027: **só o plano, à espera da aprovação do responsável.** Nenhum código mudou e nada foi contratado. Não substitui revisão jurídica nem de profissionais.
+Situação em 02/01/2027: **parte 1 feita, só no código.** Não foi testada no celular nem publicada. As partes 2 a 4 esperam aprovação. Não substitui revisão jurídica nem de profissionais.
 
 ## Recomendação
 
-Começar pela **parte 1, a lista de compras**. É a menor, aproveita a lista do que a pessoa tem em casa e já é útil sozinha. As receitas e a semana vêm depois e só acrescentam itens a essa mesma lista.
+O plano propôs começar pela **parte 1, a lista de compras**. É a menor, aproveita a lista do que a pessoa tem em casa e já é útil sozinha. As receitas e a semana vêm depois e só acrescentam itens a essa mesma lista.
 
 | Parte | O que a pessoa ganha | IA e custo | Banco | Depende de |
 | --- | --- | --- | --- | --- |
-| 1. Lista de compras | Anotar o que falta, marcar no mercado e guardar em casa o que comprou | Sem IA, sem custo por uso | Migração pequena | Sua aprovação |
+| 1. Lista de compras | Anotar o que falta, marcar no mercado e guardar em casa o que comprou | Sem IA, sem custo por uso | Não mudou | **Feita no código** |
 | 2. Minhas receitas | Guardar receitas próprias, calcular os valores por porção e registrar no diário | Sem IA, sem custo por uso | Migração pequena | Parte 1, só para mandar ingredientes à lista |
 | 3. Minha semana | Escolher o que pretende comer em cada dia e gerar as compras | Sem IA, sem custo por uso | Migração pequena | Partes 1 e 2 |
 | 4. Receitas prontas do app | Receitas escritas pelo Fit Sphere, com fonte e revisão | Sem IA, custo da revisão | Não muda | Parte 2, textos próprios e nutricionista |
@@ -23,7 +23,7 @@ As partes 1 a 3 podem ser feitas agora, uma de cada vez. A parte 4 espera a revi
 - Comparação de nomes, com nomes regionais, que na dúvida diz "não achei".
 - Favoritas, ideia de refeição e palavras a evitar.
 
-**O que falta:** não há receita com ingredientes, plano de dias nem lista de compras.
+**O que falta:** receita com ingredientes e plano de dias.
 
 ## O que as fontes dizem
 
@@ -57,7 +57,19 @@ Dos dois estudos, li só os resumos.
 - Nomes parecidos, como arroz e arroz integral, ficam separados.
 - O app não converte xícara ou colher em gramas e não adivinha o tamanho da embalagem.
 
-**Limites propostos:** 200 itens e as mesmas regras de nome e quantidade da lista de casa.
+**Limites:** 200 itens nas compras e mais 200 em casa, com as mesmas regras de nome e quantidade.
+
+**Como ficou**
+
+- **Um item, duas listas:** compras e casa usam a mesma tabela, e o item só muda de situação: falta, no carrinho, em casa ou acabou. Assim, guardar em casa não cria uma cópia. Por isso não foi preciso outra migração além da `20270102120000_pantry_items`, ainda não aplicada no banco da Beta. O servidor ganhou as situações `buy` e `cart`.
+- **Soma:** junta singular e plural, como ovo e ovos, na mesma unidade. Não mexe no que já está no carrinho. Antes de anotar, mostra o total e quanto foi acrescentado.
+- **Sem quantidade:** em vez da frase proposta acima, o item sem quantidade fica em uma linha própria. É mais simples de marcar e não inventa um total.
+- **Já tem em casa:** o aviso mostra a quantidade e, se for o caso, que a data do rótulo já passou.
+- **Guardar em casa:** o local já vem escolhido quando o mesmo item foi guardado antes. Nos outros, a pessoa escolhe. Dá para desfazer logo depois.
+- **Dois aparelhos:** vale a mudança mais recente. Uma marcação antiga que chega atrasada não devolve ao carrinho o que já foi para casa.
+- **Meus dados:** o arquivo separa `itensEmCasa` e `listaDeCompras`.
+
+**Conferido:** testes automáticos e ensaio no navegador com contas fictícias, sem servidor, com resposta perdida, segunda conta e letra 60% maior. **Falta:** o celular, o ditado e o envio como texto, que abre a janela do Android.
 
 ## Parte 2: minhas receitas
 
@@ -120,7 +132,7 @@ Mudar uma receita não altera refeições já registradas.
 - Cada pessoa vê só os próprios dados. Entram em "Baixar meus dados", na exclusão da conta e no aviso de dados não enviados.
 - Nomes, preparo e anotações não vão para registros técnicos do servidor.
 - A política de privacidade precisa citar os três itens. A base legal fica para a revisão jurídica.
-- Cada parte tem uma migração que só acrescenta tabelas. A ordem é banco, API e app, e o recurso fica escondido enquanto o servidor não o conhecer.
+- As partes 2 e 3 terão migrações que só acrescentam tabelas. A ordem é banco, API e app, e o recurso fica escondido enquanto o servidor não o conhecer.
 
 ## O que este plano não faz
 
@@ -143,7 +155,7 @@ Isso atende à linha 17 da [matriz de aceite](FIT_SPHERE_ACCEPTANCE.md): planeja
 
 ## Decisões do responsável
 
-1. Aprovar a parte 1, só no computador.
-2. Confirmar uma única lista de compras por conta, sem listas com nomes diferentes. É o que recomendo para começar.
+1. Parte 1 aprovada em 02/01/2027, só no computador.
+2. Uma única lista de compras por conta, confirmada em 02/01/2027.
 3. Aprovar as partes 2 e 3, uma por vez.
 4. Deixar as receitas prontas para depois de haver um nutricionista, e a IA fora desta etapa.

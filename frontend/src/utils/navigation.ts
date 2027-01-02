@@ -4,6 +4,7 @@ export type Screen =
   | "workouts"
   | "nutrition"
   | "pantry"
+  | "shopping"
   | "progress"
   | "profile"
   | "body"
@@ -14,7 +15,7 @@ export type Screen =
   | "learn"
   | "ask";
 const recovery: Screen[] = ["sleep", "checkin", "recovery"],
-  food: Screen[] = ["nutrition", "pantry"];
+  food: Screen[] = ["nutrition", "pantry", "shopping"];
 /** Opened from the day panel, or still among the screens reached from it. */
 export const fromPanel = (current: Screen, next: Screen, before: boolean) =>
   current === "panel"
@@ -22,19 +23,19 @@ export const fromPanel = (current: Screen, next: Screen, before: boolean) =>
     : before && [recovery, food].some((x) => x.includes(current) && x.includes(next));
 /** Where "back" leads, on the screen button and on the Android one. */
 export function parentOf(screen: Screen, viaPanel: boolean): Screen {
-  if (screen === "pantry") return "nutrition";
+  if (screen === "pantry" || screen === "shopping") return "nutrition";
   if (viaPanel) return "panel";
   if (screen === "body" || recovery.includes(screen)) return "progress";
   return screen === "reminders" ? "profile" : "dashboard";
 }
 /** These handle the Android button themselves, to close a detail or to ask before leaving something typed. */
-export const ownsBack = (screen: Screen) => screen === "sleep" || screen === "body" || screen === "progress" || screen === "learn" || screen === "ask" || screen === "pantry";
+export const ownsBack = (screen: Screen) => screen === "sleep" || screen === "body" || screen === "progress" || screen === "learn" || screen === "ask" || screen === "pantry" || screen === "shopping";
 export const tabOf = (screen: Screen): Screen =>
   screen === "body" || recovery.includes(screen)
     ? "progress"
     : screen === "reminders"
       ? "profile"
-      : screen === "pantry"
+      : food.includes(screen)
         ? "nutrition"
         : screen === "panel" || screen === "learn" || screen === "ask"
           ? "dashboard"

@@ -31,12 +31,12 @@ const contents = {
     "Perfil de treino e preferências",
     "Peso, medidas e observações",
     "Refeições registradas e favoritas, água e metas",
-    "Lista do que você tem em casa",
+    "Lista do que você tem em casa e lista de compras",
     "Registros de sono e check-ins",
     "Neste aparelho: fotos corporais, lembretes e cópias locais",
   ],
   device: [
-    "Cópias locais de treinos, perfil, medidas, sono, check-ins, refeições, água e itens em casa",
+    "Cópias locais de treinos, perfil, medidas, sono, check-ins, refeições, água, itens em casa e compras",
     "Fotos corporais, que só existem neste aparelho",
     "Lembretes",
   ],
@@ -114,7 +114,7 @@ export function AccountExit({
               </View>
               {!account && waiting && (
                 <Text style={{ color: c.orange, fontSize: 15 }}>
-                  Há treinos, medidas, refeições, água, metas, itens em casa, sono, check-ins ou perfil que ainda não foram enviados. Eles serão perdidos.
+                  Há treinos, medidas, refeições, água, metas, itens em casa, compras, sono, check-ins ou perfil que ainda não foram enviados. Eles serão perdidos.
                 </Text>
               )}
               {account && (

@@ -1,5 +1,6 @@
 import type { Training } from "./local";
 import { normalize } from "./analysis.ts";
+import { words } from "./meal-idea.ts";
 import { shiftDay, showDay } from "./meals.ts";
 
 export const places = { fridge: "Geladeira", freezer: "Freezer", cupboard: "Armário" };
@@ -15,7 +16,8 @@ export const SOON = 3;
 
 type Content = {
   name: string;
-  place: Place;
+  // null only while the item was not bought.
+  place: Place | null;
   amount: number | null;
   unit: "g" | "ml" | "un" | null;
   // As on the package: YYYY-MM-DD, or YYYY-MM when it brings only the month.
@@ -24,7 +26,8 @@ type Content = {
   note: string | null;
   foodId: number | null;
 };
-export type Item = Content & { id: string; state: "have" | "finished"; at: string };
+export type Item = Content & { id: string; state: "have" | "finished" | "buy" | "cart"; at: string };
+export type Stored = Item & { place: Place };
 
 /** What can be chosen while typing. The account keeps only grams, milliliters and units. */
 export const units = {
@@ -93,8 +96,10 @@ export function labelState(date: string | null, today: string): { soon: boolean;
 }
 export const openedText = (day: string) => "Aberto em " + showDay(day) + ". Depois de aberto, siga o prazo do rótulo.";
 
+// The two lists are separate. Moving between them only changes the state of the item.
+const listOf = (state: Item["state"]) => (state === "have" ? "home" : state === "finished" ? null : "shop");
 const byName = (a: Item, b: Item) => a.name.localeCompare(b.name, "pt-BR") || a.id.localeCompare(b.id);
-export const atHome = (items: Item[]) => items.filter((x) => x.state === "have").sort(byName);
+export const atHome = (items: Item[]) => items.filter((x): x is Stored => x.state === "have" && !!x.place).sort(byName);
 export const lookFirst = (items: Item[], today: string) =>
   atHome(items)
     .filter((x) => labelState(x.labelDate, today).soon)
@@ -104,7 +109,7 @@ const key = (name: string) => normalize(name).replace(/\s+/g, " ").trim();
 export function finished(items: Item[], limit = 12) {
   const seen = new Set(atHome(items).map((x) => key(x.name)));
   return items
-    .filter((x) => x.state === "finished")
+    .filter((x): x is Stored => x.state === "finished" && !!x.place)
     .sort((a, b) => b.at.localeCompare(a.at) || byName(a, b))
     .filter((x) => !seen.has(key(x.name)) && seen.add(key(x.name)))
     .slice(0, limit);
@@ -144,24 +149,66 @@ function entryOf(text: string): Omit<Entry, "repeated"> {
   }
   return { name: text, amount: null, unit: null };
 }
-/** What will be saved, shown before saving. Commas, lines and "e" separate items, and a comma inside a number does not. */
-export function entries(raw: string, items: Item[], place: Place): Entry[] {
-  const seen = new Set(atHome(items).filter((x) => x.place === place).map((x) => key(x.name)));
-  return raw
+// Commas, lines and "e" separate items, and a comma inside a number does not.
+const parsed = (raw: string) =>
+  raw
     .replace(/(^|\s)v[ií]rgula(?=\s|$)/gi, ",")
     .split(/[;\n]|(?<!\d),|,(?!\d)|\s+e\s+(?!mei[oa]\b)/i)
     .map((x) => x.replace(/^[\s.,•*-]+|[\s.,!]+$/g, "").replace(/\s+/g, " "))
     .filter((x) => key(x).replace(/[^a-z0-9]/g, ""))
-    .map((x) => {
-      const entry = entryOf(x),
-        repeated = seen.has(key(entry.name));
-      seen.add(key(entry.name));
-      return { ...entry, repeated };
-    });
+    .map(entryOf);
+/** What will be saved, shown before saving. */
+export function entries(raw: string, items: Item[], place: Place): Entry[] {
+  const seen = new Set(atHome(items).filter((x) => x.place === place).map((x) => key(x.name)));
+  return parsed(raw).map((entry) => {
+    const repeated = seen.has(key(entry.name));
+    seen.add(key(entry.name));
+    return { ...entry, repeated };
+  });
 }
 
+/** The shopping list: what is missing and what is already in the cart. */
+export const toBuy = (items: Item[]) => ({
+  buy: items.filter((x) => x.state === "buy").sort(byName),
+  cart: items.filter((x) => x.state === "cart").sort(byName),
+});
+// "ovo" and "ovos" are the same here, and "arroz" and "arroz integral" are not.
+const shopKey = (name: string) => words(name).join(" ") || key(name);
+export type ShopRow = Pick<Content, "name" | "amount" | "unit"> & {
+  // An item already on the list. Without "added", it stays as it is.
+  id?: string;
+  added?: number;
+};
+/** What changes in the shopping list. Adds only the same name in the same unit, and never guesses an amount. */
+export function shopRows(raw: string, items: Item[]): ShopRow[] {
+  const known: ShopRow[] = toBuy(items).buy.map(({ id, name, amount, unit }) => ({ id, name, amount, unit })),
+    rows: ShopRow[] = [];
+  for (const entry of parsed(raw)) {
+    const old = [...rows, ...known].find((x) => shopKey(x.name) === shopKey(entry.name) && x.unit === entry.unit),
+      total = old && entry.amount !== null ? Math.round((old.amount! + entry.amount) * 100) / 100 : null;
+    if (!old || (total !== null && total > 100000)) {
+      rows.push({ ...entry });
+      continue;
+    }
+    if (!rows.includes(old)) rows.push(old);
+    if (total === null) continue;
+    if (old.id) old.added = Math.round(((old.added ?? 0) + entry.amount!) * 100) / 100;
+    old.amount = total;
+  }
+  return rows;
+}
+/** Where the same item was kept before, or null for the person to choose. */
+export const placeFor = (item: Item, items: Item[]) =>
+  item.place ??
+  items
+    .filter((x) => x.place && x.id !== item.id && shopKey(x.name) === shopKey(item.name))
+    .sort((a, b) => b.at.localeCompare(a.at))[0]?.place ??
+  null;
+export const shareText = (list: Item[]) =>
+  ["Lista de compras", ...list.map((x) => "• " + x.name + (x.amount === null ? "" : ", " + amountText(x)))].join("\n");
+
 export type Draft = Record<"name" | "amount" | "label" | "note", string> & {
-  place: Place;
+  place: Place | null;
   unit: Unit;
   openedOn: string | null;
   foodId: number | null;
@@ -223,32 +270,39 @@ export function pantryStore(store: Pick<Training, "read" | "write">, owner: stri
     // Only the latest state matters. If an earlier request arrived, this one is newer and prevails.
     book.queue = [...book.queue.filter((j) => j.id !== id), { id, key: uuid(), salt: uuid(), action, at }];
   };
-  function room(book: Book, more: number) {
-    if (atHome(book.items).length + more > MAX_ITEMS)
-      throw Error("Limite de " + MAX_ITEMS + " itens. Tire o que acabou para guardar outros.");
+  function room(book: Book, more: number, list: "home" | "shop") {
+    if (book.items.filter((x) => listOf(x.state) === list).length + more > MAX_ITEMS)
+      throw Error(
+        "Limite de " + MAX_ITEMS + " itens. " + (list === "home" ? "Tire o que acabou" : "Exclua o que não precisa") + " para guardar outros.",
+      );
+  }
+  function insert(book: Book, entry: Pick<Content, "name" | "amount" | "unit">, state: "have" | "buy", place: Place | null) {
+    const item: Item = {
+      id: uuid(), state, at: after(), name: nameOf(entry.name), place, amount: entry.amount, unit: entry.unit,
+      labelDate: null, openedOn: null, note: null, foodId: null,
+    };
+    book.items.push(item);
+    enqueue(book, item.id, "put", item.at);
   }
   function add(list: Pick<Content, "name" | "amount" | "unit">[], place: Place) {
     const book = read();
     if (!list.length) throw Error("Escreva pelo menos um item.");
     if (list.length > MAX_AT_ONCE) throw Error("Guarde até " + MAX_AT_ONCE + " itens por vez.");
-    room(book, list.length);
-    for (const { name, amount, unit } of list) {
-      const item: Item = {
-        id: uuid(), state: "have", at: after(), name: nameOf(name), place, amount, unit,
-        labelDate: null, openedOn: null, note: null, foodId: null,
-      };
-      book.items.push(item);
-      enqueue(book, item.id, "put", item.at);
-    }
+    room(book, list.length, "home");
+    for (const entry of list) insert(book, entry, "have", place);
     save(book);
   }
   function put(book: Book, item: Item) {
+    replace(book, item);
+    save(book);
+  }
+  function replace(book: Book, item: Item) {
     const old = book.items.find((x) => x.id === item.id),
       next = { ...item, at: after(old?.at, item.at, book.queue.find((j) => j.id === item.id)?.at) };
-    if (next.state === "have" && old?.state !== "have") room(book, 1);
+    const list = listOf(next.state);
+    if (list && (!old || listOf(old.state) !== list)) room(book, 1, list);
     book.items = [...book.items.filter((x) => x.id !== item.id), next];
     enqueue(book, item.id, "put", next.at);
-    save(book);
   }
   const one = (book: Book, id: string) => {
     const item = book.items.find((x) => x.id === id);
@@ -278,8 +332,52 @@ export function pantryStore(store: Pick<Training, "read" | "write">, owner: stri
     enqueue(book, id, "remove", after(item.at));
     save(book);
   }
-  /** Undoes what was just finished or removed, with the content it had. */
-  const restore = (item: Item) => put(read(), item);
+  /** Undoes what was just changed, with the content each item had. */
+  function restore(items: Item[]) {
+    const book = read();
+    items.forEach((x) => replace(book, x));
+    save(book);
+  }
+
+  /** Adds to the shopping list what the person confirmed in shopRows. */
+  function buy(rows: ShopRow[]) {
+    const book = read(),
+      fresh = rows.filter((x) => !x.id);
+    if (!rows.length) throw Error("Escreva pelo menos um item.");
+    if (rows.length > MAX_AT_ONCE) throw Error("Anote até " + MAX_AT_ONCE + " itens por vez.");
+    room(book, fresh.length, "shop");
+    for (const x of fresh) insert(book, x, "buy", null);
+    for (const x of rows) {
+      if (!x.id || !x.added) continue;
+      const item = one(book, x.id);
+      replace(book, { ...item, amount: Math.round(((item.amount ?? 0) + x.added) * 100) / 100, unit: x.unit });
+    }
+    save(book);
+  }
+  function move(id: string, state: "buy" | "cart") {
+    const book = read(),
+      item = one(book, id);
+    if (listOf(item.state) !== "shop") throw Error("Este item já saiu das compras.");
+    put(book, { ...item, state });
+  }
+  /** What ran out goes to the shopping list. It keeps the place, for when it is bought. */
+  function need(id: string) {
+    const book = read(),
+      item = one(book, id);
+    if (toBuy(book.items).buy.some((x) => shopKey(x.name) === shopKey(item.name))) throw Error(item.name + " já está nas compras.");
+    if (item.state !== "finished") throw Error("Este item já mudou de lista.");
+    put(book, { ...item, state: "buy" });
+  }
+  /** What was bought goes home, all in one local write. Each item only changes its state, so none is lost or duplicated. */
+  function bringHome(list: (Pick<Content, "amount" | "unit"> & { id: string; place: Place })[]) {
+    const book = read();
+    for (const { id, ...bought } of list) {
+      const item = one(book, id);
+      if (item.state !== "cart") throw Error(item.name + " não está mais no carrinho. Confira a lista.");
+      replace(book, { ...item, ...bought, state: "have" });
+    }
+    save(book);
+  }
 
   async function drain(send: (body: Request, key: string) => Promise<{ id: string; action: string }>) {
     const tried = new Set<string>();
@@ -322,5 +420,5 @@ export function pantryStore(store: Pick<Training, "read" | "write">, owner: stri
       items: [...items.filter((x) => !waiting.has(x.id)), ...book.items.filter((x) => waiting.has(x.id))],
     });
   }
-  return { read, add, edit, finish, again, remove, restore, drain, pull };
+  return { read, add, edit, finish, again, remove, restore, buy, move, need, store: bringHome, drain, pull };
 }

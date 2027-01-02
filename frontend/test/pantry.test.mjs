@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { fromPanel, ownsBack, parentOf, tabOf } from "../src/utils/navigation.ts";
 import {
   amountOf, amountText, atHome, contentOf, draftOf, entries, finished, labelOf, labelState, lookFirst, matches, pantryStore,
+  placeFor, shareText, shopRows, toBuy,
 } from "../src/utils/pantry.ts";
 
 const disk = (data = {}) => ({
@@ -113,7 +114,7 @@ test("what ran out can be undone in full or bought again with only the name", ()
   const x = db.read().items[0];
   db.finish(x.id);
   assert.deepEqual([names(db), finished(db.read().items).map((y) => y.name), db.read().items[0].amount], [[], ["Arroz"], null]);
-  db.restore(x);
+  db.restore([x]);
   assert.deepEqual([names(db), finished(db.read().items), db.read().items[0].amount], [["Arroz"], [], 1000]);
   db.finish(x.id);
   db.again(x.id);
@@ -121,7 +122,7 @@ test("what ran out can be undone in full or bought again with only the name", ()
   db.remove(x.id);
   db.remove(x.id);
   assert.deepEqual([db.read().items, db.read().queue.length], [[], 1]);
-  db.restore(x);
+  db.restore([x]);
   assert.deepEqual([names(db), db.read().queue.map((j) => j.action)], [["Arroz"], ["put"]]);
   // A name that is at home again is not offered.
   db.add([plain("ovo")], "fridge");
@@ -138,7 +139,7 @@ test("limits hold on every way in", () => {
   db.finish(first.id);
   db.add([plain("mais")], "fridge");
   assert.throws(() => db.again(first.id), /Limite de 200/);
-  assert.throws(() => db.restore(first), /Limite de 200/);
+  assert.throws(() => db.restore([first]), /Limite de 200/);
   assert.equal(names(db).length, 200);
   assert.throws(() => open().add([], "fridge"));
   assert.throws(() => open().add(Array(51).fill(plain("x")), "fridge"), /50/);
@@ -232,7 +233,92 @@ test("a change during the reading is not replaced, and accounts stay apart", asy
   assert.deepEqual([names(db), db.read().ready], [["Novo"], undefined]);
   assert.deepEqual(open().read().items, []);
 });
+const shop = (db) => {
+  const { buy, cart } = toBuy(db.read().items);
+  return [buy.map((x) => [x.name, x.amount, x.unit]), cart.map((x) => x.name)];
+};
+test("shopping adds the same name in the same unit and keeps the rest apart", () => {
+  const db = open(),
+    add = (raw) => db.buy(shopRows(raw, db.read().items).filter((x) => !x.id || x.added));
+  add("500 g de arroz, 1 kg de arroz, 6 ovos, ovo, 200 g de ovo, café, 1 kg de arroz integral, 0,1 kg de sal, 0,2 kg de sal");
+  const all = [
+    ["arroz", 1500, "g"], ["arroz integral", 1000, "g"], ["café", null, null], ["ovo", 200, "g"], ["ovo", null, null], ["ovos", 6, "un"], ["sal", 300, "g"],
+  ];
+  assert.deepEqual(shop(db)[0].sort(), [...all].sort());
+  // Shown before saving: the total, how much is new and what stays as it is.
+  const rows = shopRows("arroz 2, 250 g de arroz, 250 g de arroz, café, café", db.read().items);
+  assert.deepEqual(rows.map((x) => [x.name, x.amount, x.added, !!x.id]), [["arroz 2", null, undefined, false], ["arroz", 2000, 500, true], ["café", null, undefined, true]]);
+  const before = db.read().items.length;
+  add("250 g de arroz, café");
+  assert.deepEqual([db.read().items.length, shop(db)[0].find((x) => x[0] === "arroz")[1]], [before, 1750]);
+  // Too much for one line becomes another line instead of a wrong amount.
+  assert.deepEqual(shopRows("60 kg de uva, 60 kg de uva", []).map((x) => x.amount), [60000, 60000]);
+  // What is already in the cart is not changed.
+  const sal = toBuy(db.read().items).buy.find((x) => x.name === "sal");
+  db.move(sal.id, "cart");
+  assert.deepEqual(shopRows("100 g de sal", db.read().items), [{ name: "sal", amount: 100, unit: "g" }]);
+  assert.equal(shareText(toBuy(db.read().items).buy).split("\n")[1], "• arroz, 1,75 kg");
+});
+test("from the market to home: one write, same item, undo in full and a place already known", () => {
+  const db = open();
+  db.add([{ name: "Leite", amount: 1000, unit: "ml" }], "fridge");
+  const milk = db.read().items[0];
+  db.finish(milk.id);
+  db.need(milk.id);
+  assert.deepEqual([shop(db), finished(db.read().items)], [[[["Leite", null, null]], []], []]);
+  assert.throws(() => db.need(milk.id), /já está/);
+  db.buy(shopRows("2 leites, pão", db.read().items));
+  const { buy } = toBuy(db.read().items),
+    [bread, extra] = ["pão", "leites"].map((n) => buy.find((x) => x.name === n));
+  assert.deepEqual([placeFor(milk, []), placeFor(extra, db.read().items), placeFor(bread, db.read().items)], ["fridge", "fridge", null]);
+  for (const x of buy) db.move(x.id, "cart");
+  const cart = toBuy(db.read().items).cart,
+    bought = cart.map((x) => ({ id: x.id, place: "fridge", amount: 2, unit: "un" })),
+    version = db.read().version;
+  // One bad item leaves everything as it was.
+  assert.throws(() => db.store([...bought, { id: "gone", place: "fridge", amount: null, unit: null }]), /não está mais/);
+  assert.deepEqual([db.read().version, names(db)], [version, []]);
+  db.store(bought);
+  assert.deepEqual([db.read().version, names(db), shop(db), db.read().items.length], [version + 1, ["Leite", "leites", "pão"], [[], []], 3]);
+  assert.throws(() => db.store(bought), /carrinho/);
+  assert.throws(() => db.move(bread.id, "cart"), /saiu das compras/);
+  db.restore(cart);
+  assert.deepEqual([names(db), shop(db)[1].length, db.read().queue.length], [[], 3, 3]);
+  assert.deepEqual(entries("pão", db.read().items, "fridge").map((x) => x.repeated), [false]);
+});
+test("storing survives a lost answer and a restart, and a late change does not bring it back to the cart", async () => {
+  const data = {},
+    far = server(),
+    db = open(data),
+    other = open();
+  db.buy([plain("Uva")]);
+  const { id } = db.read().items[0];
+  db.move(id, "cart");
+  await db.drain(far.send);
+  await other.pull(far.load);
+  other.move(id, "buy");
+  await new Promise((r) => setTimeout(r, 3));
+  db.store([{ id, place: "fridge", amount: null, unit: null }]);
+  await assert.rejects(db.drain(async (op, key) => { await far.send(op, key); throw fail(undefined); }));
+  await open(data).drain(far.send);
+  await other.drain(far.send);
+  for (const x of [db, other]) {
+    await x.pull(far.load);
+    assert.deepEqual([names(x), shop(x)], [["Uva"], [[], []]]);
+  }
+});
+test("each list has its own limit", () => {
+  const db = open();
+  for (let i = 0; i < 4; i++) db.buy(Array.from({ length: 50 }, (_, n) => plain("item " + i + "x" + n)));
+  assert.throws(() => db.buy([plain("mais")]), /Limite de 200/);
+  assert.throws(() => open().buy([]), /pelo menos um/);
+  assert.throws(() => open().buy(Array(51).fill(plain("x"))), /50/);
+  db.add([plain("casa")], "fridge");
+  db.move(toBuy(db.read().items).buy[0].id, "cart");
+  assert.equal(names(db).length, 1);
+});
 test("the list opens from the diary and goes back to it", () => {
-  assert.deepEqual([tabOf("pantry"), parentOf("pantry", false), parentOf("pantry", true), ownsBack("pantry")], ["nutrition", "nutrition", "nutrition", true]);
+  for (const x of ["pantry", "shopping"])
+    assert.deepEqual([tabOf(x), parentOf(x, false), parentOf(x, true), ownsBack(x)], ["nutrition", "nutrition", "nutrition", true]);
   assert.deepEqual([fromPanel("nutrition", "pantry", true), fromPanel("pantry", "nutrition", true), fromPanel("nutrition", "pantry", false)], [true, true, false]);
 });
