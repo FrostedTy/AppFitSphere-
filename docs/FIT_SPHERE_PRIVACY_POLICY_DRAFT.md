@@ -13,7 +13,7 @@ Versão `[[1.0]]`, válida a partir de `[[data]]`.
 ### Em resumo
 
 - Guardamos o necessário para o app funcionar: sua conta, seus treinos e o que você decidir registrar.
-- Medidas corporais, registro de sono, check-in do dia e análise de refeições por IA só funcionam se você autorizar. Você pode retirar a autorização quando quiser.
+- Medidas corporais, registro de sono, check-in do dia, ajuste de calorias pelo peso e análise de refeições por IA só funcionam se você autorizar. Você pode retirar a autorização quando quiser.
 - Fotos corporais ficam só no seu aparelho.
 - Não vendemos seus dados, não mostramos anúncios e não usamos ferramentas de rastreamento.
 - Você pode baixar seus dados e excluir sua conta no próprio app.
@@ -41,6 +41,7 @@ O Fit Sphere é destinado a pessoas com `[[18 anos]]` ou mais. Se soubermos que 
 | Check-in do dia: disposição, cansaço, estresse e recuperação que você informar, com o dia e o horário das respostas | Mostrar seu histórico. Podem revelar informações de saúde | Seu consentimento |
 | Refeições que você digita: nome, horário, porção, calorias e nutrientes, e suas favoritas | Montar seu diário alimentar | `[[Base legal a confirmar na revisão jurídica.]]` |
 | Suas metas diárias de calorias, nutrientes e água, a água que você registra e os dias que você marca como completos | Mostrar seu dia e suas médias ao lado das metas que você definiu | `[[Base legal a confirmar na revisão jurídica.]]` |
+| Peso, diário alimentar, dias completos e meta de calorias, usados em conjunto, e os ajustes que você confirma | Sugerir pequenos ajustes na sua meta, por regras fixas. Podem revelar informações de saúde. `[[Manter apenas se a função estiver ligada no lançamento.]]` | Seu consentimento |
 | Palavras que você pede para evitar, sem informar o motivo | Deixar refeições de fora das ideias que o app mostra | `[[Base legal a confirmar na revisão jurídica.]]` |
 | Descrição da refeição enviada à IA | Fazer a estimativa. Guardamos só a refeição que você revisar e salvar | Seu consentimento |
 | Quantas estimativas por IA você pediu no último dia de uso | Aplicar o limite diário | `[[Base legal a confirmar na revisão jurídica.]]` |
@@ -116,6 +117,7 @@ Os serviços da lista acima processam dados fora do Brasil, enquanto sua conta e
 | Retirar a autorização da IA | Nutrição → "Retirar autorização" |
 | Retirar a autorização do sono | Evolução → Sono → "Retirar autorização". Você escolhe se os registros são apagados |
 | Retirar a autorização do check-in | Evolução → Sono → Check-in → "Retirar autorização". Você escolhe se as respostas são apagadas |
+| Retirar a autorização do ajuste de calorias | Nutrição → "Ajuste de calorias pelo peso" → "Retirar autorização". Você escolhe se o histórico é apagado |
 | Apagar um check-in | Evolução → Sono → Check-in → "Excluir" |
 | Apagar um registro de sono | Evolução → Sono → "Excluir" |
 | Apagar uma medida | Fit Sphere Body → Evolução → "Excluir registro" |

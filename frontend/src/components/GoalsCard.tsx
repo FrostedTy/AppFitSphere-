@@ -30,7 +30,7 @@ export function GoalsCard({
     <View style={s.card}>
       <Text style={s.tag}>MINHAS METAS POR DIA</Text>
       <Text style={s.muted}>
-        Todas são opcionais. O app não calcula nem sugere valores: use os seus ou os que um profissional indicou. Em
+        Todas são opcionais. Aqui o app não calcula nem sugere valores: use os seus ou os que um profissional indicou. Em
         branco fica sem meta.
       </Text>
       <View style={s.row}>

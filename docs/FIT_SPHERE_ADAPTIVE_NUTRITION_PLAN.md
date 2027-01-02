@@ -1,6 +1,6 @@
 # Etapa 14 • Nutrição adaptativa, plano
 
-Situação em 01/01/2027: **plano aprovado. As partes 1 e 2 estão prontas só no código.** As partes 3 e 4 não começaram. Não substitui revisão de nutricionista nem jurídica.
+Situação em 01/01/2027: **plano aprovado. As partes 1 a 3 estão prontas só no código.** A parte 3 fica desligada no servidor. A parte 4 não começou. Não substitui revisão de nutricionista nem jurídica.
 
 ## Recomendação
 
@@ -10,7 +10,7 @@ Começar pela **parte 1**, a semana alimentar. Ela mostra se as metas que a pess
 | --- | --- | --- | --- |
 | 1. Semana alimentar | Marcar o dia como completo e comparar a média com as próprias metas | Migração | Aprovada e feita só no código |
 | 2. Ideia de refeição | Ver quais das próprias refeições cabem no que falta do dia | Migração | Aprovada e feita só no código |
-| 3. Ajuste de calorias pelo peso | Sugestão pequena, com motivo e confirmação | Migração | Autorização nova da pessoa. Público só depois do nutricionista |
+| 3. Ajuste de calorias pelo peso | Sugestão pequena, com motivo e confirmação | Migração | Feita só no código e desligada. Público só depois do nutricionista |
 | 4. Documento para nutricionista | Regras e exemplos em um só lugar | Não muda | Partes 1 a 3 |
 
 As partes 1 a 3 são regras fixas, sem IA e sem custo por uso. Cada uma é aprovada, testada e enviada em separado. Nenhuma gera APK nem atualiza a Beta.
@@ -125,6 +125,30 @@ Os percentuais, os prazos e o tamanho do passo são **proposta minha**. Nenhuma 
 
 **Limite conhecido:** se a pessoa registra sempre um pouco a menos, o ajuste pelo peso ainda pode funcionar, porque o app compara a pessoa com ela mesma. Se o registro muda de uma semana para outra, a sugestão pode sair errada. Água, sal, ciclo menstrual e mudança de treino também mexem com o peso.
 
+**Como ficou (só no código)**
+
+- **Desligado por padrão.** Só funciona com `CALORIE_SUGGESTIONS=true` no servidor. Desligado, só aparece para quem ainda tem autorização a retirar ou histórico a apagar.
+- Fica em Nutrição, abaixo das metas, e só abre quando a pessoa toca.
+- A autorização e a confirmação da lista ficam em um texto só. O botão de autorizar só libera depois do toque em "Nada da lista se aplica a mim".
+- O servidor calcula e confere de novo antes de salvar. Sem a autorização, ou se a autorização das medidas foi retirada, ele não lê o peso para isso.
+- A intenção e o "Agora não" ficam só no aparelho. "Agora não" esconde a sugestão por 14 dias.
+- O histórico guarda a intenção e a meta antes, sugerida e salva. Não copia o peso. Entra em "Baixar meus dados" e na exclusão da conta.
+- A pessoa pode editar a sugestão entre a meta atual e 150 kcal a mais. Outro valor continua em Minhas metas.
+- Desfazer só vale enquanto a meta ainda é a que foi salva ali. Mudar qualquer meta, inclusive a de água, ou desfazer, reinicia a espera de 14 dias.
+- **Precisa de internet**, ao contrário das outras partes. Com registros aguardando envio, o app não compara.
+
+Regras que acrescentei ao plano, também à espera do nutricionista:
+
+- As 3 pesagens contam por **dia diferente**. Várias no mesmo dia viram uma média.
+- Dia completo com alguma refeição sem calorias não entra nos 10 dias.
+- Se a média registrada ficar a mais de 15% da meta, o app não sugere número, porque a meta não explicaria o peso.
+- O aviso de queda rápida aparece mesmo sem meta ou sem dias completos suficientes.
+- O passo mínimo é 50 kcal.
+
+**Evidência:** 118 testes da API em banco isolado, com 7 só para as regras; 216 testes do app; TypeScript; exportações Android e web. Um teste percorre quedas e aumentos de até 3% nas três intenções e confere que nunca sai meta menor. Na versão web, com contas fictícias: autorizar só depois da confirmação, as três intenções, "Agora não", resposta perdida reenviada sem duplicar, desfazer, queda rápida, sem servidor, registro aguardando envio, retirar mantendo o histórico, apagar com a função desligada e segunda conta sem ver nada da primeira. Editar o valor sugerido foi conferido só por teste automático. **Falta conferir em Android real.**
+
+**Publicação:** a migração `20270102010000_calorie_adjustments` cria uma tabela e aceita a nova autorização. A ordem é banco, API e app, com a chave desligada. Os apps já instalados ignoram o campo novo.
+
 ## Parte 4: documento para nutricionista
 
 Mesmo formato do documento da Educação Física, em um arquivo separado: cada regra e exemplo com espaço para aprovar ou corrigir. Perguntas já abertas:
@@ -136,6 +160,8 @@ Mesmo formato do documento da Educação Física, em um arquivo separado: cada r
 5. Os textos podem incentivar restrição exagerada?
 6. Quem deve ser excluído, e o que o app mostra a essa pessoa?
 7. Na parte 2, está certo a proteína não eliminar uma refeição, e as outras metas sim?
+8. As regras que acrescentei à parte 3 estão certas: 15% de distância da meta, pesagens em dias diferentes e passo mínimo de 50 kcal?
+9. Existe uma meta atual tão baixa que o app deva avisar ou recusar? Hoje ele aceita qualquer meta digitada.
 
 **Para a revisão jurídica:** a [Lei 8.234/1991](https://www.planalto.gov.br/ccivil_03/leis/1989_1994/l8234.htm) reserva aos nutricionistas a assistência nutricional a pessoas sadias ou enfermas em consultório e a prescrição de dietas para enfermos. Ela não fala de aplicativos. Confirmar se sugerir calorias ou refeições pode ser entendido assim.
 
@@ -173,12 +199,12 @@ Mesmo formato do documento da Educação Física, em um arquivo separado: cada r
 - Sem a autorização da parte 3, o peso não é lido para esse fim.
 - Queda rápida de peso nunca gera sugestão de comer menos.
 - Uma pessoa não vê nem altera os dados de outra. Os apps já instalados continuam funcionando.
-- Tudo funciona em modo avião e não duplica ao voltar a internet.
+- As partes 1 e 2 funcionam em modo avião e não duplicam ao voltar a internet. A parte 3 precisa de internet para comparar.
 - Conferência em Android real e parecer do nutricionista antes do lançamento.
 
 ## Decisões do responsável
 
 1. ~~Aprovar o plano e começar pela parte 1.~~ Aprovado em 01/01/2027; parte 1 feita só no código.
 2. ~~Aprovar a parte 2, a ideia de refeição.~~ Aprovada em 01/01/2027; feita só no código.
-3. Aceitar que o app não sugira reduzir calorias antes do parecer do nutricionista.
+3. ~~Fazer a parte 3, desligada e sem sugerir reduzir calorias.~~ Pedida em 01/01/2027; feita só no código.
 4. Escolher o nutricionista. Pode ficar para quando o documento estiver pronto.

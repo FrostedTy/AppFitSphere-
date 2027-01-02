@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
+import { AdjustCard } from "../components/AdjustCard";
 import { FoodWeekCard } from "../components/FoodWeekCard";
 import { GoalsCard } from "../components/GoalsCard";
 import { MealEditor } from "../components/MealEditor";
@@ -215,6 +216,7 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
           editGoals={() => book.goals && editGoals(goalsDraft(book.goals))}
         />
         <GoalsCard db={db} change={change} draft={goals} set={editGoals} />
+        <AdjustCard db={db} token={token} today={today} />
 
         {!rows.length && (
           <Text style={s.muted}>

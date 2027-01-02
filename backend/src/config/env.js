@@ -47,6 +47,11 @@ const envSchema = z
       .enum(["true", "false"])
       .default("false")
       .transform((x) => x === "true"),
+    // Calorie goal by the weight trend. Off in production until a dietitian reviews the rules.
+    CALORIE_SUGGESTIONS: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((x) => x === "true"),
     MAX_IMAGE_SIZE_BYTES: z.coerce
       .number()
       .int()

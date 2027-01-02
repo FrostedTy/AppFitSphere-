@@ -50,6 +50,7 @@ export const exportAccount = asyncHandler(async (req, res) => {
         ...x,
         day: x.day.toISOString().slice(0, 10),
       })),
+      ajustesDeCalorias: await tx.calorieAdjustment.findMany({ where, omit, orderBy: { createdAt: "asc" } }),
       sono: await tx.sleepEntry.findMany({ where, omit, orderBy: { wokeAt: "asc" } }),
       checkIns: (await tx.checkIn.findMany({ where, omit, orderBy: { day: "asc" } })).map((x) => ({
         ...x,
@@ -108,6 +109,7 @@ export const exportAccount = asyncHandler(async (req, res) => {
       "Nas refeições e metas, valor nulo quer dizer não informado. A água está em mililitros. " +
       "Os dias completos são os que você marcou ou desmarcou no diário, com a data da decisão. " +
       "Em conta, avoidFoods são as palavras que você pediu para evitar nas ideias de refeição. " +
+      "Os ajustes de calorias são os que você confirmou, com a intenção, a meta antes, a sugerida e a salva. " +
       "No sono, a diferença de fuso está em minutos e a qualidade vai de 1, muito ruim, a 5, muito boa. " +
       "Nos check-ins, disposição, cansaço, estresse e recuperação vão de 1, o mínimo, a 5, o máximo. " +
       "Os ajustes de carga são as sugestões que você salvou na ficha, com o valor antes e depois. " +

@@ -2,6 +2,7 @@ import { z } from "zod";
 import prisma from "../lib/prisma.js";
 import { env } from "../config/env.js";
 import { asyncHandler, HttpError, parseOrThrow, uuidSchema } from "../lib/http.js";
+import { adjustmentVisible } from "./adjustment.js";
 import { mutation } from "./workouts.controller.js";
 
 const macros = ["calories", "proteinGrams", "carbohydratesGrams", "fatGrams"];
@@ -42,7 +43,7 @@ export const readDiary = asyncHandler(async (req, res) => {
   const { from, to } = parseOrThrow(range, req.query, "Período inválido.");
   const { userId } = req.auth;
   const where = { userId, consumedAt: { gte: new Date(from), lt: new Date(to) } };
-  const [meals, favorites, water, completeDays, user] = await Promise.all([
+  const [meals, favorites, water, completeDays, user, adjust] = await Promise.all([
     prisma.meal.findMany({
       where,
       orderBy: [{ consumedAt: "desc" }, { id: "desc" }],
@@ -63,6 +64,7 @@ export const readDiary = asyncHandler(async (req, res) => {
       where: { id: userId },
       select: { goalsSetAt: true, avoidFoods: true, ...Object.fromEntries(Object.values(goalColumns).map((k) => [k, true])) },
     }),
+    adjustmentVisible(userId),
   ]);
   res.json({
     meals: meals.map(meal),
@@ -76,6 +78,8 @@ export const readDiary = asyncHandler(async (req, res) => {
     analysis: env.NUTRITION_AI_MODE === "mock" || !!env.GEMINI_API_KEY,
     // The same for the barcode lookup.
     barcode: !!env.FOOD_DATA_CONTACT,
+    // And for the calorie adjustment.
+    adjust,
   });
 });
 

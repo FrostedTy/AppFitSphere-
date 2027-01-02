@@ -6,9 +6,9 @@ import { asyncHandler, HttpError, parseOrThrow, uuidSchema } from "../lib/http.j
 import { mutation } from "./workouts.controller.js";
 
 // What each withdrawal can erase.
-const records = { body: "bodyWeightEntry", sleep: "sleepEntry", check_in: "checkIn" };
+const records = { body: "bodyWeightEntry", sleep: "sleepEntry", check_in: "checkIn", calories: "calorieAdjustment" };
 
-const latest = (db, userId, purpose) =>
+export const latest = (db, userId, purpose) =>
   db.consent.findFirst({ where: { userId, purpose }, orderBy: [{ recordedAt: "desc" }, { id: "desc" }] });
 
 // Earlier app versions cannot ask. Until CONSENT_REQUIRED is on, only an explicit withdrawal blocks them.

@@ -202,6 +202,8 @@ export type Remote = {
   // Absent in servers that do not know complete days yet.
   completeDays?: string[];
   avoid?: string[];
+  // Whether this account sees the calorie adjustment.
+  adjust?: boolean;
 };
 type Range = { from: string; to: string };
 type Book = {
@@ -226,6 +228,7 @@ type Book = {
   days: string[];
   analysis?: boolean;
   barcode?: boolean;
+  adjust?: boolean;
 };
 const RECENT = 60;
 const sorted = <T extends { id: string; consumedAt: string }>(rows: T[]) =>
@@ -410,7 +413,7 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
     const from = startOf(day ?? recent),
       // Two days ahead, in case another device was in a time zone where the date had already changed.
       to = startOf(shiftDay(day ?? today, day ? 1 : 2));
-    const { meals, favorites, water, goals, analysis, barcode, goalsAt, completeDays, avoid } = await load({ from, to });
+    const { meals, favorites, water, goals, analysis, barcode, goalsAt, completeDays, avoid, adjust } = await load({ from, to });
     if (read().version !== current.version) return;
     const merge = <T extends { id: string; consumedAt: string }>(old: T[], fresh: T[]) => {
       const kept = old.filter((x) => x.consumedAt < from || x.consumedAt >= to);
@@ -433,6 +436,7 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
       favorites,
       analysis,
       barcode,
+      adjust,
       ...(day
         ? { days: [...new Set([...current.days, day])] }
         : { since: (current.seen ?? "") >= recent && current.since! < recent ? current.since : recent, seen: today }),

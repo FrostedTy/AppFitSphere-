@@ -39,20 +39,21 @@ model User {
   createdAt         DateTime           @default(now()) @map("created_at")
   updatedAt         DateTime           @updatedAt @map("updated_at")
 
-  templates         WorkoutTemplate[]
-  privateExercises  Exercise[]
-  sessions          AuthSession[]
-  receipts          MutationReceipt[]
-  consents          Consent[]
-  meals             Meal[]
-  favoriteMeals     FavoriteMeal[]
-  water             WaterEntry[]
-  completeDays      CompleteDay[]
-  sleep             SleepEntry[]
-  checkIns          CheckIn[]
-  aiUsage           AiUsage?
-  workouts          Workout[]
-  bodyWeightEntries BodyWeightEntry[]
+  templates          WorkoutTemplate[]
+  privateExercises   Exercise[]
+  sessions           AuthSession[]
+  receipts           MutationReceipt[]
+  consents           Consent[]
+  meals              Meal[]
+  favoriteMeals      FavoriteMeal[]
+  water              WaterEntry[]
+  completeDays       CompleteDay[]
+  calorieAdjustments CalorieAdjustment[]
+  sleep              SleepEntry[]
+  checkIns           CheckIn[]
+  aiUsage            AiUsage?
+  workouts           Workout[]
+  bodyWeightEntries  BodyWeightEntry[]
 
   @@map("users")
 }
@@ -106,6 +107,24 @@ model CompleteDay {
 
   @@id([userId, day])
   @@map("complete_days")
+}
+
+/// A calorie goal the person confirmed after a suggestion. The weight behind it is not copied here.
+model CalorieAdjustment {
+  id        String    @id @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  intent    String
+  rule      Int
+  before    Int
+  suggested Int
+  after     Int
+  createdAt DateTime  @default(now()) @map("created_at")
+  undoneAt  DateTime? @map("undone_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("calorie_adjustments")
 }
 
 /// Requests made to the AI on the latest day of use. One row per person, without any content.

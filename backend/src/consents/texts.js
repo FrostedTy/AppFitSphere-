@@ -21,4 +21,10 @@ Posso retirar esta autorização quando quiser e escolher se os registros já sa
 Esses dados podem revelar informações de saúde. Eles não são enviados à IA nem mostrados a outros usuários.
 Posso retirar esta autorização quando quiser e escolher se os registros já salvos são apagados. O restante do app continua funcionando sem ela.`,
   },
+  calories: {
+    1: `Autorizo o Fit Sphere a usar meu peso, meu diário alimentar e meus dias completos para comparar minha evolução com a minha meta de calorias e sugerir pequenos ajustes nela. O cálculo é feito no servidor do app, por regras fixas.
+Esses dados podem revelar informações de saúde. Eles não são enviados à IA nem mostrados a outros usuários. A sugestão é aproximada, não substitui nutricionista ou médico e só muda minha meta se eu confirmar.
+Confirmo que tenho 18 anos ou mais e que nada desta lista se aplica a mim: gravidez, amamentação, transtorno alimentar atual ou passado, ou dieta por orientação de saúde.
+Posso retirar esta autorização quando quiser e escolher se o histórico dos ajustes é apagado. As sugestões param na hora, e o restante do app continua funcionando sem ela.`,
+  },
 };

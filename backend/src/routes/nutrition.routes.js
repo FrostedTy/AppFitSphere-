@@ -3,6 +3,7 @@ import { rateLimit } from "express-rate-limit";
 import { HttpError } from "../lib/http.js";
 import multer from "multer";
 import { env } from "../config/env.js";
+import { changeAdjustment, readAdjustment } from "../controllers/adjustment.js";
 import { readBarcode } from "../controllers/barcode.js";
 import { changeDiary, readDiary } from "../controllers/diary.js";
 import { consentFor } from "../controllers/consents.js";
@@ -43,6 +44,7 @@ const upload = multer({
 router.get("/history", getDailyMealHistory);
 router.delete("/meals/:id", deleteMeal);
 router.route("/diary").get(readDiary).put(changeDiary);
+router.route("/adjustment").get(readAdjustment).put(changeAdjustment);
 router.get(
   "/barcode/:code",
   rateLimit({

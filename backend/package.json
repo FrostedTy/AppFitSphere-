@@ -14,7 +14,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
-    "test": "node --experimental-strip-types --test --test-concurrency=1 test/integration.test.js test/beta-smoke.test.mjs test/generator.test.mjs test/progression.test.mjs test/meal-ai.test.mjs",
+    "test": "node --experimental-strip-types --test --test-concurrency=1 test/integration.test.js test/beta-smoke.test.mjs test/generator.test.mjs test/progression.test.mjs test/adjust.test.mjs test/meal-ai.test.mjs",
     "meal-ai": "node --no-warnings --experimental-strip-types scripts/meal-ai.mjs",
     "catalog:import": "node src/catalog/import.js"
   },

@@ -1198,12 +1198,15 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
   await prisma.dayChange.create({
     data: { userId, planId: block.planId, templateId: block.id, fromDay: 1, toDay: 2, opened: true, rule: 1 },
   });
+  await prisma.calorieAdjustment.create({
+    data: { id: randomUUID(), userId, intent: "gain", rule: 1, before: 2000, suggested: 2100, after: 2100 },
+  });
   const full = await count();
   for (const table of [
     "users", "exercises", "workouts", "workout_exercises", "workout_sets", "workout_templates", "template_exercises",
     "training_plans", "exercise_favorites", "meals", "body_weight_entries", "auth_sessions", "refresh_tokens",
     "mutation_receipts", "consents", "favorite_meals", "water_entries", "sleep_entries", "check_ins",
-    "load_adjustments", "day_changes", "complete_days",
+    "load_adjustments", "day_changes", "complete_days", "calorie_adjustments",
   ])
     assert.ok(full[table] > before[table], table);
 
@@ -1566,6 +1569,113 @@ test("diary: words to avoid replay safely, stay isolated, leave no copy and the 
   await write8(b, op(b, ["ovo"]));
   await write8(b, op(b, []));
   assert.deepEqual([await avoid(a), await avoid(b)], [["camarão", "leite"], []]);
+});
+test("calorie adjustment: off by default, own authorization, confirmation, undo, erasure and isolation", async () => {
+  const { env } = await import("../src/config/env.js");
+  await restart("adjustment");
+  const c = await account("caio"),
+    d = await account("dora");
+  const path = "/nutrition/adjustment",
+    read = (user, query = "&intent=maintain") => get(user, path + "?offset=180" + query),
+    put = (user, op, status = 200, key = randomUUID()) => put4(user, path, op, status, key),
+    shown = async (user) => (await diary8(user)).adjust,
+    goal = async (user) => (await diary8(user)).goals.calories;
+  const purpose = { purpose: "calories" };
+  // Two weeks that end yesterday in the same time zone used in the requests.
+  const local = (n) => new Date(Date.now() - 180 * 60000 - n * 86400000).toISOString().slice(0, 10),
+    noon = (n) => new Date(local(n) + "T15:00:00.000Z");
+  for (const user of [c, d]) {
+    const userId = user.user.id;
+    await prisma.user.update({ where: { id: userId }, data: { calorieGoal: 2000, proteinGoalG: 90 } });
+    for (let n = 1; n <= 10; n++) {
+      await prisma.meal.create({ data: { userId, source: "MANUAL", description: "x", calories: 1950, consumedAt: noon(n) } });
+      await prisma.completeDay.create({ data: { userId, day: new Date(local(n)), complete: true, decidedAt: noon(n) } });
+    }
+    for (const [n, weightKg] of [[13, 80], [11, 80], [9, 80], [6, 79.6], [4, 79.6], [2, 79.6]])
+      await prisma.bodyWeightEntry.create({ data: { userId, weightKg, measuredAt: noon(n) } });
+  }
+  const accept = (user, extra = {}) => ({
+    action: "accept", id: randomUUID(), owner: user.user.id, salt: randomUUID(),
+    intent: "maintain", offset: 180, before: 2000, suggested: 2100, calories: 2100, ...extra,
+  });
+  const undo = (user, id) => ({ action: "undo", id, owner: user.user.id, salt: randomUUID() });
+  await get(null, path + "?offset=180", 401);
+  assert.equal(await shown(c), false);
+  const off = await read(c);
+  assert.deepEqual([off.status, off.review], ["unavailable", null]);
+  await put(c, accept(c), 409);
+  try {
+    env.CALORIE_SUGGESTIONS = true;
+    assert.equal(await shown(c), true);
+    const before = await read(c);
+    assert.deepEqual([before.status, before.consented, before.review], ["consent", false, null]);
+    assert.equal((await put(c, accept(c), 403)).error, "CONSENT_REQUIRED");
+    await decide(c, decision(c, "accept", purpose));
+    assert.equal((await read(c, "")).review, null);
+    await get(c, path + "?offset=9999", 400);
+    await get(c, path + "?offset=180&intent=fast", 400);
+
+    const { review } = await read(c);
+    assert.deepEqual([review.kind, review.rate, review.days, review.weighings], ["up", -0.5, 10, [3, 3]]);
+    assert.deepEqual([review.goal, review.suggested, review.alert], [2000, 2100, false]);
+    for (const [extra, status] of [
+      [{ calories: 1900 }, 400], [{ calories: 2000 }, 400], [{ calories: 2151 }, 400], [{ salt: undefined }, 400],
+      [{ suggested: 2150 }, 409], [{ before: 1990 }, 409], [{ intent: "lose" }, 409], [{ owner: d.user.id }, 403],
+    ])
+      await put(c, accept(c, extra), status);
+    await put4(c, path, accept(c), 400);
+    assert.equal(await goal(c), 2000);
+
+    // A lost reply sent again changes the goal once.
+    const op = accept(c, { calories: 2080 }),
+      key = randomUUID();
+    await put(c, op, 200, key);
+    await put(c, op, 200, key);
+    await put(c, accept(c), 409);
+    assert.deepEqual([await goal(c), await goal(d)], [2080, 2000]);
+    const saved = await read(c);
+    assert.deepEqual([saved.history.length, saved.undo, saved.review.kind], [1, op.id, "waiting"]);
+    assert.ok(!("userId" in saved.history[0]));
+    const receipt = await prisma.mutationReceipt.findUnique({ where: { userId_key: { userId: c.user.id, key } } });
+    assert.ok(!/2080|maintain/.test(JSON.stringify(receipt.ack)) && !JSON.stringify(receipt).includes(op.salt));
+    const file = await get(c, "/auth/export");
+    assert.equal(file.ajustesDeCalorias[0].after, 2080);
+    assert.match(file.autorizacoes.find((x) => x.purpose === "calories").text, /18 anos/);
+
+    await put(d, undo(d, op.id), 409);
+    await put(c, undo(c, op.id));
+    await put(c, undo(c, op.id), 409);
+    assert.equal(await goal(c), 2000);
+    const { proteinGoalG } = await prisma.user.findUnique({ where: { id: c.user.id } });
+    assert.equal(Number(proteinGoalG), 90);
+
+    // A goal typed after the adjustment is never replaced by the undo.
+    await decide(d, decision(d, "accept", purpose));
+    const other = accept(d);
+    await put(d, other);
+    await prisma.user.update({ where: { id: d.user.id }, data: { calorieGoal: 2300 } });
+    assert.equal((await read(d)).undo, null);
+    await put(d, undo(d, other.id), 409);
+    assert.equal(await goal(d), 2300);
+
+    // Without the authorization of the measurements the weight is not used.
+    await decide(d, decision(d, "accept"));
+    await decide(d, decision(d, "revoke"));
+    const body = await read(d);
+    assert.deepEqual([body.status, body.review], ["body", null]);
+
+    await decide(c, decision(c, "revoke", { ...purpose, erase: true }));
+    const left = await read(c);
+    assert.deepEqual([left.status, left.history, left.review], ["consent", [], null]);
+    assert.equal((await read(d)).history.length, 1);
+    assert.equal(await prisma.bodyWeightEntry.count({ where: { userId: c.user.id } }), 6);
+  } finally {
+    env.CALORIE_SUGGESTIONS = false;
+  }
+  // Off, only who has something to withdraw or erase still sees it.
+  assert.deepEqual([await shown(c), await shown(d)], [false, true]);
+  await decide(d, decision(d, "revoke", { ...purpose, erase: true }));
+  assert.equal(await shown(d), false);
 });
 test("consents: texts shown match the archive", async () => {
   const { consentTexts } = await import("../src/consents/texts.js");
@@ -2017,6 +2127,7 @@ test("export: every kind of account data, nothing secret and nothing from others
     favoriteMeals: "refeicoesFavoritas",
     water: "agua",
     completeDays: "diasCompletos",
+    calorieAdjustments: "ajustesDeCalorias",
     sleep: "sono",
     checkIns: "checkIns",
     loadAdjustments: "ajustesDeCarga",

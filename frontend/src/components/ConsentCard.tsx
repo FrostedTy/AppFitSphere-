@@ -8,11 +8,14 @@ export function ConsentCard({
   go,
   off = false,
   note,
+  children,
 }: {
   purpose: Purpose;
   go: () => void;
   off?: boolean;
   note?: string;
+  // Shown right above the button, for a confirmation it depends on.
+  children?: React.ReactNode;
 }) {
   return (
     <View style={s.card}>
@@ -23,6 +26,7 @@ export function ConsentCard({
         </Text>
       ))}
       {!!note && <Text style={s.muted}>{note}</Text>}
+      {children}
       <Btn t="Li e autorizo" off={off} go={go} />
     </View>
   );

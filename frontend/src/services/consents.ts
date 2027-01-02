@@ -10,15 +10,24 @@ export async function loadConsent(purpose: Purpose, token: string): Promise<Cons
   const row = items.find((x) => x.purpose === purpose);
   return row ? { version: row.version, at: row.acceptedAt } : null;
 }
-// Meal analysis only works online, so its decision is sent at once. Measurements use the offline queue.
-export async function decideMealAi(accept: boolean, owner: string, token: string): Promise<Consent | null> {
+// These features only work online, so the decision is sent at once. Measurements use the offline queue.
+export async function decideOnline(
+  purpose: "meal_ai" | "calories",
+  accept: boolean,
+  owner: string,
+  token: string,
+  erase = false,
+): Promise<void> {
   const at = new Date().toISOString(),
-    { version } = consents.meal_ai;
-  const body = { id: randomUUID(), owner, purpose: "meal_ai", at };
+    { version } = consents[purpose];
+  const body = { id: randomUUID(), owner, purpose, at };
   await apiRequest(url, {
     token,
     method: "PUT",
-    body: accept ? { ...body, action: "accept", version } : { ...body, action: "revoke", erase: false },
+    body: accept ? { ...body, action: "accept", version } : { ...body, action: "revoke", erase },
   });
+}
+export async function decideMealAi(accept: boolean, owner: string, token: string): Promise<Consent | null> {
+  await decideOnline("meal_ai", accept, owner, token);
   return loadConsent("meal_ai", token);
 }
