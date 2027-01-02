@@ -149,7 +149,7 @@ export function mismatch(x: Record<Macro, number | null>): number | null {
   return Math.abs(expected - calories) > Math.max(50, calories * 0.2) ? expected : null;
 }
 export type Total = { sum: number | null; missing: number };
-export function totals(rows: Meal[]): Record<Macro, Total> {
+export function totals(rows: Record<Macro, number | null>[]): Record<Macro, Total> {
   const one = (key: Macro): Total => {
     const known = rows.flatMap((x) => (x[key] === null ? [] : [x[key]]));
     return {

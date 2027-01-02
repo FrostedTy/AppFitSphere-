@@ -46,7 +46,7 @@ export function MyData({ db, token }: { db: TrainingService; token: string }) {
       <Text style={s.tag}>MEUS DADOS</Text>
       <Text style={s.muted}>
         Um arquivo com o que o servidor guarda da sua conta: perfil, treinos, fichas, medidas, sono, check-ins,
-        refeições, itens em casa, compras e receitas. Fotos corporais ficam de fora, porque só existem no aparelho. Guarde o arquivo em um lugar seguro.
+        refeições, itens em casa, compras, receitas e semana planejada. Fotos corporais ficam de fora, porque só existem no aparelho. Guarde o arquivo em um lugar seguro.
       </Text>
       <Btn t={busy ? "Preparando arquivo…" : "Baixar meus dados"} off={busy} go={() => void download()} />
       {!!done && (

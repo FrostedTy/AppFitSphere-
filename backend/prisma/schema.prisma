@@ -51,6 +51,7 @@ model User {
   calorieAdjustments CalorieAdjustment[]
   pantry             PantryItem[]
   recipes            Recipe[]
+  menuItems          MenuItem[]
   sleep              SleepEntry[]
   checkIns           CheckIn[]
   aiUsage            AiUsage?
@@ -152,6 +153,27 @@ model Recipe {
 
   @@id([userId, id])
   @@map("recipes")
+}
+
+/// A meal the person intends to eat. It enters the diary only when the person registers it there.
+model MenuItem {
+  userId    String   @map("user_id") @db.Uuid
+  id        String   @db.Uuid
+  state     String
+  day       String?
+  meal      String?
+  name      String?
+  // Without a foreign key: the recipe may be removed, and the plan stays.
+  recipeId  String?  @map("recipe_id") @db.Uuid
+  portions  Decimal? @db.Decimal(5, 2)
+  cook      Decimal? @db.Decimal(5, 2)
+  dish      Json?
+  decidedAt DateTime @map("decided_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, id])
+  @@map("menu_items")
 }
 
 /// A calorie goal the person confirmed after a suggestion. The weight behind it is not copied here.

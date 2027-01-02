@@ -16,6 +16,7 @@ Situação: 9 de 73 cenários aprovados, 6 deles críticos. Restam 28 dos 34 cr�
 - [ ] **O que tenho em casa**, no próximo APK: ditar vários itens dizendo "vírgula", guardar e tirar em modo avião, fechar à força, desfazer e conferir o botão Voltar com algo digitado. Em "O que cabe agora?", ligar "Com o que tenho em casa", conferir o que foi achado e pôr um item no diário.
 - [ ] **Lista de compras**, no próximo APK: ditar vários itens, marcar no carrinho e guardar em casa em modo avião, fechar à força logo depois de guardar, desfazer, enviar como texto por outro aplicativo e conferir o botão Voltar.
 - [ ] **Minhas receitas**, no próximo APK: ditar ingredientes e preparo, salvar em modo avião, fechar à força no meio e continuar o rascunho, mudar porções, pôr nas compras, registrar no diário, excluir e desfazer, e conferir o botão Voltar.
+- [ ] **Minha semana**, no próximo APK: planejar em modo avião, gerar as compras, refazer a conta depois de mudar a lista de casa, registrar com Comi isso, repetir a semana anterior, abrir em dois aparelhos e conferir o botão Voltar.
 - [ ] **Semana**, com o mesmo recurso ligado: encaixar um treino perdido em modo avião, pular, trocar o dia, desfazer e conferir os lembretes.
 - [ ] **Aprender**, em um novo APK da Beta: abrir aulas em modo avião, abrir uma fonte, usar o Voltar do Android, leitor de tela, letra grande e "Já li" com duas contas.
 - [ ] **Pergunte ao Fit Sphere**, no mesmo APK: perguntar em modo avião, ditar uma pergunta, conferir a resposta sobre o próprio diário, usar o Voltar do Android e o leitor de tela.

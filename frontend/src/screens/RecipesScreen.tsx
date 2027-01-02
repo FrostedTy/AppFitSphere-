@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Keyboard, Pressable, ScrollView, Text, View } from "react-native";
 import { Dictate } from "../components/Dictate";
-import { Choice, FoodLink, ListBar, OfflineNote, problem, Refused, useItemList } from "../components/ItemList";
+import { CheckRow, Choice, FoodLink, ListBar, OfflineNote, problem, Refused, useItemList } from "../components/ItemList";
 import { MealEditor } from "../components/MealEditor";
 import { Btn, Field, s } from "../components/PlanEditor";
 import type { TrainingService } from "../services/training";
@@ -287,21 +287,16 @@ function ToShop({ parts, db, add, close }: { parts: Part[]; db: TrainingService;
         {parts.map((x, i) => {
           const text = amountText(toShop(x));
           return (
-            <Pressable
+            <CheckRow
               key={i}
-              accessibilityRole="checkbox"
-              aria-checked={chosen[i]}
-              accessibilityLabel={x.name + (text ? ", " + text : "")}
-              onPress={() => choose(chosen.map((y, j) => (j === i ? !y : y)))}
-              style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56 }}
+              on={chosen[i]}
+              toggle={() => choose(chosen.map((y, j) => (j === i ? !y : y)))}
+              title={x.name}
+              label={x.name + (text ? ", " + text : "")}
             >
-              <Text style={{ color: chosen[i] ? c.green : c.muted, fontSize: 24 }}>{chosen[i] ? "✓" : "○"}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={s.h}>{x.name}</Text>
-                {!!text && <Text style={s.text}>{text}</Text>}
-                {!!note(x.name) && <Text style={s.muted}>{note(x.name)}</Text>}
-              </View>
-            </Pressable>
+              {!!text && <Text style={s.text}>{text}</Text>}
+              {!!note(x.name) && <Text style={s.muted}>{note(x.name)}</Text>}
+            </CheckRow>
           );
         })}
       </View>

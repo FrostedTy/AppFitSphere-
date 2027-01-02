@@ -62,6 +62,7 @@ export const exportAccount = asyncHandler(async (req, res) => {
         orderBy: [{ decidedAt: "asc" }, { id: "asc" }],
       }),
       receitas: await tx.recipe.findMany({ where, omit: { userId: true, rev: true }, orderBy: [{ name: "asc" }, { id: "asc" }] }),
+      semanaPlanejada: await tx.menuItem.findMany({ where, omit, orderBy: [{ day: "asc" }, { id: "asc" }] }),
       sono: await tx.sleepEntry.findMany({ where, omit, orderBy: { wokeAt: "asc" } }),
       checkIns: (await tx.checkIn.findMany({ where, omit, orderBy: { day: "asc" } })).map((x) => ({
         ...x,
@@ -125,6 +126,7 @@ export const exportAccount = asyncHandler(async (req, res) => {
       "O local é fridge, geladeira, freezer ou cupboard, armário. A data do rótulo é a que você digitou. " +
       "Nas receitas, count diz se o ingrediente conta nos valores: yes, no ou fry, fritura sem saber quanto ficou. " +
       "As unidades são g, ml, un, tbsp, colher de sopa, dessert, colher de sobremesa, tsp, colher de chá, cup, xícara, glass, copo, clove, dente, slice, fatia e pinch, pitada. " +
+      "Na semana planejada, planned é o que você pretende comer, eaten o que você já registrou no diário e removed o que você excluiu, sem o conteúdo. Portions são as porções que você pretende comer e cook as que pretende preparar. " +
       "No sono, a diferença de fuso está em minutos e a qualidade vai de 1, muito ruim, a 5, muito boa. " +
       "Nos check-ins, disposição, cansaço, estresse e recuperação vão de 1, o mínimo, a 5, o máximo. " +
       "Os ajustes de carga são as sugestões que você salvou na ficha, com o valor antes e depois. " +

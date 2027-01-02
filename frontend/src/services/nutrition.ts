@@ -1,9 +1,10 @@
 import { Platform } from "react-native";
 import { apiRequest } from "./api";
 import type { MealPhoto } from "./meal-photo";
-import type { Meal, Remote } from "../utils/meals";
+import { kinds, type Meal, type Remote } from "../utils/meals";
 import { places, type Item, type Request } from "../utils/pantry";
 import { partUnits, type Recipe, type Request as RecipeRequest } from "../utils/recipes";
+import type { Planned, Request as MenuRequest } from "../utils/menu";
 import { isProduct, type Lookup } from "../utils/barcode";
 import { validEstimate, type Estimate } from "../utils/estimate";
 
@@ -73,6 +74,17 @@ export async function readRecipes(token: string): Promise<{ items: Recipe[] }> {
 }
 export const sendRecipe = (token: string, body: RecipeRequest, idempotencyKey: string) =>
   apiRequest<{ id: string; action: string; conflict?: boolean }>("/api/v1/nutrition/recipes", { token, body, method: "PUT", idempotencyKey });
+
+export async function readMenu(token: string): Promise<{ items: Planned[] }> {
+  const data = await apiRequest<{ items: Planned[] }>("/api/v1/nutrition/menu", { token });
+  if (!Array.isArray(data.items) ||
+      !data.items.every((x) => typeof x?.id === "string" && typeof x.name === "string" && /^\d{4}-\d\d-\d\d$/.test(x.day) && x.meal in kinds &&
+        Number.isFinite(Date.parse(x.at)) && (!x.recipeId || (typeof x.portions === "number" && typeof x.cook === "number"))))
+    throw new Error("O servidor retornou uma semana inválida.");
+  return data;
+}
+export const sendMenu = (token: string, body: MenuRequest, idempotencyKey: string) =>
+  apiRequest<{ id: string; action: string }>("/api/v1/nutrition/menu", { token, body, method: "PUT", idempotencyKey });
 
 export const sendDiary = (token: string, body: unknown, idempotencyKey: string) =>
   apiRequest<{ id: string; action: string }>("/api/v1/nutrition/diary", {

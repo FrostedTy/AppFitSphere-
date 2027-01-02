@@ -7,6 +7,7 @@ import { changeAdjustment, readAdjustment } from "../controllers/adjustment.js";
 import { readBarcode } from "../controllers/barcode.js";
 import { changeDiary, readDiary } from "../controllers/diary.js";
 import { consentFor } from "../controllers/consents.js";
+import { changeMenu, readMenu } from "../controllers/menu.js";
 import { changePantry, readPantry } from "../controllers/pantry.js";
 import { changeRecipe, readRecipes } from "../controllers/recipes.js";
 import { analyzeMeal, deleteMeal, estimateMeal, getDailyMealHistory } from "../controllers/nutrition.controller.js";
@@ -48,6 +49,7 @@ router.delete("/meals/:id", deleteMeal);
 router.route("/diary").get(readDiary).put(changeDiary);
 router.route("/pantry").get(readPantry).put(changePantry);
 router.route("/recipes").get(readRecipes).put(changeRecipe);
+router.route("/menu").get(readMenu).put(changeMenu);
 router.route("/adjustment").get(readAdjustment).put(changeAdjustment);
 router.get(
   "/barcode/:code",

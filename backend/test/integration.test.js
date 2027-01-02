@@ -1203,12 +1203,13 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
   });
   await prisma.pantryItem.create({ data: { id: randomUUID(), userId, state: "have", name: "Arroz", place: "cupboard", decidedAt: new Date() } });
   await prisma.recipe.create({ data: { id: randomUUID(), userId, rev: randomUUID(), name: "Bolo", servings: 1, ingredients: [] } });
+  await prisma.menuItem.create({ data: { id: randomUUID(), userId, state: "planned", day: "2027-01-05", meal: "lunch", name: "Almoço fora", decidedAt: new Date() } });
   const full = await count();
   for (const table of [
     "users", "exercises", "workouts", "workout_exercises", "workout_sets", "workout_templates", "template_exercises",
     "training_plans", "exercise_favorites", "meals", "body_weight_entries", "auth_sessions", "refresh_tokens",
     "mutation_receipts", "consents", "favorite_meals", "water_entries", "sleep_entries", "check_ins",
-    "load_adjustments", "day_changes", "complete_days", "calorie_adjustments", "pantry_items", "recipes",
+    "load_adjustments", "day_changes", "complete_days", "calorie_adjustments", "pantry_items", "recipes", "menu_items",
   ])
     assert.ok(full[table] > before[table], table);
 
@@ -1757,6 +1758,83 @@ test("recipes: safe replay, isolation, a version from another device is never re
   await prisma.user.delete({ where: { id: c.user.id } });
   assert.equal(await prisma.recipe.count({ where: { userId: c.user.id } }), 0);
   await write({ action: "remove", id: one.id, owner: b.user.id, from: [one.rev] }, 200, randomUUID(), b);
+});
+test("menu: safe replay, isolation, latest decision prevails, old weeks are erased and removed meals keep no content", async () => {
+  await restart("menu");
+  const path = "/nutrition/menu",
+    c = await account("menu"),
+    now = (ms = 0) => new Date(Date.now() + ms).toISOString(),
+    day = (n = 0) => now(n * 86400000).slice(0, 10);
+  const values = { portion: "1 prato", calories: 500.5, proteinGrams: null, carbohydratesGrams: 60, fatGrams: 0 };
+  const meal = (extra) => ({
+    action: "put", id: randomUUID(), owner: c.user.id, salt: randomUUID(), at: now(), state: "planned", day: day(), meal: "lunch",
+    name: "Almoço fora", recipeId: null, portions: null, cook: null, dish: null, ...extra,
+  });
+  const gone = (id, at = now()) => ({ action: "remove", id, owner: c.user.id, salt: randomUUID(), at });
+  const write = (op, status = 200, key = randomUUID(), user = c) => put4(user, path, op, status, key);
+  const read = async (user = c) => (await get(user, path)).items;
+  const wait = () => new Promise((r) => setTimeout(r, 5));
+  await get(null, path, 401);
+  await write(meal(), 401, randomUUID(), null);
+  assert.deepEqual(await read(), []);
+
+  const one = meal(),
+    key = randomUUID();
+  assert.deepEqual(await write(one, 200, key), { id: one.id, action: "put" });
+  await write(one, 200, key);
+  const plain = ({ action, owner, salt, ...x }) => x;
+  assert.deepEqual(await read(), [plain(one)]);
+  const receipt = JSON.stringify(await prisma.mutationReceipt.findUnique({ where: { userId_key: { userId: c.user.id, key } } }));
+  assert.ok(!/Almo/.test(receipt) && !receipt.includes(one.salt));
+  // Nobody writes for someone else, and the same number in another account is another meal.
+  await write(one, 403, randomUUID(), b);
+  await write({ ...one, owner: b.user.id, name: "Outra" }, 200, randomUUID(), b);
+  await write({ ...gone(one.id), owner: b.user.id }, 200, randomUUID(), b);
+  assert.deepEqual([(await read()).length, await read(b)], [1, []]);
+
+  await write({ ...one, at: now(-60000), name: "Antigo" });
+  await write(gone(one.id, now(-60000)));
+  assert.equal((await read())[0].name, "Almoço fora");
+  await wait();
+  const recipe = { ...one, at: now(), salt: randomUUID(), name: "Bolo", recipeId: randomUUID(), portions: 1.5, cook: 0, state: "eaten" };
+  await write(recipe);
+  assert.deepEqual(await read(), [plain(recipe)]);
+  await wait();
+  const dish = { ...one, at: now(), salt: randomUUID(), name: "Prato", dish: values };
+  await write(dish);
+  assert.deepEqual(await read(), [plain(dish)]);
+  assert.deepEqual((await get(c, "/auth/export")).semanaPlanejada.map((x) => [x.name, x.dish]), [["Prato", values]]);
+  await wait();
+  await write(gone(one.id));
+  await write({ ...one, salt: randomUUID() });
+  assert.deepEqual(await read(), []);
+  const row = await prisma.menuItem.findUnique({ where: { userId_id: { userId: c.user.id, id: one.id } } });
+  assert.deepEqual([row.state, row.name, row.day, row.dish, row.recipeId], ["removed", null, null, null, null]);
+
+  for (const bad of [
+    { name: " " }, { name: "x".repeat(2001) }, { day: "2027-02-30" }, { meal: "brunch" }, { state: "removed" }, { portions: 1 }, { cook: 1 },
+    { recipeId: randomUUID() }, { recipeId: randomUUID(), portions: 0, cook: 1 }, { recipeId: randomUUID(), portions: 1, cook: 51 },
+    { recipeId: randomUUID(), portions: 1, cook: -1 }, { recipeId: randomUUID(), portions: 1, cook: 1, dish: values }, { dish: { ...values, calories: -1 } },
+    { dish: { portion: null } }, { dish: { ...values, x: 1 } }, { salt: undefined }, { at: undefined }, { extra: 1 },
+  ])
+    await write(meal(bad), 400);
+  await write(meal(), 400, "");
+
+  // A plan is not a history: weeks older than 60 days are accepted from a late device and not kept.
+  await write(meal({ day: day(-61) }));
+  await write(meal({ day: day(-59), name: "Recente" }));
+  await write(meal({ day: day(28), name: "Depois" }));
+  await prisma.menuItem.create({ data: { id: randomUUID(), userId: c.user.id, state: "removed", decidedAt: new Date(Date.now() - 181 * 86400000) } });
+  await write(meal({ day: day(1), name: "Amanhã" }));
+  assert.deepEqual((await read()).map((x) => x.name), ["Recente", "Amanhã", "Depois"]);
+  assert.equal(await prisma.menuItem.count({ where: { userId: c.user.id } }), 4);
+
+  const many = Array.from({ length: 997 }, () => ({ id: randomUUID(), userId: c.user.id, state: "planned", day: day(), meal: "lunch", name: "x", decidedAt: new Date() }));
+  await prisma.menuItem.createMany({ data: many });
+  await write(meal(), 409);
+  await write(meal({ id: many[0].id, at: now(1000) }));
+  await prisma.user.delete({ where: { id: c.user.id } });
+  assert.equal(await prisma.menuItem.count({ where: { userId: c.user.id } }), 0);
 });
 test("calorie adjustment: off by default, own authorization, confirmation, undo, erasure and isolation", async () => {
   const { env } = await import("../src/config/env.js"),
@@ -2331,6 +2409,7 @@ test("export: every kind of account data, nothing secret and nothing from others
     calorieAdjustments: "ajustesDeCalorias",
     pantry: "itensEmCasa",
     recipes: "receitas",
+    menuItems: "semanaPlanejada",
     sleep: "sono",
     checkIns: "checkIns",
     loadAdjustments: "ajustesDeCarga",

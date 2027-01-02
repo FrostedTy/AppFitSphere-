@@ -6,6 +6,7 @@ export type Screen =
   | "pantry"
   | "shopping"
   | "recipes"
+  | "menu"
   | "progress"
   | "profile"
   | "body"
@@ -16,7 +17,7 @@ export type Screen =
   | "learn"
   | "ask";
 const recovery: Screen[] = ["sleep", "checkin", "recovery"],
-  food: Screen[] = ["nutrition", "pantry", "shopping", "recipes"];
+  food: Screen[] = ["nutrition", "pantry", "shopping", "recipes", "menu"];
 /** Opened from the day panel, or still among the screens reached from it. */
 export const fromPanel = (current: Screen, next: Screen, before: boolean) =>
   current === "panel"
@@ -30,7 +31,7 @@ export function parentOf(screen: Screen, viaPanel: boolean): Screen {
   return screen === "reminders" ? "profile" : "dashboard";
 }
 /** These handle the Android button themselves, to close a detail or to ask before leaving something typed. */
-export const ownsBack = (screen: Screen) => screen === "sleep" || screen === "body" || screen === "progress" || screen === "learn" || screen === "ask" || screen === "pantry" || screen === "shopping" || screen === "recipes";
+export const ownsBack = (screen: Screen) => screen === "sleep" || screen === "body" || screen === "progress" || screen === "learn" || screen === "ask" || screen === "pantry" || screen === "shopping" || screen === "recipes" || screen === "menu";
 export const tabOf = (screen: Screen): Screen =>
   screen === "body" || recovery.includes(screen)
     ? "progress"

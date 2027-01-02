@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { BackHandler, Keyboard, ScrollView, Text, View } from "react-native";
+import { BackHandler, Keyboard, Pressable, ScrollView, Text, View } from "react-native";
 import type { TrainingService } from "../services/training";
 import { colors as c } from "../theme";
 import { placeKeys, places, units, type Place, type Unit } from "../utils/pantry";
@@ -28,6 +28,36 @@ export function Choice<K extends string>({
         <Btn key={id} t={name} label={label + ": " + name} on={value === id} go={() => pick(id)} />
       ))}
     </View>
+  );
+}
+/** A line to check or uncheck before confirming. */
+export function CheckRow({
+  on,
+  toggle,
+  title,
+  label = title,
+  children,
+}: {
+  on: boolean;
+  toggle: () => void;
+  title: string;
+  label?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      aria-checked={on}
+      accessibilityLabel={label}
+      onPress={toggle}
+      style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56 }}
+    >
+      <Text style={{ color: on ? c.green : c.muted, fontSize: 24 }}>{on ? "✓" : "○"}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={s.h}>{title}</Text>
+        {children}
+      </View>
+    </Pressable>
   );
 }
 export const placeList = placeKeys.map((k): [Place, string] => [k, places[k]]);

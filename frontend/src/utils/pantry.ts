@@ -1,5 +1,6 @@
 import type { Training } from "./local";
 import { normalize } from "./analysis.ts";
+import { latestStore, type Book as Latest, type Request as Sent } from "./latest.ts";
 import { words } from "./meal-idea.ts";
 import { shiftDay, showDay } from "./meals.ts";
 
@@ -173,7 +174,7 @@ export const toBuy = (items: Item[]) => ({
   cart: items.filter((x) => x.state === "cart").sort(byName),
 });
 // "ovo" and "ovos" are the same here, and "arroz" and "arroz integral" are not.
-const shopKey = (name: string) => words(name).join(" ") || key(name);
+export const shopKey = (name: string) => words(name).join(" ") || key(name);
 export type ShopRow = Pick<Content, "name" | "amount" | "unit"> & {
   // An item already on the list. Without "added", it stays as it is.
   id?: string;
@@ -248,29 +249,16 @@ export function contentOf(draft: Draft): Content {
   };
 }
 
-// Each item has its own request with its current state, so one refused item never holds the others.
-type Job = { id: string; key: string; salt: string; action: "put" | "remove"; at: string; refused?: string };
-type Book = {
-  items: Item[];
-  queue: Job[];
-  version: number;
-  // Absent until a server that knows the list answers. The list stays hidden until then.
-  ready?: boolean;
-};
-export type Request = { action: "put" | "remove"; id: string; at: string; salt: string; owner: string } & Partial<Item>;
+type Book = Latest<Item>;
+export type Request = Sent<Item>;
 const same = (a: Content, b: Content) =>
   (["name", "place", "amount", "unit", "labelDate", "openedOn", "note", "foodId"] as const).every((k) => a[k] === b[k]);
 
 export function pantryStore(store: Pick<Training, "read" | "write">, owner: string, uuid: () => string) {
-  const read = (): Book => store.read<Book>("pantry16") ?? { items: [], queue: [], version: 0 };
-  const save = (book: Book) => store.write("pantry16", { ...book, version: book.version + 1 });
-  // Later than what this device already knows about the item, even when its clock is slow.
-  const after = (...known: (string | undefined)[]) =>
-    new Date(Math.max(Date.now(), ...known.map((x) => (x ? Date.parse(x) + 1 : 0)))).toISOString();
-  const enqueue = (book: Book, id: string, action: Job["action"], at: string) => {
-    // Only the latest state matters. If an earlier request arrived, this one is newer and prevails.
-    book.queue = [...book.queue.filter((j) => j.id !== id), { id, key: uuid(), salt: uuid(), action, at }];
-  };
+  const { read, save, one, insert: push, replace: write, remove, drain, pull } = latestStore<Item>(store, "pantry16", owner, uuid, {
+    lost: "Este item não está mais na lista. Outro aparelho pode ter tirado.",
+    refused: "Há itens que a conta não aceitou.",
+  });
   function room(book: Book, more: number, list: "home" | "shop") {
     if (book.items.filter((x) => listOf(x.state) === list).length + more > MAX_ITEMS)
       throw Error(
@@ -278,12 +266,10 @@ export function pantryStore(store: Pick<Training, "read" | "write">, owner: stri
       );
   }
   function insert(book: Book, entry: Pick<Content, "name" | "amount" | "unit">, state: "have" | "buy", place: Place | null) {
-    const item: Item = {
-      id: uuid(), state, at: after(), name: nameOf(entry.name), place, amount: entry.amount, unit: entry.unit,
+    push(book, {
+      state, name: nameOf(entry.name), place, amount: entry.amount, unit: entry.unit,
       labelDate: null, openedOn: null, note: null, foodId: null,
-    };
-    book.items.push(item);
-    enqueue(book, item.id, "put", item.at);
+    });
   }
   function add(list: Pick<Content, "name" | "amount" | "unit">[], place: Place) {
     const book = read();
@@ -299,17 +285,10 @@ export function pantryStore(store: Pick<Training, "read" | "write">, owner: stri
   }
   function replace(book: Book, item: Item) {
     const old = book.items.find((x) => x.id === item.id),
-      next = { ...item, at: after(old?.at, item.at, book.queue.find((j) => j.id === item.id)?.at) };
-    const list = listOf(next.state);
+      list = listOf(item.state);
     if (list && (!old || listOf(old.state) !== list)) room(book, 1, list);
-    book.items = [...book.items.filter((x) => x.id !== item.id), next];
-    enqueue(book, item.id, "put", next.at);
+    write(book, item);
   }
-  const one = (book: Book, id: string) => {
-    const item = book.items.find((x) => x.id === id);
-    if (!item) throw Error("Este item não está mais na lista. Outro aparelho pode ter tirado.");
-    return item;
-  };
   function edit(id: string, content: Content) {
     const book = read(),
       item = one(book, id);
@@ -325,14 +304,6 @@ export function pantryStore(store: Pick<Training, "read" | "write">, owner: stri
     const book = read();
     put(book, { ...one(book, id), state: "have" });
   }
-  function remove(id: string) {
-    const book = read(),
-      item = book.items.find((x) => x.id === id);
-    if (!item) return;
-    book.items = book.items.filter((x) => x.id !== id);
-    enqueue(book, id, "remove", after(item.at));
-    save(book);
-  }
   /** Undoes what was just changed, with the content each item had. */
   function restore(items: Item[]) {
     const book = read();
@@ -341,11 +312,11 @@ export function pantryStore(store: Pick<Training, "read" | "write">, owner: stri
   }
 
   /** Adds to the shopping list what the person confirmed in shopRows. */
-  function buy(rows: ShopRow[]) {
+  function buy(rows: ShopRow[], most = MAX_AT_ONCE) {
     const book = read(),
       fresh = rows.filter((x) => !x.id);
     if (!rows.length) throw Error("Escreva pelo menos um item.");
-    if (rows.length > MAX_AT_ONCE) throw Error("Anote até " + MAX_AT_ONCE + " itens por vez.");
+    if (rows.length > most) throw Error("Anote até " + most + " itens por vez.");
     room(book, fresh.length, "shop");
     for (const x of fresh) insert(book, x, "buy", null);
     for (const x of rows) {
@@ -380,46 +351,5 @@ export function pantryStore(store: Pick<Training, "read" | "write">, owner: stri
     save(book);
   }
 
-  async function drain(send: (body: Request, key: string) => Promise<{ id: string; action: string }>) {
-    const tried = new Set<string>();
-    for (;;) {
-      const book = read(),
-        job = book.queue.find((j) => !tried.has(j.key));
-      if (!job) break;
-      tried.add(job.key);
-      const { id, action, at, salt } = job,
-        item = book.items.find((x) => x.id === id);
-      let refused = "";
-      try {
-        const ack = await send({ ...(action === "put" && item), id, action, at, salt, owner }, job.key);
-        if (ack.id !== id || ack.action !== action) throw Error("Confirmação inválida.");
-      } catch (e) {
-        // Refused for what it contains. The others still go, and correcting the item makes a new request.
-        if (![400, 409, 413].includes((e as { status?: number }).status!)) throw e;
-        refused = (e as Error).message;
-      }
-      const latest = read(),
-        mine = latest.queue.find((j) => j.key === job.key);
-      // Changed meanwhile: the newer request goes in the next turn.
-      if (!mine) continue;
-      if (refused) mine.refused = refused;
-      else latest.queue = latest.queue.filter((j) => j !== mine);
-      save(latest);
-    }
-    if (read().queue.length) throw Error("Há itens que a conta não aceitou.");
-  }
-  async function pull(load: () => Promise<{ items: Item[] }>) {
-    const before = read().version,
-      { items } = await load(),
-      book = read();
-    // Something changed during the reading, so the answer may be older than this device.
-    if (book.version !== before) return;
-    const waiting = new Set(book.queue.map((j) => j.id));
-    save({
-      ...book,
-      ready: true,
-      items: [...items.filter((x) => !waiting.has(x.id)), ...book.items.filter((x) => waiting.has(x.id))],
-    });
-  }
   return { read, add, edit, finish, again, remove, restore, buy, move, need, store: bringHome, drain, pull };
 }

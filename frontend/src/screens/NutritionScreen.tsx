@@ -48,6 +48,7 @@ export function NutritionScreen({
   pantry,
   shopping,
   recipes,
+  menu,
 }: {
   token: string;
   db: TrainingService;
@@ -55,6 +56,7 @@ export function NutritionScreen({
   pantry: () => void;
   shopping: () => void;
   recipes: () => void;
+  menu: () => void;
 }) {
   const [, redraw] = useState(0);
   // null follows the calendar, so the screen does not stay on yesterday after midnight.
@@ -91,6 +93,7 @@ export function NutritionScreen({
   useEffect(() => void refresh(), [refresh]);
   useEffect(() => void db.pantry.refresh().catch(() => {}), [db]);
   useEffect(() => void db.recipes.refresh().catch(() => {}), [db]);
+  useEffect(() => void db.menu.refresh().catch(() => {}), [db]);
 
   const go = (next: string | null) => {
     pick(next === today ? null : next);
@@ -178,6 +181,7 @@ export function NutritionScreen({
           />
         )}
         {db.recipes.read().ready && <Btn t="Minhas receitas" go={recipes} />}
+        {db.menu.read().ready && <Btn t="Minha semana" label="Minha semana. Planejar refeições e gerar compras" go={menu} />}
 
         {!!message && <Text style={{ color: c.green, fontSize: 14 }}>{message}</Text>}
         {!!error && <Text style={{ color: c.red, fontSize: 14 }}>{error}</Text>}

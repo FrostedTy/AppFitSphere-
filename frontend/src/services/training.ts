@@ -15,7 +15,8 @@ import { blockStore } from "../utils/blocks";
 import { mealStore } from "../utils/meals";
 import { pantryStore } from "../utils/pantry";
 import { recipeStore } from "../utils/recipes";
-import { readDiary, readPantry, readRecipes, sendDiary, sendPantry, sendRecipe } from "./nutrition";
+import { menuStore, snapshot, type Snapshot } from "../utils/menu";
+import { readDiary, readMenu, readPantry, readRecipes, sendDiary, sendMenu, sendPantry, sendRecipe } from "./nutrition";
 import { oneAtATime, profileStore, type Remote } from "../utils/profile";
 import { onReconnect, syncOpen, training } from "../utils/local";
 import { restDeadline, unsavedInputs, type Run, type Cache } from "../utils/execution";
@@ -34,6 +35,7 @@ export function connect(owner: string, token: string) {
   const meals = mealStore(store, owner, randomUUID);
   const pantry = pantryStore(store, owner, randomUUID);
   const recipes = recipeStore(store, owner, randomUUID);
+  const menu = menuStore(store, owner, randomUUID);
   const sleep = sleepStore(store, owner, randomUUID);
   const checkIn = checkInStore(store, owner, randomUUID);
   const listeners = new Set<() => void>();
@@ -203,6 +205,27 @@ export function connect(owner: string, token: string) {
       void syncRecipes(true);
       return result;
     };
+  const attemptMenu = oneAtATime(async () => {
+    if (closed) return;
+    try {
+      await menu.drain((op, key) => {
+        if (closed) throw Error("Conta encerrada.");
+        return sendMenu(token, op, key);
+      });
+    } finally {
+      publish();
+    }
+  });
+  function syncMenu(force = false) {
+    if (!closed && menu.read().queue.length) return attemptMenu(force);
+  }
+  const changeMenu =
+    <A extends unknown[]>(change: (...args: A) => void) =>
+    (...args: A) => {
+      change(...args);
+      publish();
+      void syncMenu(true);
+    };
   // Sleep and check-in have their own queues too, so a failure here never holds workouts.
   function recovery<R>(
     local: {
@@ -310,6 +333,7 @@ export function connect(owner: string, token: string) {
     void syncMeals(force);
     void syncPantry(force);
     void syncRecipes(force);
+    void syncMenu(force);
     void sleeping.sync(force);
     void checking.sync(force);
     return flush(force);
@@ -322,6 +346,7 @@ export function connect(owner: string, token: string) {
       syncMeals(true),
       syncPantry(true),
       syncRecipes(true),
+      syncMenu(true),
       sleeping.sync(true),
       checking.sync(true),
     ]);
@@ -530,6 +555,32 @@ export function connect(owner: string, token: string) {
         publish();
       },
     },
+    // The plan of what to eat. Nothing here enters the diary by itself.
+    menu: {
+      read: menu.read,
+      add: changeMenu(menu.add),
+      edit: changeMenu(menu.edit),
+      mark: changeMenu(menu.mark),
+      remove: changeMenu(menu.remove),
+      restore: changeMenu(menu.restore),
+      // What the last shopping sum asked for. It stays in this device.
+      last: () => store.read<Snapshot>("menu-shop"),
+      summed(today: string, until: string) {
+        store.write("menu-shop", snapshot(menu.read().items, recipes.read().items, pantry.read().items, today, until));
+        publish();
+      },
+      async refresh() {
+        await syncMenu(true);
+        if (closed) return;
+        try {
+          await menu.pull(() => readMenu(token));
+        } catch (e) {
+          // This server does not know the plan yet, so it stays hidden.
+          if ((e as { status?: number }).status !== 404 || menu.read().ready) throw e;
+        }
+        publish();
+      },
+    },
     lessons: {
       read: () => store.read<Read>("lessons") ?? {},
       toggle(lesson: Lesson) {
@@ -575,6 +626,7 @@ export function connect(owner: string, token: string) {
           void syncMeals(true);
           void syncPantry(true);
           void syncRecipes(true);
+          void syncMenu(true);
           void sleeping.sync(true);
           void checking.sync(true);
           // Wait for an attempt already failing offline, then send without its accumulated delay.

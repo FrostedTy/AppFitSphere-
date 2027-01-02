@@ -45,6 +45,7 @@ O Fit Sphere é destinado a pessoas com `[[18 anos]]` ou mais. Se soubermos que 
 | Palavras que você pede para evitar, sem informar o motivo | Deixar refeições de fora das ideias que o app mostra | `[[Base legal a confirmar na revisão jurídica.]]` |
 | O que você diz ter em casa e sua lista de compras: nome, local, quantidade, data do rótulo, dia em que abriu e anotação | Mostrar suas listas e os itens para olhar primeiro. Um item excluído fica sem conteúdo por até 180 dias, só para não voltar por engano | `[[Base legal a confirmar na revisão jurídica.]]` |
 | Receitas que você escreve: nome, ingredientes, quantidades, porções, tempo, preparo e peso pronto | Guardar suas receitas, calcular valores por porção e sugerir refeições. Uma receita excluída é apagada da conta | `[[Base legal a confirmar na revisão jurídica.]]` |
+| O que você pretende comer em cada dia: dia, refeição, receita, favorita ou texto, e porções | Mostrar sua semana e somar os ingredientes para as compras. Planos com mais de 60 dias são apagados. Um item excluído fica sem conteúdo por até 180 dias, só para não voltar por engano | `[[Base legal a confirmar na revisão jurídica.]]` |
 | Descrição da refeição enviada à IA | Fazer a estimativa. Guardamos só a refeição que você revisar e salvar | Seu consentimento |
 | Quantas estimativas por IA você pediu no último dia de uso | Aplicar o limite diário | `[[Base legal a confirmar na revisão jurídica.]]` |
 | Foto da refeição | Fazer a estimativa. Não guardamos a foto em nossos servidores | Seu consentimento |

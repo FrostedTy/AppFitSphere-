@@ -1,6 +1,6 @@
 # Etapa 17 • Receitas, semana e lista de compras, plano
 
-Situação em 02/01/2027: **partes 1 e 2 feitas, só no código.** Não foram testadas no celular nem publicadas. As partes 3 e 4 esperam aprovação. Não substitui revisão jurídica nem de profissionais.
+Situação em 02/01/2027: **partes 1, 2 e 3 feitas, só no código.** Não foram testadas no celular nem publicadas. A parte 4 espera um nutricionista. Não substitui revisão jurídica nem de profissionais.
 
 ## Recomendação
 
@@ -10,10 +10,10 @@ O plano propôs começar pela **parte 1, a lista de compras**. É a menor, aprov
 | --- | --- | --- | --- | --- |
 | 1. Lista de compras | Anotar o que falta, marcar no mercado e guardar em casa o que comprou | Sem IA, sem custo por uso | Não mudou | **Feita no código** |
 | 2. Minhas receitas | Guardar receitas próprias, calcular os valores por porção e registrar no diário | Sem IA, sem custo por uso | Uma tabela nova | **Feita no código** |
-| 3. Minha semana | Escolher o que pretende comer em cada dia e gerar as compras | Sem IA, sem custo por uso | Migração pequena | Partes 1 e 2 |
+| 3. Minha semana | Escolher o que pretende comer em cada dia e gerar as compras | Sem IA, sem custo por uso | Uma tabela nova | **Feita no código** |
 | 4. Receitas prontas do app | Receitas escritas pelo Fit Sphere, com fonte e revisão | Sem IA, custo da revisão | Não muda | Parte 2, textos próprios e nutricionista |
 
-As partes 1 e 2 estão prontas no código, e a 3 pode ser feita agora. A parte 4 espera a revisão. Nenhuma gera APK nem atualiza a Beta.
+As partes 1, 2 e 3 estão prontas no código. A parte 4 espera a revisão. Nenhuma gera APK nem atualiza a Beta.
 
 ## O que já existe
 
@@ -122,6 +122,22 @@ Mudar uma receita não altera refeições já registradas.
 4. Mostra tudo para revisar: preciso de 1 kg, tenho 400 g, comprar 600 g. Nada entra antes de confirmar.
 5. Se a lista de casa ou a semana mudar depois, o app avisa "algo mudou" e oferece refazer a conta. O que foi digitado à mão ou já está no carrinho não se perde.
 
+**Como ficou**
+
+- **Porções:** em cada receita, a pessoa diz quantas porções vai comer e quantas vai comprar e preparar. Assim a conta serve para a família, e sobra de outro dia entra com 0.
+- **Soma sempre a partir de hoje:** em vez de marcar dias soltos, a pessoa escolhe até que dia somar. Com dias soltos, o arroz de casa poderia ser prometido a dois dias ao mesmo tempo.
+- **Desconto:** além do que há em casa, a conta desconta o que já está nas compras ou no carrinho. Refazer a conta não repete itens. Itens em outra unidade ou sem quantidade vêm desmarcados, com "Confira se basta".
+- **Arredondamento:** só no fim, e para cima nas unidades. Colheres e xícaras não entram na soma.
+- **Favoritas e textos** não têm ingredientes. A tela avisa quais favoritas ficaram fora da conta.
+- **Algo mudou:** o aviso diz o que pode faltar e de que a semana pede menos. O app não diminui nem tira nada das compras. Registrar uma refeição ou guardar as compras em casa não gera aviso. Essa comparação fica só no aparelho onde a conta foi feita.
+- **Comi isso:** aparece de hoje para trás e abre o rascunho. A marca de registrado pode ser retirada, sem mexer no diário.
+- **Repetir:** traz da semana anterior o que ainda não está planejado, com revisão. Dias que já passaram ficam de fora.
+- **Receita excluída:** o plano guarda o nome, sem inventar valores, e avisa que ela saiu das compras.
+- **Limites:** 15 itens por dia, de 8 semanas atrás até 4 à frente. Planos com mais de 60 dias são apagados da conta, porque o histórico é o diário.
+- **Servidor:** rota `/nutrition/menu` e migração `20270102210000_menu_items`, que só cria uma tabela e ainda não foi aplicada no banco da Beta. Sem ela, o botão fica escondido.
+
+**Conferido:** testes automáticos, com somas refeitas à mão, e ensaio no navegador com contas fictícias: planejar, gerar compras, refazer a conta, registrar, repetir, sem servidor, resposta perdida, desfazer, segunda conta e letra 60% maior. O desconto com data passada e as refeições favoritas foram conferidos só nos testes automáticos. **Falta:** o celular.
+
 ## Parte 4: receitas prontas do app
 
 - Um conjunto pequeno, de 12 a 20 receitas comuns no Brasil, com texto próprio e ingredientes da TACO. Sem fotos copiadas.
@@ -173,5 +189,6 @@ Isso atende à linha 17 da [matriz de aceite](FIT_SPHERE_ACCEPTANCE.md): planeja
 
 1. Parte 1 aprovada em 02/01/2027, só no computador.
 2. Uma única lista de compras por conta, confirmada em 02/01/2027.
-3. Parte 2 aprovada em 02/01/2027, só no computador. A parte 3 espera aprovação.
-4. Deixar as receitas prontas para depois de haver um nutricionista, e a IA fora desta etapa.
+3. Parte 2 aprovada em 02/01/2027, só no computador.
+4. Parte 3 aprovada em 02/01/2027, só no computador.
+5. Deixar as receitas prontas para depois de haver um nutricionista, e a IA fora desta etapa.

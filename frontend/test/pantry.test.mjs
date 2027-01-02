@@ -207,7 +207,9 @@ test("two devices: the latest change prevails, a removed item stays removed and 
   await two.pull(far.load);
   const x = two.read().items[0];
   one.edit(x.id, { ...contentOf(draftOf(x)), name: "Queijo antigo" });
-  await new Promise((r) => setTimeout(r, 3));
+  // A timer alone may end before the clock moves.
+  const until = Date.now() + 3;
+  while (Date.now() < until) await new Promise((r) => setTimeout(r, 1));
   two.remove(x.id);
   await two.drain(far.send);
   await one.drain(far.send);
@@ -297,7 +299,9 @@ test("storing survives a lost answer and a restart, and a late change does not b
   await db.drain(far.send);
   await other.pull(far.load);
   other.move(id, "buy");
-  await new Promise((r) => setTimeout(r, 3));
+  // A timer alone may end before the clock moves.
+  const until = Date.now() + 3;
+  while (Date.now() < until) await new Promise((r) => setTimeout(r, 1));
   db.store([{ id, place: "fridge", amount: null, unit: null }]);
   await assert.rejects(db.drain(async (op, key) => { await far.send(op, key); throw fail(undefined); }));
   await open(data).drain(far.send);
@@ -318,7 +322,7 @@ test("each list has its own limit", () => {
   assert.equal(names(db).length, 1);
 });
 test("the list opens from the diary and goes back to it", () => {
-  for (const x of ["pantry", "shopping", "recipes"])
+  for (const x of ["pantry", "shopping", "recipes", "menu"])
     assert.deepEqual([tabOf(x), parentOf(x, false), parentOf(x, true), ownsBack(x)], ["nutrition", "nutrition", "nutrition", true]);
   assert.deepEqual([fromPanel("nutrition", "pantry", true), fromPanel("pantry", "nutrition", true), fromPanel("nutrition", "pantry", false)], [true, true, false]);
 });

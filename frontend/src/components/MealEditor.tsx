@@ -35,6 +35,7 @@ export function MealEditor({
   copy,
   food,
   recipe,
+  title,
   day,
   rows,
   favorites,
@@ -50,6 +51,8 @@ export function MealEditor({
   food?: Food;
   // A portion of a recipe, already added up from the table.
   recipe?: Dish;
+  // Says what is being registered when it does not come from the diary.
+  title?: string;
   day: string;
   rows: Meal[];
   favorites: Favorite[];
@@ -166,7 +169,7 @@ export function MealEditor({
                     ? items.some((x) => isAi(x.food))
                       ? "Revisar estimativa"
                       : "Buscar alimento"
-                    : meal ? "Corrigir refeição" : copy ? "Repetir refeição" : recipe ? "Registrar receita" : "Registrar refeição"}
+                    : title ? title : meal ? "Corrigir refeição" : copy ? "Repetir refeição" : recipe ? "Registrar receita" : "Registrar refeição"}
               </Text>
             </View>
             <ScrollView
