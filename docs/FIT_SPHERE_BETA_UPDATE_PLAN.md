@@ -1,10 +1,10 @@
 # Atualização do banco e da API da Beta
 
-Este arquivo tem duas partes: a [próxima atualização](#próxima-atualização-beta-6), com os passos 1 a 3 feitos, e a [anterior](#atualização-de-31122026-beta-5), já feita.
+Este arquivo tem duas partes: a [próxima atualização](#próxima-atualização-beta-6), com o banco e a API já atualizados e o APK pendente, e a [anterior](#atualização-de-31122026-beta-5), já feita.
 
 ## Próxima atualização (Beta 6)
 
-Situação em 02/01/2027: **passos 1 a 3 feitos com autorização. O banco principal e a API da Beta não mudaram. Os passos 4 a 10 dependem de nova autorização.**
+Situação em 02/01/2027: **passos 1 a 9 feitos com autorização. A produção não mudou. Falta o passo 10, o APK, que depende de nova autorização.**
 
 ### O que muda
 
@@ -45,11 +45,26 @@ PostgreSQL 18.7, com os dados reais da Beta em um banco temporário do Neon.
 
 O que for registrado na Beta depois desse horário não está na cópia. Se o passo 4 demorar, avaliar uma cópia nova, também com autorização.
 
-**Não foi coberto:** a API antiga com o banco novo no PostgreSQL 18, que o passo 5 confere; o servidor publicado da Beta; o Android; e fotos, microfone e lembretes, que dependem do aparelho.
+### Resultado na Beta (passos 4 a 9)
+
+| Conferência | Resultado |
+| --- | --- |
+| Banco da Beta | 23 migrações, estrutura igual à do código e dados antigos idênticos nas 22 tabelas |
+| API antiga com o banco novo | Cadastro, autorização, medida, histórico e perfil funcionaram |
+| API nova | Commit `ca1489a` no ar só na Beta. Publicação automática ainda desligada |
+| Sessão aberta antes da troca | Renovada, com a medida salva |
+| Catálogo | 22 novos e 356 sem mudança |
+| Teste remoto ampliado | Passou inteiro com as sugestões desligadas. As contas fictícias foram apagadas |
+| Depois do teste | Dados antigos idênticos, fora os 22 exercícios novos. Tabelas novas vazias |
+| Produção | Mesma publicação de antes |
+
+Continuam desligados: sugestões de ficha e de carga, ajuste de calorias, consulta de produto e IA.
+
+**Não foi coberto:** o app da Beta 5 instalado no celular com a API nova, que só foi conferido no computador; o Android com o app novo; e fotos, microfone e lembretes, que dependem do aparelho.
 
 ### Passo a passo
 
-Parar na primeira falha. Não usar o app durante os passos 4 a 8.
+Passos 1 a 9 concluídos em 02/01/2027.
 
 | # | Ação | Como saber que deu certo |
 | --- | --- | --- |

@@ -37,7 +37,7 @@ Situação: 9 de 73 cenários aprovados, 6 deles críticos. Restam 28 dos 34 cr�
 ## Depende do responsável, sem data
 
 - [ ] **IA de refeições:** [teste curto com 5 refeições](FIT_SPHERE_MEAL_AI_TEST.md), chave do Gemini e autorização de envio. Sem isso, o app não calcula calorias por foto ou fala. Pode ser feito antes do fim, se o responsável quiser.
-- [ ] **Próximo APK.** Só com autorização própria. Antes dele, o [banco e a API da Beta](FIT_SPHERE_BETA_UPDATE_PLAN.md#próxima-atualização-beta-6), com atualização já ensaiada no computador.
+- [ ] **Próximo APK.** Só com autorização própria. O [banco e a API da Beta](FIT_SPHERE_BETA_UPDATE_PLAN.md#próxima-atualização-beta-6) já foram atualizados em 02/01/2027.
 
 ## O risco desta ordem
 
