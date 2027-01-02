@@ -25,9 +25,18 @@ test("Beta smoke rejects production before access and exercises a clean PostgreS
   assert.equal(await client.exercise.count({ where: { official: true } }), catalog.length);
   server = (await import("../src/app.js")).default.listen(0, "127.0.0.1");
   await once(server, "listening");
-  await smoke("http://127.0.0.1:" + server.address().port, () => {});
+  const { env } = await import("../src/config/env.js"),
+    origin = "http://127.0.0.1:" + server.address().port,
+    seen = [],
+    log = (label) => seen.push(label);
+  await smoke(origin, log);
+  assert.ok(seen.includes("troca desligada") && !seen.includes("trocar dia"));
+  env.PLAN_SUGGESTIONS = env.LOAD_SUGGESTIONS = true;
+  await smoke(origin, log, { suggestions: true });
+  assert.ok(seen.includes("desfazer carga") && seen.includes("desfazer dia"));
   // The check must not leave anything behind on the real Beta.
   assert.equal(await client.user.count(), 0);
-  assert.equal(await client.meal.count(), 0);
+  for (const name of ["meal", "pantryItem", "recipe", "menuItem", "completeDay", "loadAdjustment", "dayChange", "mutationReceipt"])
+    assert.equal(await client[name].count(), 0, name);
   assert.equal(await client.exercise.count(), catalog.length);
 });

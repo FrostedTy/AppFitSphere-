@@ -1,5 +1,58 @@
 # Atualização do banco e da API da Beta
 
+Este arquivo tem duas partes: a [próxima atualização](#próxima-atualização-beta-6), ensaiada e ainda não executada, e a [anterior](#atualização-de-31122026-beta-5), já feita.
+
+## Próxima atualização (Beta 6)
+
+Situação em 02/01/2027: **ensaiada só no computador. Nada foi mudado na Beta, e cada passo abaixo depende de autorização.**
+
+### O que muda
+
+- **Banco:** 8 migrações, de `20270101120000_load_adjustments` a `20270102210000_menu_items`. Criam tabelas e colunas. Nenhuma apaga registros. Uma preenche a data da agenda das fichas antigas com a data da própria ficha.
+- **Catálogo:** de 356 para 378 exercícios. Os 22 novos são para casa. Os antigos não mudam.
+- **API:** a versão atual da `develop`, com o CI aprovado.
+- **Chaves novas:** `PLAN_SUGGESTIONS` e `LOAD_SUGGESTIONS`, desligadas. Ligar na Beta é decisão do responsável.
+- **Continuam desligados:** IA, consulta de produto e ajuste de calorias. O servidor da Beta se recusa a iniciar com a chave da IA, por uma trava em `backend/src/config/homologation.js`.
+
+### Resultado do ensaio
+
+PostgreSQL 17 local, contas fictícias, código da Beta 5 (`24cd837`) e código atual.
+
+| Conferência | Resultado |
+| --- | --- |
+| Migrações | De 15 para 23, em cerca de 1 segundo com poucos dados. Estrutura igual à do código |
+| Dados antigos | Idênticos em todas as tabelas, também ao repetir as migrações |
+| API antiga com o banco novo | Lê e grava |
+| Sessão aberta antes da troca | Continua válida e é renovada |
+| Catálogo | 22 novos e 356 sem mudança. Repetir não muda nada |
+| App da Beta 5 com a API nova | O teste completo da época passou. No navegador, painel, diário, fichas, evolução e novo registro funcionaram |
+| App novo por cima do antigo | Água, favorita e treino aberto feitos sem servidor na Beta 5 chegaram uma vez só. O treino foi terminado no app novo |
+| Volta à API antiga | Funciona mesmo depois de usar lista de casa e troca de dia. Ao retornar à nova, nada se perdeu |
+| Teste remoto ampliado | Passou com as sugestões desligadas e ligadas, e apagou as contas que criou |
+
+**Não foi coberto:** PostgreSQL 18 e os dados reais, que o passo 3 confere na Beta; o Android; e fotos, microfone e lembretes, que dependem do aparelho.
+
+### Passo a passo
+
+Parar na primeira falha. Não usar o app durante os passos 4 a 8.
+
+| # | Ação | Como saber que deu certo |
+| --- | --- | --- |
+| 1 | Conferir o que está no ar | 15 migrações, commit da API e 356 exercícios |
+| 2 | Guardar uma cópia do banco | O plano gratuito permite uma só. **Apagar antes a `antes-da-beta-5`, com autorização própria**, e criar a nova em seguida |
+| 3 | Aplicar as 8 migrações e o catálogo em uma ramificação temporária | 23 migrações, 378 exercícios e dados antigos iguais |
+| 4 | Aplicar as migrações no banco da Beta | As mesmas conferências |
+| 5 | Conferir a API antiga com o banco novo | `/health` e um login fictício |
+| 6 | Publicar a API nova só no serviço da Beta | Serviço no ar com o commit exato |
+| 7 | Importar o catálogo | 22 novos e 356 sem mudança |
+| 8 | Rodar o teste remoto ampliado | `node --experimental-strip-types scripts/beta-smoke.mjs --synthetic-beta`. Se as sugestões forem ligadas, rodar de novo com `--with-suggestions` |
+| 9 | Apagar só a ramificação temporária e conferir a produção | Dados antigos iguais e produção sem mudança |
+| 10 | Gerar o APK, com autorização própria | Conferência do arquivo e instalação por cima da Beta 5 |
+
+**Se algo der errado:** até o passo 3, nada mudou no banco principal. Depois do 4, voltar a API para a versão anterior, que funciona com o banco novo. Restaurar a cópia apagaria o que foi registrado depois dela e exige nova autorização. Entre apagar a cópia antiga e criar a nova, resta só o histórico automático de 6 horas.
+
+## Atualização de 31/12/2026 (Beta 5)
+
 Situação em 31/12/2026: **executado com autorização, passos 1 a 9 concluídos.** A produção não foi alterada. É o passo 5 do [plano de fechamento da Fase 2](FIT_SPHERE_PHASE_2_CLOSING_PLAN.md).
 
 ## Resultado
