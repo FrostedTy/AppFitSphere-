@@ -14,6 +14,7 @@ import { localTime } from "../utils/body";
 import {
   dayOf,
   goalsDraft,
+  completeNote,
   incomplete,
   kinds,
   macroKeys,
@@ -106,13 +107,7 @@ export function NutritionScreen({
       return false;
     }
   };
-  // A meal changed after the mark may leave it wrong. Only the person decides.
-  const recheck = (...days: string[]) => {
-    const list = [...new Set(days)].filter((x) => db.meals.read().completeDays?.includes(x)).map(showDay);
-    return list.length
-      ? " Você marcou " + list.join(" e ") + " como completo. Confira se a marca ainda está certa."
-      : "";
-  };
+  const recheck = (...days: string[]) => completeNote(db.meals.read().completeDays, days);
   const waiting = book.queue.length,
     home = db.pantry.read(),
     look = lookFirst(home.items, today).length;
@@ -231,7 +226,7 @@ export function NutritionScreen({
         )}
 
         {day === today && (
-          <MealIdeas db={db} today={today} change={change} use={(copy) => edit({ copy })} editGoals={openGoals} />
+          <MealIdeas db={db} today={today} change={change} use={(copy) => edit({ copy })} editGoals={openGoals} pantry={pantry} />
         )}
         <WaterCard key={day} db={db} day={day} today={today} change={change} />
         <FoodWeekCard db={db} today={today} change={change} editGoals={openGoals} />

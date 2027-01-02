@@ -171,6 +171,11 @@ export const incomplete = (all: Record<Macro, Total>) => {
 const text = (x: Pick<Meal, Macro | "name" | "kind" | "portion">) =>
   JSON.stringify([x.name, x.kind, x.portion, ...macroKeys.map((k) => x[k])]);
 export const sameDish = (a: Parameters<typeof text>[0], b: Parameters<typeof text>[0]) => text(a) === text(b);
+/** A meal changed after the mark may leave it wrong. Only the person decides. */
+export function completeNote(complete: string[] | undefined, days: string[]) {
+  const list = [...new Set(days)].filter((x) => complete?.includes(x)).map(showDay);
+  return list.length ? " Você marcou " + list.join(" e ") + " como completo. Confira se a marca ainda está certa." : "";
+}
 // Different meals already eaten, latest first, to register again without typing.
 export function recents(rows: Meal[], limit = 8): Meal[] {
   const seen = new Set<string>();

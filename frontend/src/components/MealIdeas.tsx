@@ -2,13 +2,15 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 import type { TrainingService } from "../services/training";
 import { colors as c } from "../theme";
+import { homeMatcher } from "../utils/home-match";
 import { mealIdeas, withWords, type Ideas } from "../utils/meal-idea";
 import { kinds, macroKeys, macros, type Favorite, type Macro, type Meal } from "../utils/meals";
+import { atHome, type Item } from "../utils/pantry";
 import { Btn, Field, s } from "./PlanEditor";
 
 const number = (n: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(n);
 const names = (keys: Macro[]) => keys.map((k) => macros[k].label.toLowerCase()).join(", ");
-function reason(x: Exclude<Ideas, { status: "ok" }>) {
+function reason(x: Exclude<Ideas, { status: "ok" | "home" }>) {
   if (x.status === "goals")
     return "Para comparar, defina uma meta de calorias, carboidratos ou gorduras em Minhas metas. O app não escolhe por você.";
   if (x.status === "low")
@@ -21,6 +23,16 @@ function reason(x: Exclude<Ideas, { status: "ok" }>) {
   return "Nenhuma das suas refeições cabe no que falta das metas de hoje. Isso não quer dizer que você não deva comer.";
 }
 
+const itemNames = (items: Item[]) => items.map((x) => x.name).join(", ");
+function Past({ items }: { items: Item[] }) {
+  if (!items.length) return null;
+  return (
+    <Text style={{ color: c.orange, fontSize: 14, lineHeight: 20 }}>
+      Não contei, porque a data que você informou já passou: {itemNames(items)}. Confira o rótulo antes de usar.
+    </Text>
+  );
+}
+
 /** Up to three meals of the person that fit today. Choosing one only opens the draft. */
 export function MealIdeas({
   db,
@@ -28,14 +40,17 @@ export function MealIdeas({
   change,
   use,
   editGoals,
+  pantry,
 }: {
   db: TrainingService;
   today: string;
   change: (action: () => void, done: string) => boolean;
   use: (dish: Favorite | Meal) => void;
   editGoals: () => void;
+  pantry: () => void;
 }) {
   const [open, show] = useState(false),
+    [withHome, useHome] = useState(false),
     [words, editWords] = useState(false),
     [typed, type] = useState(""),
     [error, fail] = useState("");
@@ -43,8 +58,15 @@ export function MealIdeas({
   // Absent while the server does not know this feature.
   if (!book.avoid) return null;
   if (!open) return <Btn t="O que cabe agora?" label="O que cabe agora? Ver ideias com as minhas refeições" go={() => show(true)} />;
+  const home = db.pantry.read(),
+    using = withHome && !!home.ready;
   const avoid = book.avoid,
-    result = mealIdeas(book, db.meals.onDay(today), new Date().getHours());
+    result = mealIdeas(
+      book,
+      db.meals.onDay(today),
+      new Date().getHours(),
+      using ? homeMatcher(home.items, today) : undefined,
+    );
   const add = () => {
     fail("");
     let next: string[];
@@ -58,7 +80,26 @@ export function MealIdeas({
   return (
     <View style={s.card}>
       <Text style={s.tag}>O QUE CABE AGORA</Text>
-      {result.status !== "ok" ? (
+      {/* Absent while the server does not know the list. */}
+      {home.ready && (
+        <Btn
+          t={using ? "✓ Com o que tenho em casa" : "Com o que tenho em casa"}
+          label={using ? "Com o que tenho em casa, ligado. Tocar desliga" : "Com o que tenho em casa. Tocar liga"}
+          on={using}
+          go={() => useHome(!using)}
+        />
+      )}
+      {result.status === "home" ? (
+        <>
+          <Text style={s.text}>
+            {atHome(home.items).length
+              ? "Há refeições suas que cabem nas metas, mas não achei nelas nomes da sua lista. Desligue a opção acima para ver todas."
+              : "Sua lista está vazia. Guarde o que você tem em casa ou desligue a opção acima."}
+          </Text>
+          <Past items={result.past} />
+          <Btn t="Abrir minha lista" label="Abrir a lista do que tenho em casa" go={pantry} />
+        </>
+      ) : result.status !== "ok" ? (
         <>
           <Text style={s.text}>{reason(result)}</Text>
           {result.status === "low" && (
@@ -68,7 +109,12 @@ export function MealIdeas({
       ) : (
         <>
           <Text style={s.muted}>Refeições suas que cabem no que falta das metas de hoje. Os valores são os que você registrou.</Text>
-          {result.ideas.map(({ dish, favorite, fits, unchecked, proteinOver }) => (
+          {using && (
+            <Text style={s.muted}>
+              Comparei só os nomes com a sua lista. Não sei a quantidade nem se dá para preparar.
+            </Text>
+          )}
+          {result.ideas.map(({ dish, favorite, fits, unchecked, proteinOver, home: match }) => (
             <View key={dish.id} style={{ gap: 6, borderTopWidth: 1, borderColor: c.border, paddingTop: 12 }}>
               <Text style={s.h}>{dish.name}</Text>
               <Text style={s.muted}>
@@ -80,6 +126,18 @@ export function MealIdeas({
                   .map((k) => macros[k].label + " " + number(dish[k]!) + " " + macros[k].unit)
                   .join(" · ")}
               </Text>
+              {match && (
+                <>
+                  <Text style={s.text}>
+                    Na sua lista: {itemNames(match.found)}.
+                    {match.missing.length ? " Não achei: " + match.missing.join(", ") + "." : ""}
+                  </Text>
+                  <Past items={match.past} />
+                  {!!match.past.length && (
+                    <Btn t="Ver na lista" label={"Ver na lista: " + itemNames(match.past)} go={pantry} />
+                  )}
+                </>
+              )}
               <Text style={s.muted}>
                 Por que cabe:{" "}
                 {fits

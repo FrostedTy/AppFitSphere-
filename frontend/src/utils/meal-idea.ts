@@ -1,5 +1,6 @@
 import { normalize } from "./analysis.ts";
 import { regional } from "./foods.ts";
+import type { HomeMatch } from "./home-match.ts";
 import { isLowGoal, macroKeys, recents, sameDish, totals, type Dish, type Favorite, type Goals, type Kind, type Macro, type Meal } from "./meals.ts";
 
 export const MAX_WORDS = 30,
@@ -15,7 +16,7 @@ const singular = (word: string) => {
     .replace(/([aeou])is$/, "$1l");
   return regional[one] ?? (one === word && word.length > 3 ? word.replace(/s$/, "") : one);
 };
-const words = (text: string) =>
+export const words = (text: string) =>
   normalize(text)
     .split(/[^a-z0-9]+/)
     .filter(Boolean)
@@ -58,10 +59,14 @@ export type Idea = {
   // Goals that could not be checked, because the meal or the day lacks the value.
   unchecked: Macro[];
   proteinOver: number | null;
+  // Present only when the person asked to use the list of what is at home.
+  home?: HomeMatch;
 };
 export type Ideas = { avoided: number } & (
   | { status: "goals" | "low" | "empty" | "none" }
   | { status: "reached" | "incomplete"; keys: Macro[] }
+  // Some meals fit, but none has a name of the list. "past" was left out by the date the person typed.
+  | { status: "home"; past: HomeMatch["past"] }
   | { status: "ok"; ideas: Idea[] }
 );
 const usual = (hour: number): Kind | null =>
@@ -79,6 +84,8 @@ export function mealIdeas(
   }: { rows: Meal[]; favorites: Favorite[]; goals?: Goals; avoid?: string[]; lowGoal?: number | null },
   eaten: Meal[],
   hour: number,
+  // Chooses among what already fits. It never brings back a meal that was left out.
+  home?: (name: string) => HomeMatch,
 ): Ideas {
   const asked = ceilings.filter((k) => goals?.[k]);
   if (!asked.length) return { status: "goals", avoided: 0 };
@@ -107,8 +114,12 @@ export function mealIdeas(
       goals!.proteinGrams && !unchecked.includes("proteinGrams") ? round(dish.proteinGrams! - left("proteinGrams")) : 0;
     const idea: Idea = { dish, favorite: i < favorites.length, fits, unchecked, proteinOver: over > 0 ? over : null };
     // What was not eaten today first, then fully checked, the usual meal of this hour, favorites and the latest.
+    if (home) idea.home = home(dish.name!);
     const order = [
       +eaten.some((x) => sameDish(x, dish)),
+      // With the list, the fewest foods not found and then the most found.
+      idea.home ? idea.home.missing.length + idea.home.past.length : 0,
+      idea.home ? -idea.home.found.length : 0,
       unchecked.length,
       +!(now && dish.kind === now),
       +!idea.favorite,
@@ -117,9 +128,12 @@ export function mealIdeas(
     return [{ idea, order }];
   });
   if (!ideas.length) return { status: "none", avoided };
-  ideas.sort((a, b) => {
+  const usable = home ? ideas.filter((x) => x.idea.home!.found.length) : ideas;
+  if (!usable.length)
+    return { status: "home", avoided, past: [...new Set(ideas.flatMap((x) => x.idea.home!.past))] };
+  usable.sort((a, b) => {
     const at = a.order.findIndex((x, i) => x !== b.order[i]);
     return at < 0 ? 0 : a.order[at] - b.order[at];
   });
-  return { status: "ok", avoided, ideas: ideas.slice(0, LIMIT).map((x) => x.idea) };
+  return { status: "ok", avoided, ideas: usable.slice(0, LIMIT).map((x) => x.idea) };
 }

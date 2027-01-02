@@ -1,6 +1,6 @@
 # Etapa 16 • Geladeira inteligente, plano
 
-Situação em 02/01/2027: **parte 1 aprovada pelo responsável e pronta só no código**, sem teste em celular. As partes 2 e 3 não começaram. Nada foi enviado a uma IA e nada foi contratado. Não substitui revisão jurídica nem de profissionais.
+Situação em 02/01/2027: **partes 1 e 2 aprovadas pelo responsável e prontas só no código**, sem teste em celular. A parte 3 não começou. Nada foi enviado a uma IA e nada foi contratado. Não substitui revisão jurídica nem de profissionais.
 
 ## Recomendação
 
@@ -84,6 +84,21 @@ Não encontrei um estudo que meça o Gemini com fotos reais de geladeira. Por is
 - Tocar em um item ligado à TACO abre o rascunho do diário com esse alimento. A quantidade é da pessoa, e nada é salvo sozinho.
 - O aviso fixo continua: isso não protege contra alergia.
 
+**Como ficou (só no código)**
+
+- A opção vem desligada a cada abertura da tela. Ligada, mostra só refeições que já cabiam nas metas e têm pelo menos um nome da lista. Primeiro vêm as que têm menos itens não achados.
+- O app separa os alimentos pelo nome da refeição: vírgula, "e", "com" e "+". Nomes da tabela, que já têm vírgula, não são cortados.
+- "Arroz" conta para arroz branco, e "feijão" para feijão carioca ou preto. Integral, doce de leite, leite condensado, batata-doce e feijão preto no lugar do carioca **não** contam. Essa lista de variações é proposta minha.
+- A tela diz: "Comparei só os nomes com a sua lista. Não sei a quantidade nem se dá para preparar."
+- Item com data passada aparece como "Não contei", com um botão para ver a lista.
+- Na lista, um item ligado à TACO tem "Pôr no diário". Ele abre o alimento com a quantidade vazia, e a lista não muda ao salvar. Item com data passada não mostra esse botão.
+- Ao ligar um item à tabela, o mesmo alimento vem primeiro: para "leite", leite de vaca antes de leite condensado.
+- Uma refeição chamada só "Almoço" não traz alimentos no nome, então nada é achado.
+
+**Evidência:** 123 testes da API e 260 do app; TypeScript; exportações Android e web. Cada um dos 597 alimentos da tabela foi comparado com a própria lista e com nomes comuns. Na versão web, com contas fictícias: ideia sem servidor, lista vazia, item com data passada, palavra evitada, item para o diário, reenvio e letra 60% maior sem cortes. **Falta conferir em Android real.**
+
+**Banco e API:** não mudam nesta parte.
+
 ## Parte 3: foto com IA
 
 Seria feita com IA simulada e ficaria **desligada**.
@@ -151,6 +166,6 @@ Isso atende à linha 16 da [matriz de aceite](FIT_SPHERE_ACCEPTANCE.md): identif
 ## Decisões do responsável
 
 1. Parte 1, com os três locais e o aviso de 3 dias antes da data: aprovada em 02/01/2027.
-2. Aprovar a parte 2, usar a lista na ideia de refeição.
+2. Parte 2, usar a lista na ideia de refeição: aprovada em 02/01/2027.
 3. Revisão das frases de segurança dos alimentos por um profissional, antes do lançamento.
 4. Deixar a foto para depois do teste da IA de refeições. É o que recomendo: a chave, a cota e a idade mínima são as mesmas.

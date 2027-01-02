@@ -6,7 +6,7 @@ import { localTime } from "../utils/body";
 import type { Lookup } from "../utils/barcode";
 import { appended } from "../utils/dictation";
 import { isAi, untouched, withEstimate, type Estimate } from "../utils/estimate";
-import { adjustedFrom, originOf, sourceOf, type Item } from "../utils/foods";
+import { adjustedFrom, originOf, sourceOf, type Food, type Item } from "../utils/foods";
 import {
   dishOf,
   draftOf,
@@ -33,6 +33,7 @@ import { Btn, Field, s } from "./PlanEditor";
 export function MealEditor({
   meal,
   copy,
+  food,
   day,
   rows,
   favorites,
@@ -44,6 +45,8 @@ export function MealEditor({
   // An existing meal to correct, or one to repeat as a new record.
   meal?: Meal;
   copy?: Meal | Favorite;
+  // A food from the table to start with. The person still types the amount.
+  food?: Food;
   day: string;
   rows: Meal[];
   favorites: Favorite[];
@@ -61,8 +64,9 @@ export function MealEditor({
   const [error, fail] = useState("");
   const [leaving, leave] = useState(false);
   const [listening, listen] = useState(false);
-  const [step, go] = useState<"meal" | "foods" | "ai">("meal"),
-    [items, setItems] = useState<Item[]>([]),
+  const [step, go] = useState<"meal" | "foods" | "ai">(food ? "foods" : "meal"),
+    [start] = useState<Item[]>(food ? [{ key: 1, food, grams: "" }] : []),
+    [items, setItems] = useState(start),
     // What the search filled in last. Used to tell the origin and not to replace a name typed by hand.
     [given, give] = useState<(Omit<Dish, "kind"> & { source: Source }) | null>(null);
   const [request, ask] = useState<EstimateRequest>({ description: "", photo: null }),
@@ -102,7 +106,7 @@ export function MealEditor({
   };
   const back = () => {
     if (step !== "meal") return go("meal");
-    const pending = (!!items.length && !given) || !!request.photo || (!!request.description.trim() && request.description !== first.name);
+    const pending = (!!items.length && items !== start && !given) || !!request.photo || (!!request.description.trim() && request.description !== first.name);
     if (!leaving && (pending || JSON.stringify(draft) !== JSON.stringify(first))) leave(true);
     else close();
   };

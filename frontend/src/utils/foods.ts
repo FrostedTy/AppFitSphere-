@@ -30,8 +30,8 @@ const index = foods.map((food) => ({
   raw: /\bcrua?\b/.test(food.name),
 }));
 const ignored = new Set(["de", "da", "do", "das", "dos", "com", "e", "em", "a", "o"]);
-// Regional names for foods that the table lists under another one.
-export const regional: Record<string, string> = {
+// Regional names for foods that the table lists under another one. Without a prototype, so a typed "constructor" is just a word.
+export const regional: Record<string, string> = Object.assign(Object.create(null), {
   aipim: "mandioca",
   macaxeira: "mandioca",
   mexerica: "tangerina",
@@ -39,7 +39,7 @@ export const regional: Record<string, string> = {
   jerimum: "abobora",
   mussarela: "mozarela",
   mucarela: "mozarela",
-};
+});
 // "cozida" also finds "cozido", and "ovos" finds "ovo".
 export const stem = (word: string) => {
   const one = word.length > 3 ? word.replace(/s$/, "") : word;

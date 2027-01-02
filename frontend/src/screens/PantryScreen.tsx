@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { BackHandler, Keyboard, ScrollView, Text, View } from "react-native";
 import { Dictate } from "../components/Dictate";
+import { MealEditor } from "../components/MealEditor";
 import { Btn, Field, s } from "../components/PlanEditor";
 import type { TrainingService } from "../services/training";
 import { colors as c } from "../theme";
 import { appended } from "../utils/dictation";
-import { credit, foods, searchFoods } from "../utils/foods";
-import { dayOf, macroKeys, macros } from "../utils/meals";
+import { credit, foods, type Food } from "../utils/foods";
+import { linkable } from "../utils/home-match";
+import { completeNote, dayOf, macroKeys, macros } from "../utils/meals";
 import {
   amountText,
   atHome,
@@ -48,7 +50,7 @@ const unitList = (Object.keys(units) as Unit[]).map((k): [Unit, string] => [k, k
 
 function FoodLink({ draft, set }: { draft: Draft; set: (x: Partial<Draft>) => void }) {
   const linked = foods.find((x) => x.id === draft.foodId);
-  const { exact, rows } = linked ? { exact: false, rows: [] } : searchFoods(draft.name, 3);
+  const { exact, rows } = linked ? { exact: false, rows: [] } : linkable(draft.name);
   if (!linked && (!exact || !rows.length)) return null;
   return (
     <View style={{ gap: 8 }}>
@@ -152,6 +154,7 @@ function Line({
   refused,
   finish,
   edit,
+  eat,
 }: {
   item: Item;
   today: string;
@@ -159,6 +162,8 @@ function Line({
   refused?: string;
   finish: () => void;
   edit: () => void;
+  // Only for an item linked to the table.
+  eat?: () => void;
 }) {
   const label = labelState(item.labelDate, today),
     amount = amountText(item);
@@ -175,6 +180,8 @@ function Line({
       <View style={s.row}>
         <Btn t="Acabou" label={"Acabou: " + item.name} go={finish} />
         <Btn t="Editar" label={"Editar " + item.name} go={edit} />
+        {/* A past date does not count as available. */}
+        {eat && !label.past && <Btn t="Pôr no diário" label={"Pôr no diário: " + item.name} go={eat} />}
       </View>
     </View>
   );
@@ -191,7 +198,8 @@ export function PantryScreen({ db, back }: { db: TrainingService; back: () => vo
     [query, search] = useState("");
   const [editing, edit] = useState<Item | null>(null),
     [dirty, touch] = useState(false),
-    [leaving, leave] = useState(false);
+    [leaving, leave] = useState(false),
+    [eating, eat] = useState<Food | null>(null);
   const [message, say] = useState(""),
     [undo, offer] = useState<Item | null>(null),
     [error, fail] = useState(""),
@@ -226,15 +234,20 @@ export function PantryScreen({ db, back }: { db: TrainingService; back: () => vo
     offer(null);
     fail("");
   };
+  // This screen stays mounted, so an open editor would still be there on the next visit.
+  const drop = () => {
+    type("");
+    close();
+    leave(false);
+    quiet();
+    back();
+  };
   const exit = () => {
     Keyboard.dismiss();
     if (unsaved && !leaving) {
       leave(true);
       scroll.current?.scrollTo({ y: 0, animated: false });
-    } else {
-      quiet();
-      back();
-    }
+    } else drop();
   };
   useEffect(() => {
     const handler = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -286,8 +299,9 @@ export function PantryScreen({ db, back }: { db: TrainingService; back: () => vo
       includeRepeated(false);
     }
   };
-  const line = (item: Item, withPlace = false) =>
-    editing?.id === item.id ? (
+  const line = (item: Item, withPlace = false) => {
+    const linked = foods.find((x) => x.id === item.foodId);
+    return editing?.id === item.id ? (
       <Editor
         key={item.id}
         item={editing}
@@ -317,8 +331,10 @@ export function PantryScreen({ db, back }: { db: TrainingService; back: () => vo
           touch(false);
           edit(item);
         }}
+        eat={linked && (() => eat(linked))}
       />
     );
+  };
   const found = items.filter((x) => !query.trim() || matches(x, query));
   const groups = placeKeys
     .filter((k) => shown === "all" || shown === k)
@@ -346,13 +362,7 @@ export function PantryScreen({ db, back }: { db: TrainingService; back: () => vo
               <Btn
                 t="Sair sem salvar"
                 danger
-                go={() => {
-                  type("");
-                  close();
-                  leave(false);
-                  quiet();
-                  back();
-                }}
+                go={drop}
               />
             </View>
           </View>
@@ -500,6 +510,22 @@ export function PantryScreen({ db, back }: { db: TrainingService; back: () => vo
           </Text>
         </View>
       </ScrollView>
+      {eating && (
+        <MealEditor
+          food={eating}
+          day={today}
+          rows={db.meals.read().rows}
+          favorites={db.meals.read().favorites}
+          close={() => eat(null)}
+          save={(dish, at, source, adjusted) => {
+            // Errors stay inside the editor, with what was typed.
+            db.meals.add(dish, at, source, adjusted);
+            eat(null);
+            quiet();
+            say("Refeição salva no diário. Sua lista não mudou." + completeNote(db.meals.read().completeDays, [dayOf(at)]));
+          }}
+        />
+      )}
     </View>
   );
 }

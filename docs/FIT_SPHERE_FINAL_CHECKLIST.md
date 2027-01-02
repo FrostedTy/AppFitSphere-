@@ -13,7 +13,7 @@ Situação: 9 de 73 cenários aprovados, 6 deles críticos. Restam 28 dos 34 cr�
 - [ ] Código de barras com a câmera, depois de ligar a consulta.
 - [ ] **Sugestão de ficha**, depois de ligar o recurso e gerar um novo APK: montar com o perfil, trocar, usar o Voltar do Android, salvar inativa, abrir no editor e ficar sem internet.
 - [ ] **Sugestão de carga**, depois de ligar o recurso e gerar um novo APK: usar hoje em modo avião, salvar na ficha, desfazer, recusar, corrigir o aumento e ver a lista ao finalizar.
-- [ ] **O que tenho em casa**, no próximo APK: ditar vários itens dizendo "vírgula", guardar e tirar em modo avião, fechar à força, desfazer e conferir o botão Voltar com algo digitado.
+- [ ] **O que tenho em casa**, no próximo APK: ditar vários itens dizendo "vírgula", guardar e tirar em modo avião, fechar à força, desfazer e conferir o botão Voltar com algo digitado. Em "O que cabe agora?", ligar "Com o que tenho em casa", conferir o que foi achado e pôr um item no diário.
 - [ ] **Semana**, com o mesmo recurso ligado: encaixar um treino perdido em modo avião, pular, trocar o dia, desfazer e conferir os lembretes.
 - [ ] **Aprender**, em um novo APK da Beta: abrir aulas em modo avião, abrir uma fonte, usar o Voltar do Android, leitor de tela, letra grande e "Já li" com duas contas.
 - [ ] **Pergunte ao Fit Sphere**, no mesmo APK: perguntar em modo avião, ditar uma pergunta, conferir a resposta sobre o próprio diário, usar o Voltar do Android e o leitor de tela.
