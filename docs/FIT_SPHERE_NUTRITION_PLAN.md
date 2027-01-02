@@ -194,7 +194,7 @@ Plano detalhado, com custos e partes: [IA com revisão e voz](FIT_SPHERE_MEAL_AI
 
 ## Fora desta etapa
 
-Metas calculadas e nutrição adaptativa (14), geladeira e ingredientes por foto (16), receitas, planejamento e lista de compras (17).
+Metas calculadas e [nutrição adaptativa](FIT_SPHERE_ADAPTIVE_NUTRITION_PLAN.md) (14), geladeira e ingredientes por foto (16), receitas, planejamento e lista de compras (17).
 
 ## Decisões do responsável
 

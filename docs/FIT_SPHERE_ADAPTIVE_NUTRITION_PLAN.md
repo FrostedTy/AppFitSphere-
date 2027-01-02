@@ -1,0 +1,148 @@
+# Etapa 14 • Nutrição adaptativa, plano
+
+Situação em 01/01/2027: **plano à espera de aprovação. Nenhum código mudou.** Não substitui revisão de nutricionista nem jurídica.
+
+## Recomendação
+
+Começar pela **parte 1**, a semana alimentar. Ela mostra se as metas que a pessoa escolheu combinam com o que ela registra, sem calcular meta nova e sem usar o peso. As partes seguintes dependem dela, porque uma sugestão feita com dias pela metade sairia errada.
+
+| Parte | O que a pessoa ganha | Banco | Depende de |
+| --- | --- | --- | --- |
+| 1. Semana alimentar | Marcar o dia como completo e comparar a média com as próprias metas | Migração | Sua aprovação |
+| 2. Ideia de refeição | Ver quais das próprias refeições cabem no que falta do dia | Migração | Parte 1 |
+| 3. Ajuste de calorias pelo peso | Sugestão pequena, com motivo e confirmação | Migração | Autorização nova da pessoa. Público só depois do nutricionista |
+| 4. Documento para nutricionista | Regras e exemplos em um só lugar | Não muda | Partes 1 a 3 |
+
+As partes 1 a 3 são regras fixas, sem IA e sem custo por uso. Cada uma é aprovada, testada e enviada em separado. Nenhuma gera APK nem atualiza a Beta.
+
+## O que já existe
+
+- Diário com calorias e macronutrientes, em que valor não informado nunca vira zero.
+- Metas digitadas pela pessoa, sem sugestão do app.
+- Refeições recentes e favoritas, tabela TACO e uso sem internet.
+- Peso, com autorização própria.
+
+**O que falta:** o app não sabe se o dia foi registrado por inteiro. Também não guarda altura, idade nem sexo, e o objetivo do perfil trata só de treino.
+
+## O que as fontes dizem
+
+Li os resumos, não os artigos completos.
+
+| Fonte | O que encontrou | O que muda no plano |
+| --- | --- | --- |
+| [Revisão de 59 estudos](https://pubmed.ncbi.nlm.nih.gov/31920966/) e [meta-análise de 31](https://pubmed.ncbi.nlm.nih.gov/33564834/) | As pessoas registram menos do que comem. Na segunda, a diferença média ficou entre cerca de 315 e 820 kcal por dia, conforme o método | Nunca tratar a média registrada como o que a pessoa realmente come |
+| [Fórmula de Mifflin-St Jeor](https://pubmed.ncbi.nlm.nih.gov/2305711/) e [revisão das fórmulas](https://pubmed.ncbi.nlm.nih.gov/15883556/) | É a que mais acerta entre as comparadas, mas pode errar bastante em uma pessoa. Pede peso, altura, idade e sexo | Não usar fórmula agora. Evita pedir três dados novos |
+| [Revisão de 49 estudos sobre proteína](https://pubmed.ncbi.nlm.nih.gov/28698222/) | Em adultos saudáveis que treinam força, acima de cerca de 1,6 g por kg por dia não houve ganho extra de massa magra | Dúvida para o nutricionista. O app não sugere proteína por enquanto |
+| [Estudo com 24 atletas de elite](https://pubmed.ncbi.nlm.nih.gov/21558571/) | Perder 0,7% do peso por semana preservou mais a massa magra do que planejar 1,4%. [Depois de um ano](https://pubmed.ncbi.nlm.nih.gov/21896944/), não houve diferença | Referência de ritmo, com pouca força para o público geral |
+| [Estudo com universitários](https://pubmed.ncbi.nlm.nih.gov/28214452/) e [com pessoas com transtorno alimentar](https://pubmed.ncbi.nlm.nih.gov/28843591/) | Contar calorias apareceu ligado a mais sintomas. Não prova causa. Um [estudo de 12 meses](https://pubmed.ncbi.nlm.nih.gov/29951219/) com adultos com obesidade não achou piora | Tudo opcional, sem culpa, sem pontos e fácil de desligar |
+
+## Parte 1: semana alimentar
+
+- **Dia completo:** um botão no diário, "Registrei tudo o que comi neste dia". Só a pessoa marca; o app não adivinha pela quantidade de refeições. Dá para desmarcar, e excluir ou mudar uma refeição avisa que o dia estava marcado.
+- **Resumo:** média das calorias e dos macronutrientes nos dias completos dos últimos 7 e 28 dias, ao lado das metas. Cada média diz quantos dias entraram.
+- **Dados insuficientes:** com menos de 4 dias completos em 7, o app mostra os dias e diz que ainda não dá para comparar.
+- **Valor não informado:** se faltar a proteína de uma refeição, aquele dia sai da média de proteína, não da de calorias.
+- **Rever a meta:** se a média ficar mais de 15% distante da meta por 2 semanas seguidas, um cartão mostra os dois números e oferece "Editar minhas metas" ou "Deixar como está". O app **não preenche** um número e não diz qual dos dois está certo.
+- **Recusar:** o cartão some por 4 semanas. Há também "Não mostrar mais".
+- Funciona sem internet, com a mesma fila do diário.
+
+**Banco:** uma tabela pequena com a pessoa e o dia marcado. Ela entra em "Baixar meus dados" e na exclusão da conta.
+
+## Parte 2: ideia de refeição
+
+- A pessoa toca em "O que cabe agora?". O app compara o que falta das metas com as **refeições que ela já registrou ou favoritou** e mostra até 3, com os valores e o motivo.
+- Tocar em uma ideia abre o rascunho do diário, editável. Nada é salvo sozinho.
+- O app não inventa receita, não monta dieta e não manda comer menos. Se a meta do dia já foi atingida, ele não sugere compensar.
+- **Alimentos a evitar:** a pessoa pode marcar palavras, como "camarão", sem dizer o motivo. As refeições com essas palavras saem das ideias.
+- **Aviso fixo:** isso não protege contra alergia. O app lê só o texto registrado e não conhece todos os ingredientes.
+- Sem metas ou sem refeições anteriores, o app explica o que falta. Funciona sem internet e sem IA.
+
+Receitas, cardápio da semana e lista de compras continuam na Etapa 17.
+
+## Parte 3: ajuste de calorias pelo peso
+
+É a parte mais delicada. Seria feita **desligada no servidor** e só chegaria ao público depois do parecer do nutricionista.
+
+**Autorização nova.** A autorização atual permite guardar o peso "para mostrar minha evolução", não para calcular calorias. Seria preciso um texto próprio, separado, que a pessoa possa retirar quando quiser. Recusar não muda nada no resto do app.
+
+**Como funcionaria**
+
+1. A pessoa escolhe a intenção: manter, ganhar devagar ou perder devagar.
+2. O app olha 14 dias e exige ao menos 10 dias completos e 3 pesagens em cada semana. Sem isso, só diz o que falta.
+3. Compara a média de peso da primeira semana com a da segunda. Uma pesagem isolada não conta.
+4. Mostra uma sugestão com o motivo. A pessoa aceita, edita ou recusa, e pode desfazer.
+
+| Intenção | Variação do peso por semana | Sugestão |
+| --- | --- | --- |
+| Manter | Até 0,25% para cima ou para baixo | Manter a meta |
+| Manter | Fora dessa faixa | Um passo para compensar |
+| Ganhar devagar | De 0,1% a 0,25% para cima | Manter a meta |
+| Perder devagar | De 0,25% a 0,5% para baixo | Manter a meta |
+| Ganhar ou perder devagar | Fora da faixa | Um passo para aproximar dela |
+| Qualquer uma | Queda acima de 0,7% | Nunca sugere menos. Oferece um passo para cima e recomenda um profissional |
+
+- **Um passo:** 5% da meta atual, arredondado para 50 kcal, com máximo de 150 kcal. Depois de uma mudança, espera mais 14 dias.
+- **Sem meta de calorias:** a pessoa define a própria meta antes. O app não propõe um número inicial.
+- **Mínimo:** enquanto o nutricionista não definir um limite, o app **não sugere reduzir calorias**. Ele só mostra a tendência.
+
+Os percentuais, os prazos e o tamanho do passo são **proposta minha**. Nenhuma fonte acima define esses números.
+
+**Quem não deve usar:** menores de 18 anos, grávidas, quem amamenta, quem tem ou teve transtorno alimentar e quem segue dieta por orientação de saúde. O app mostraria a lista e pediria uma confirmação geral de que nada dela se aplica. Ele não perguntaria nem guardaria qual item se aplica.
+
+**Limite conhecido:** se a pessoa registra sempre um pouco a menos, o ajuste pelo peso ainda pode funcionar, porque o app compara a pessoa com ela mesma. Se o registro muda de uma semana para outra, a sugestão pode sair errada. Água, sal, ciclo menstrual e mudança de treino também mexem com o peso.
+
+## Parte 4: documento para nutricionista
+
+Mesmo formato do documento da Educação Física, em um arquivo separado: cada regra e exemplo com espaço para aprovar ou corrigir. Perguntas já abertas:
+
+1. Qual o mínimo de calorias, e ele exige altura, idade e sexo?
+2. As faixas, os prazos e o passo da parte 3 servem?
+3. O app deve sugerir proteína por peso? Para quem?
+4. O desvio de 15% e os 4 dias completos da parte 1 servem?
+5. Os textos podem incentivar restrição exagerada?
+6. Quem deve ser excluído, e o que o app mostra a essa pessoa?
+
+**Para a revisão jurídica:** a [Lei 8.234/1991](https://www.planalto.gov.br/ccivil_03/leis/1989_1994/l8234.htm) reserva aos nutricionistas a assistência nutricional a pessoas sadias ou enfermas em consultório e a prescrição de dietas para enfermos. Ela não fala de aplicativos. Confirmar se sugerir calorias ou refeições pode ser entendido assim.
+
+## Fora desta etapa
+
+- IA para decidir metas ou refeições.
+- Jejum, dietas com nome, suplementos, remédios e exames.
+- Usar sono, check-in, relógio ou gasto do treino para mudar a comida.
+- Nota alimentar, sequência de dias, ranking ou comparação com outras pessoas.
+- Meta de água sugerida.
+
+## Privacidade
+
+- O diário pode revelar informação de saúde. A dúvida já está no [rascunho da política](FIT_SPHERE_PRIVACY_POLICY_DRAFT.md).
+- Partes 1 e 2 não usam peso nem enviam nada a terceiros.
+- A palavra a evitar também pode sugerir alergia ou religião. Entra na revisão jurídica, em "Baixar meus dados" e na exclusão da conta.
+- Retirar a autorização da parte 3 para as sugestões na hora e permite apagar o histórico delas.
+
+## Riscos
+
+| Risco | Resposta |
+| --- | --- |
+| Dia incompleto marcado como completo | Mostrar quantos dias entraram e permitir corrigir |
+| Incentivar restrição | Sem elogio por comer menos, sem compensação e sem redução antes do parecer |
+| Meta mudada em dois aparelhos | Manter a regra atual: vale a mudança mais recente, e a sugestão antiga é descartada |
+| Confiar demais no número | Dizer sempre de onde veio e que é aproximado |
+| Ampliar a nutrição antes de aprovar os treinos | A regra do projeto dá prioridade aos treinos. Cada parte só começa com a sua autorização |
+
+## Aceite
+
+- Dia não marcado nunca entra na média, e valor ausente nunca vira zero.
+- Nenhuma meta muda sem um toque de confirmação.
+- Com poucos dados, o app diz o que falta e não sugere.
+- Refeição com palavra a evitar não aparece nas ideias, com ou sem acento.
+- Sem a autorização da parte 3, o peso não é lido para esse fim.
+- Queda rápida de peso nunca gera sugestão de comer menos.
+- Uma pessoa não vê nem altera os dados de outra. Os apps já instalados continuam funcionando.
+- Tudo funciona em modo avião e não duplica ao voltar a internet.
+- Conferência em Android real e parecer do nutricionista antes do lançamento.
+
+## Decisões do responsável
+
+1. Aprovar o plano e começar pela parte 1.
+2. Aceitar que o app não sugira reduzir calorias antes do parecer do nutricionista.
+3. Escolher o nutricionista. Pode ficar para quando o documento estiver pronto.

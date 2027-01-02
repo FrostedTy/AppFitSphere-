@@ -23,7 +23,7 @@ Este plano substitui a sequência anterior de 24 etapas. Situação em 31/12/202
 
 12. Fit Sphere Intelligence, motor central de personalização e geração inteligente de treinos. [Plano](FIT_SPHERE_WORKOUT_GENERATION_PLAN.md) aprovado em 01/01/2027. As partes 1 e 2, com regras sem IA, exercícios para casa e a tela da sugestão, estão prontas só no código e desligadas. O documento da revisão profissional está pronto. Faltam o parecer do profissional e a IA opcional.
 13. Treinamento adaptativo, progressão e planejamento inteligente da rotina. [Plano](FIT_SPHERE_TRAINING_PROGRESSION_PLAN.md) aprovado em 01/01/2027. As partes 1, 2 e 3, com as regras da carga, a tela para usar hoje, salvar na ficha e desfazer, e a semana, para encaixar treino perdido e trocar o dia, estão prontas só no código e desligadas. As regras e exemplos foram incluídos no documento de revisão da Etapa 12. Faltam o parecer do profissional e o teste no celular.
-14. Nutrição adaptativa.
+14. Nutrição adaptativa. [Plano](FIT_SPHERE_ADAPTIVE_NUTRITION_PLAN.md) escrito em 01/01/2027, à espera de aprovação. Nenhum código mudou.
 15. Assistente pessoal Fit Sphere AI e Fit Sphere Academy.
 16. Geladeira inteligente e reconhecimento de ingredientes.
 17. Receitas, planejamento alimentar e lista de compras inteligente.
