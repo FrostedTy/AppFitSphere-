@@ -1,10 +1,10 @@
 # Atualização do banco e da API da Beta
 
-Este arquivo tem duas partes: a [próxima atualização](#próxima-atualização-beta-6), ensaiada e ainda não executada, e a [anterior](#atualização-de-31122026-beta-5), já feita.
+Este arquivo tem duas partes: a [próxima atualização](#próxima-atualização-beta-6), com os passos 1 a 3 feitos, e a [anterior](#atualização-de-31122026-beta-5), já feita.
 
 ## Próxima atualização (Beta 6)
 
-Situação em 02/01/2027: **ensaiada só no computador. Nada foi mudado na Beta, e cada passo abaixo depende de autorização.**
+Situação em 02/01/2027: **passos 1 a 3 feitos com autorização. O banco principal e a API da Beta não mudaram. Os passos 4 a 10 dependem de nova autorização.**
 
 ### O que muda
 
@@ -30,7 +30,22 @@ PostgreSQL 17 local, contas fictícias, código da Beta 5 (`24cd837`) e código 
 | Volta à API antiga | Funciona mesmo depois de usar lista de casa e troca de dia. Ao retornar à nova, nada se perdeu |
 | Teste remoto ampliado | Passou com as sugestões desligadas e ligadas, e apagou as contas que criou |
 
-**Não foi coberto:** PostgreSQL 18 e os dados reais, que o passo 3 confere na Beta; o Android; e fotos, microfone e lembretes, que dependem do aparelho.
+### Resultado na cópia temporária (passos 1 a 3)
+
+PostgreSQL 18.7, com os dados reais da Beta em um banco temporário do Neon.
+
+| Conferência | Resultado |
+| --- | --- |
+| Cópia guardada | `antes-da-beta-6`, de 02/01/2027, 15:46 UTC. A `antes-da-beta-5` foi apagada com autorização. O banco temporário serviu de cópia durante a troca |
+| Migrações | De 15 para 23, sem falha. Estrutura igual à do código |
+| Dados antigos | Idênticos nas 22 tabelas |
+| Catálogo | 22 novos e 356 sem mudança. Repetir não muda nada |
+| Teste completo | A API nova, rodando no computador com o banco temporário, passou com as sugestões desligadas e ligadas. As contas fictícias foram apagadas e os dados ficaram iguais |
+| Depois | Banco temporário apagado. Banco principal com 15 migrações, 356 exercícios e a mesma quantidade de registros |
+
+O que for registrado na Beta depois desse horário não está na cópia. Se o passo 4 demorar, avaliar uma cópia nova, também com autorização.
+
+**Não foi coberto:** a API antiga com o banco novo no PostgreSQL 18, que o passo 5 confere; o servidor publicado da Beta; o Android; e fotos, microfone e lembretes, que dependem do aparelho.
 
 ### Passo a passo
 
@@ -38,18 +53,18 @@ Parar na primeira falha. Não usar o app durante os passos 4 a 8.
 
 | # | Ação | Como saber que deu certo |
 | --- | --- | --- |
-| 1 | Conferir o que está no ar | 15 migrações, commit da API e 356 exercícios |
-| 2 | Guardar uma cópia do banco | O plano gratuito permite uma só. **Apagar antes a `antes-da-beta-5`, com autorização própria**, e criar a nova em seguida |
-| 3 | Aplicar as 8 migrações e o catálogo em uma ramificação temporária | 23 migrações, 378 exercícios e dados antigos iguais |
+| 1 | Conferir o que está no ar | **Feito no banco**, e o commit da API fica para o passo 6. 15 migrações, commit da API e 356 exercícios |
+| 2 | Guardar uma cópia do banco | **Feito.** O plano gratuito permite uma só, então a troca apagou a `antes-da-beta-5` |
+| 3 | Aplicar as 8 migrações e o catálogo em uma ramificação temporária | **Feito.** 23 migrações, 378 exercícios e dados antigos iguais |
 | 4 | Aplicar as migrações no banco da Beta | As mesmas conferências |
 | 5 | Conferir a API antiga com o banco novo | `/health` e um login fictício |
 | 6 | Publicar a API nova só no serviço da Beta | Serviço no ar com o commit exato |
 | 7 | Importar o catálogo | 22 novos e 356 sem mudança |
 | 8 | Rodar o teste remoto ampliado | `node --experimental-strip-types scripts/beta-smoke.mjs --synthetic-beta`. Se as sugestões forem ligadas, rodar de novo com `--with-suggestions` |
-| 9 | Apagar só a ramificação temporária e conferir a produção | Dados antigos iguais e produção sem mudança |
+| 9 | Conferir a produção | A ramificação temporária já foi apagada. Dados antigos iguais e produção sem mudança |
 | 10 | Gerar o APK, com autorização própria | Conferência do arquivo e instalação por cima da Beta 5 |
 
-**Se algo der errado:** até o passo 3, nada mudou no banco principal. Depois do 4, voltar a API para a versão anterior, que funciona com o banco novo. Restaurar a cópia apagaria o que foi registrado depois dela e exige nova autorização. Entre apagar a cópia antiga e criar a nova, resta só o histórico automático de 6 horas.
+**Se algo der errado:** até o passo 3, nada mudou no banco principal. Depois do 4, voltar a API para a versão anterior, que funciona com o banco novo. Restaurar a cópia apagaria o que foi registrado depois dela e exige nova autorização.
 
 ## Atualização de 31/12/2026 (Beta 5)
 
