@@ -41,7 +41,7 @@ export const regional: Record<string, string> = {
   mucarela: "mozarela",
 };
 // "cozida" also finds "cozido", and "ovos" finds "ovo".
-const stem = (word: string) => {
+export const stem = (word: string) => {
   const one = word.length > 3 ? word.replace(/s$/, "") : word;
   return one.length > 4 ? one.replace(/[ao]$/, "") : one;
 };

@@ -39,7 +39,7 @@ function SourceLine({ source }: { source: Source }) {
   );
 }
 
-function Reading({
+export function Reading({
   lesson: x,
   read,
   mark,
@@ -123,6 +123,8 @@ export function LearnScreen({ db, back, go }: { db: TrainingService; back: () =>
     });
     return () => handler.remove();
   });
+  // Runs each time the screen comes back into view: a lesson can also be marked from the questions.
+  useEffect(() => update(db.lessons.read()), [db]);
   function mark(x: Lesson) {
     try {
       update(db.lessons.toggle(x));

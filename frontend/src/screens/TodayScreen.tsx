@@ -3,12 +3,9 @@ import { AppState, ScrollView, Text, View } from "react-native";
 import { careNote } from "../components/CheckIn";
 import { Btn, s } from "../components/PlanEditor";
 import { colors as c } from "../theme";
-import { refreshHistory, savedHistory } from "../services/history";
+import { refreshHistory } from "../services/history";
+import { todaySources } from "../services/today";
 import type { TrainingService } from "../services/training";
-import { combine } from "../utils/analysis";
-import type { Cache } from "../utils/execution";
-import { dayOf } from "../utils/meals";
-import type { Plan } from "../utils/plans";
 import type { Screen } from "../utils/navigation";
 import { todaySections, type Part } from "../utils/today";
 import { unsent } from "../utils/unsent";
@@ -20,12 +17,6 @@ const links: Record<Part, { screen: Screen; label: string }> = {
   meals: { screen: "nutrition", label: "Abrir refeições no diário" },
   water: { screen: "nutrition", label: "Abrir água no diário" },
 };
-function activePlan(db: TrainingService) {
-  const last = db.read<{ plan: Plan | null }>("launch-plan");
-  if (last) return last.plan;
-  const cache = db.read<Cache>("cache");
-  return cache ? (cache.plans.find((p) => p.active && !p.archivedAt) ?? null) : undefined;
-}
 
 export function TodayScreen({
   token,
@@ -82,27 +73,7 @@ export function TodayScreen({
       state.remove();
     };
   }, [db]);
-  const today = dayOf(now),
-    history = savedHistory(db),
-    sleep = db.sleep.read(),
-    checkIn = db.checkIn.read();
-  const sections = todaySections(
-    {
-      sessions: combine(history?.items ?? [], db.list()),
-      workoutsKnown: !!history,
-      plan: activePlan(db),
-      sleep: sleep.rows,
-      // Left undefined until the account answers or the person decides on this device.
-      sleepKnown: sleep.consent !== undefined,
-      checkIn: db.checkIn.on(today),
-      checkInKnown: checkIn.consent !== undefined,
-      meals: db.meals.onDay(today),
-      water: db.meals.waterOn(today),
-      diaryKnown: db.meals.known(today),
-      goals: db.meals.read().goals,
-    },
-    now,
-  );
+  const sections = todaySections(todaySources(db, now), now);
   return (
     <View style={s.root}>
       <View style={s.bar}>

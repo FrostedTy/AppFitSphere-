@@ -31,6 +31,7 @@ import { SleepScreen } from "./src/screens/SleepScreen";
 import { CheckInScreen } from "./src/screens/CheckInScreen";
 import { RecoveryHistoryScreen } from "./src/screens/RecoveryHistoryScreen";
 import { TodayScreen } from "./src/screens/TodayScreen";
+import { AskScreen } from "./src/screens/AskScreen";
 import { LearnScreen } from "./src/screens/LearnScreen";
 import { fromPanel, ownsBack, parentOf, tabOf, type Screen } from "./src/utils/navigation";
 import { ProgressScreen } from "./src/screens/ProgressScreen";
@@ -225,8 +226,9 @@ function Member({token,user,training,screen,viaPanel,go,logout,remove,eraseLocal
  const up=()=>go(parentOf(screen,viaPanel));
  function render(name:Screen) {
   switch(name){
-    case "dashboard":return <DashboardScreen token={token} user={user} training={training} onOpenNutrition={()=>go("nutrition")} onOpenWorkouts={()=>go("workouts")} onOpenReminders={()=>go("reminders")} onProgress={()=>go("progress")} onCheckIn={()=>go("checkin")} onPanel={()=>go("panel")} onLearn={()=>go("learn")} onLogout={()=>go("profile")}/>;
+    case "dashboard":return <DashboardScreen token={token} user={user} training={training} onOpenNutrition={()=>go("nutrition")} onOpenWorkouts={()=>go("workouts")} onOpenReminders={()=>go("reminders")} onProgress={()=>go("progress")} onCheckIn={()=>go("checkin")} onPanel={()=>go("panel")} onLearn={()=>go("learn")} onAsk={()=>go("ask")} onLogout={()=>go("profile")}/>;
     case "panel":return <TodayScreen token={token} db={training} back={home} go={go}/>;
+    case "ask":return <AskScreen db={training} back={home} go={go}/>;
     case "learn":return <LearnScreen db={training} back={home} go={go}/>;
     case "workouts":return <WorkoutsScreen token={token} training={training} onBack={up} reminders={()=>go("reminders")}/>;
     case "nutrition":return <NutritionScreen token={token} db={training} onBack={up}/>;

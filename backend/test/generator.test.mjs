@@ -201,3 +201,10 @@ test("the numbers in the lessons are the ones in the rules", async () => {
   has("sets", "cerca de " + weekly[1] + " séries por semana");
   has("missed", "até " + limits.pauseDays / 7 + " semanas");
 });
+
+test("the exercises kept in the app match the catalog", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { build } = await import("../../frontend/scripts/build-exercises.mjs");
+  const saved = readFileSync(new URL("../../frontend/src/data/exercises.ts", import.meta.url), "utf8");
+  assert.ok(saved.replaceAll("\r\n", "\n") === build(catalog), "Rode: node frontend/scripts/build-exercises.mjs");
+});

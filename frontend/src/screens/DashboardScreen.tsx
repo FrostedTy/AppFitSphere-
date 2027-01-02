@@ -34,6 +34,7 @@ export function DashboardScreen({
   onCheckIn,
   onPanel,
   onLearn,
+  onAsk,
   onOpenReminders,
   onLogout
 }: {
@@ -45,6 +46,7 @@ export function DashboardScreen({
   onCheckIn: () => void;
   onPanel: () => void;
   onLearn: () => void;
+  onAsk: () => void;
   onOpenWorkouts: () => void;
   onOpenReminders: () => void;
   onLogout: () => void;
@@ -267,6 +269,7 @@ export function DashboardScreen({
           </View>
           <Pressable accessibilityRole="button" onPress={onProgress} style={[styles.weightCard,{marginBottom:12}]}><Text style={styles.kicker}>MINHA EVOLUÇÃO   ↗</Text><Text style={styles.actionTitle}>Histórico, recordes e Fit Sphere Body</Text></Pressable>
           {!!availableLessons.length && <Pressable accessibilityRole="button" onPress={onLearn} style={({ pressed }) => [styles.weightCard, { marginBottom: 12 }, pressed && styles.pressed]}><Text style={styles.kicker}>APRENDER   ↗</Text><Text style={styles.actionTitle}>Aulas curtas de treino, alimentação e descanso</Text></Pressable>}
+          {!!availableLessons.length && <Pressable accessibilityRole="button" onPress={onAsk} style={({ pressed }) => [styles.weightCard, { marginBottom: 12 }, pressed && styles.pressed]}><Text style={styles.kicker}>PERGUNTE AO FIT SPHERE   ↗</Text><Text style={styles.actionTitle}>Busque nas aulas, nos exercícios e nos seus registros</Text></Pressable>}
           <View style={styles.actionsRow}>
             <Pressable onPress={onOpenNutrition} style={({ pressed }) => [styles.actionCard, pressed && styles.pressed]}>
               <View style={styles.actionIconNutrition}><Text style={styles.actionIconText}>＋</Text></View>

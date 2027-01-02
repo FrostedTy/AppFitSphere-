@@ -10,11 +10,13 @@ export function Dictate({
   add,
   live,
   off,
+  label = "Ditar a refeição",
 }: {
   add: (text: string) => void;
   // Lets the screen wait for the last words before saving or sending.
   live: (listening: boolean) => void;
   off?: boolean;
+  label?: string;
 }) {
   const [state, show] = useState<Dictation>({ phase: "idle", partial: "", error: "" });
   const latest = useRef(add);
@@ -41,7 +43,7 @@ export function Dictate({
   if (!listening)
     return (
       <View style={{ gap: 8 }}>
-        <Btn t="Ditar" label="Ditar a refeição" off={off} go={() => void control.current?.start()} />
+        <Btn t="Ditar" label={label} off={off} go={() => void control.current?.start()} />
         {!!state.error && (
           <Text accessibilityLiveRegion="assertive" style={{ color: c.red, fontSize: 15 }}>
             {state.error}

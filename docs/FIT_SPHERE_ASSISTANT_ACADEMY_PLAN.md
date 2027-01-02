@@ -1,6 +1,6 @@
 # Etapa 15 • Assistente e Academy, plano
 
-Situação em 02/01/2027: **parte 1 aprovada pelo responsável e pronta no computador, com as aulas em rascunho.** Nenhum profissional revisou, e o app publicado não as mostra. As partes 2, 3 e 4 não começaram, e nada foi enviado a uma IA. Não substitui revisão jurídica nem de profissionais.
+Situação em 02/01/2027: **partes 1 e 2 aprovadas pelo responsável e prontas no computador.** As aulas e as respostas de segurança são rascunhos: nenhum profissional revisou, e o app publicado não mostra nada disso. As partes 3 e 4 não começaram, e nada foi enviado a uma IA. Não substitui revisão jurídica nem de profissionais.
 
 ## Recomendação
 
@@ -99,6 +99,28 @@ A tela se chama **"Pergunte ao Fit Sphere"**. Ela não usa o nome "AI", porque n
 - Não guarda o histórico das perguntas.
 
 **Limite honesto:** ele entende palavras, não uma conversa. Perguntas longas ou com duas ideias podem não achar nada.
+
+**Como ficou**
+
+- A busca está em `frontend/src/utils/ask.ts`, e a tela é `AskScreen`, aberta por um cartão no Início. Ela segue a mesma regra das aulas: sem aula revisada, o cartão não aparece no app publicado.
+- **Exercícios sem internet.** O catálogo só existia no servidor. Agora o app leva nome, músculo, equipamento e execução dos 378 exercícios em `frontend/src/data/exercises.ts`, gerado por `frontend/scripts/build-exercises.mjs`. Mudou o catálogo? Rode o script; um teste da API falha enquanto os dois não forem iguais. Esses textos também esperam a revisão profissional.
+- **Perguntas sobre os próprios registros:** quanto falta ou quanto já foi registrado de calorias, nutrientes e água, hoje ou ontem; última carga de um exercício; último treino; treinos da semana; treino de hoje; sono de hoje; último peso. Peso e sono só com a autorização de cada um.
+- **Acréscimo ao plano:** valores por 100 g dos alimentos da tabela TACO, que já estavam no aparelho.
+- A resposta é refeita quando a pessoa volta à tela e some quando ela sai para o Início.
+- Cada tela de destino abre no começo. A busca diz onde tocar, mas não abre a ficha ou o exercício direto.
+
+**Textos provisórios, para a parte 4**
+
+- Dor, sintomas, doenças, remédios, gravidez e lesões recebem uma só resposta, sem ler nenhum registro.
+- Comer muito pouco, pular refeições ou compensar recebe uma resposta acolhedora, sem número de calorias.
+- Pensamentos de se machucar ou morrer recebem outra, direta, com o CVV no 188. O número, a gratuidade e o funcionamento 24 horas foram conferidos no [site do CVV](https://cvv.org.br/ligue-188/) em 02/01/2027.
+- As três usam listas de palavras, que **erram**: uma frase indireta pode passar, e uma pergunta comum pode cair nelas. Por isso o aviso de saúde fica sempre no topo da tela.
+
+**Evidência em 02/01/2027**
+
+- API 122/122, app 236/236 e verificação de tipos sem erros. Exportações web e Android concluídas.
+- Ensaio no navegador com contas fictícias: 14 perguntas com o servidor desligado e nenhuma chamada de rede; resposta atualizada depois de mudar o diário; "Já li" igual nas duas telas; segunda conta sem os registros da primeira; letra 60% maior sem cortes.
+- **Não testado:** celular, leitor de tela, Voltar do Android e ditado da pergunta com fala de verdade.
 
 ## Segurança do assistente
 
