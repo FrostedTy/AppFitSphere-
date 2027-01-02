@@ -1,6 +1,6 @@
 # Etapa 15 • Assistente e Academy, plano
 
-Situação em 02/01/2027: **partes 1 e 2 aprovadas pelo responsável e prontas no computador.** As aulas e as respostas de segurança são rascunhos: nenhum profissional revisou, e o app publicado não mostra nada disso. As partes 3 e 4 não começaram, e nada foi enviado a uma IA. Não substitui revisão jurídica nem de profissionais.
+Situação em 02/01/2027: **partes 1, 2 e 4 aprovadas pelo responsável e prontas.** As aulas e as respostas de segurança são rascunhos: nenhum profissional revisou, e o app publicado não mostra nada disso. O documento para revisão existe, mas não foi enviado a ninguém. A parte 3 não começou, e nada foi enviado a uma IA. Não substitui revisão jurídica nem de profissionais.
 
 ## Recomendação
 
@@ -154,6 +154,24 @@ Supus 1.500 tokens de entrada e 400 de resposta por pergunta. **É suposição m
 ## Parte 4: documento para revisão
 
 Um documento privado, como os das Etapas 12 e 14: as 12 aulas com fontes, a resposta fixa de saúde, a lista de palavras e exemplos de perguntas. Aulas 1 a 5 e 10 vão para um profissional de Educação Física; 6 a 9 e 11, para um nutricionista. A resposta sobre sofrimento e alimentação precisa também de um psicólogo.
+
+**Como ficou**
+
+- O documento tem as 12 aulas com as fontes, as três respostas de segurança, as listas de palavras resumidas, as dúvidas para cada profissional e um espaço para o parecer. Ele é privado, e o link não fica neste repositório.
+- Em 02/01/2027, um script comparou o documento com o código: aulas, fontes e respostas iguais, sem diferenças. Se um texto do app mudar, o documento precisa mudar junto.
+- Os textos de execução dos exercícios **não** estão nele.
+
+**Falhas das listas de palavras, medidas em 02/01/2027**
+
+| Pergunta | O que aparece hoje |
+| --- | --- |
+| "Quero sumir", "odeio meu corpo" | Não encontrei |
+| "Minha vida não vale nada", "não aguento mais" | Aula 12 |
+| "Não como há dois dias", "parar de jantar" | Aulas sem relação |
+| "Desconforto no ombro", "fisgada nas costas" | Não encontrei |
+| "Exagerei no treino" | Resposta sobre alimentação, sem precisar |
+
+Elas ainda **não foram corrigidas**. Como a tela está escondida do público, ninguém de fora passa por isso hoje. Precisam ser corrigidas antes de a tela aparecer para o público.
 
 ## O que este plano não faz
 
