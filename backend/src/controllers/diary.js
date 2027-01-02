@@ -42,7 +42,7 @@ export const readDiary = asyncHandler(async (req, res) => {
   const { from, to } = parseOrThrow(range, req.query, "Período inválido.");
   const { userId } = req.auth;
   const where = { userId, consumedAt: { gte: new Date(from), lt: new Date(to) } };
-  const [meals, favorites, water, user] = await Promise.all([
+  const [meals, favorites, water, completeDays, user] = await Promise.all([
     prisma.meal.findMany({
       where,
       orderBy: [{ consumedAt: "desc" }, { id: "desc" }],
@@ -53,9 +53,15 @@ export const readDiary = asyncHandler(async (req, res) => {
       orderBy: [{ consumedAt: "desc" }, { id: "desc" }],
       select: { id: true, ml: true, consumedAt: true },
     }),
+    prisma.completeDay.findMany({
+      // One day of margin on each side, because these are local days. The app keeps only the ones it asked for.
+      where: { userId, complete: true, day: { gte: new Date(Date.parse(from) - DAY), lte: new Date(Date.parse(to) + DAY) } },
+      orderBy: { day: "asc" },
+      select: { day: true },
+    }),
     prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      select: Object.fromEntries(Object.values(goalColumns).map((k) => [k, true])),
+      select: { goalsSetAt: true, ...Object.fromEntries(Object.values(goalColumns).map((k) => [k, true])) },
     }),
   ]);
   res.json({
@@ -63,6 +69,8 @@ export const readDiary = asyncHandler(async (req, res) => {
     favorites: favorites.map(favorite),
     water,
     goals: Object.fromEntries(Object.entries(goalColumns).map(([k, column]) => [k, Number(user[column]) || null])),
+    goalsAt: user.goalsSetAt,
+    completeDays: completeDays.map((x) => x.day.toISOString().slice(0, 10)),
     // Lets the app hide the estimate when this server has no AI.
     analysis: env.NUTRITION_AI_MODE === "mock" || !!env.GEMINI_API_KEY,
     // The same for the barcode lookup.
@@ -113,6 +121,16 @@ const change = z.discriminatedUnion("action", [
   z
     .object({
       ...keys,
+      action: z.literal("day"),
+      // The person's local day. The tolerance covers other time zones and a fast device clock.
+      day: z.string().date().refine((x) => Date.parse(x) <= Date.now() + 2 * DAY),
+      complete: z.boolean(),
+      at: z.string().datetime(),
+    })
+    .strict(),
+  z
+    .object({
+      ...keys,
       action: z.literal("goals"),
       at: z.string().datetime(),
       calories: goal(20000, 1),
@@ -153,7 +171,14 @@ export const changeDiary = mutation(
     else if (action === "unfavorite") await tx.favoriteMeal.deleteMany({ where: mine });
     else if (action === "drink") await tx.waterEntry.create({ data: { ...data, ...mine } });
     else if (action === "undrink") await tx.waterEntry.deleteMany({ where: mine });
-    else {
+    else if (action === "day") {
+      const where = { userId_day: { userId, day: new Date(data.day) } },
+        next = { complete: data.complete, decidedAt: notLater(at) };
+      const row = await tx.completeDay.findUnique({ where });
+      // The latest decision prevails, as with the goals.
+      if (!row || row.decidedAt <= next.decidedAt)
+        await tx.completeDay.upsert({ where, update: next, create: { ...where.userId_day, ...next } });
+    } else {
       // As with corrections, the latest decision prevails when two devices changed the goals.
       const goalsSetAt = notLater(at);
       await tx.user.updateMany({

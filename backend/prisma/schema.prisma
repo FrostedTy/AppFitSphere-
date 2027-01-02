@@ -44,6 +44,7 @@ model User {
   meals             Meal[]
   favoriteMeals     FavoriteMeal[]
   water             WaterEntry[]
+  completeDays      CompleteDay[]
   sleep             SleepEntry[]
   checkIns          CheckIn[]
   aiUsage           AiUsage?
@@ -88,6 +89,20 @@ model WaterEntry {
 
   @@index([userId, consumedAt])
   @@map("water_entries")
+}
+
+/// The person's local day, marked when everything eaten was registered. Unmarking keeps the row, so an older
+/// mark that arrives late does not bring the day back.
+model CompleteDay {
+  userId    String   @map("user_id") @db.Uuid
+  day       DateTime @db.Date
+  complete  Boolean
+  decidedAt DateTime @map("decided_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+  @@map("complete_days")
 }
 
 /// Requests made to the AI on the latest day of use. One row per person, without any content.

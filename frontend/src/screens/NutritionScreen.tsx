@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
+import { FoodWeekCard } from "../components/FoodWeekCard";
 import { GoalsCard } from "../components/GoalsCard";
 import { MealEditor } from "../components/MealEditor";
 import { Btn, s } from "../components/PlanEditor";
@@ -10,6 +11,7 @@ import { colors as c } from "../theme";
 import { localTime } from "../utils/body";
 import {
   dayOf,
+  goalsDraft,
   incomplete,
   kinds,
   macroKeys,
@@ -20,6 +22,7 @@ import {
   showDay,
   totals,
   type Dish,
+  type GoalsDraft,
   type Macro,
   type Meal,
 } from "../utils/meals";
@@ -42,7 +45,8 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
     [error, fail] = useState(""),
     [message, say] = useState("");
   const [editing, edit] = useState<Editing | null>(null),
-    [asking, ask] = useState("");
+    [asking, ask] = useState(""),
+    [goals, editGoals] = useState<GoalsDraft | null>(null);
   const [noticed, notice] = useState(() => !!db.read("meals-notice"));
   const today = dayOf(new Date()),
     day = picked ?? today;
@@ -50,7 +54,8 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
     rows = db.meals.onDay(day),
     known = db.meals.known(day),
     sums = totals(rows),
-    gaps = incomplete(sums);
+    gaps = incomplete(sums),
+    marked = !!book.completeDays?.includes(day);
 
   useEffect(() => db.listen(() => redraw((n) => n + 1)), [db]);
   const refresh = useCallback(async () => {
@@ -85,6 +90,13 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
       fail(e instanceof Error ? e.message : "Não foi possível salvar neste aparelho. Confira o espaço disponível.");
       return false;
     }
+  };
+  // A meal changed after the mark may leave it wrong. Only the person decides.
+  const recheck = (...days: string[]) => {
+    const list = [...new Set(days)].filter((x) => db.meals.read().completeDays?.includes(x)).map(showDay);
+    return list.length
+      ? " Você marcou " + list.join(" e ") + " como completo. Confira se a marca ainda está certa."
+      : "";
   };
   const waiting = book.queue.length;
 
@@ -169,11 +181,37 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
               ))}
             </View>
             {!!gaps && <Text style={{ color: c.orange, fontSize: 14, lineHeight: 20 }}>{gaps}</Text>}
+            {marked ? (
+              <>
+                <Text style={{ color: c.green, fontSize: 15, lineHeight: 21 }}>
+                  ✓ Você marcou que registrou tudo o que comeu neste dia.
+                </Text>
+                <Btn
+                  t="Desmarcar"
+                  label="Desmarcar este dia como completo"
+                  go={() => change(() => db.meals.markDay(day, false), "Dia desmarcado.")}
+                />
+              </>
+            ) : (
+              !!book.completeDays &&
+              !!rows.length && (
+                <Btn
+                  t="Registrei tudo o que comi neste dia"
+                  go={() => change(() => db.meals.markDay(day, true), "Dia marcado como completo.")}
+                />
+              )
+            )}
           </View>
         )}
 
         <WaterCard key={day} db={db} day={day} today={today} change={change} />
-        <GoalsCard db={db} change={change} />
+        <FoodWeekCard
+          db={db}
+          today={today}
+          change={change}
+          editGoals={() => book.goals && editGoals(goalsDraft(book.goals))}
+        />
+        <GoalsCard db={db} change={change} draft={goals} set={editGoals} />
 
         {!rows.length && (
           <Text style={s.muted}>
@@ -211,13 +249,13 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
               <Text style={s.muted}>Origem: {origin(x)}</Text>
               {asking === x.id ? (
                 <View style={{ gap: 8 }}>
-                  <Text style={s.text}>Excluir esta refeição da sua conta? Não dá para desfazer.</Text>
+                  <Text style={s.text}>Excluir esta refeição da sua conta? Não dá para desfazer.{recheck(day)}</Text>
                   <Btn
                     t="Confirmar exclusão"
                     danger
                     go={() => {
                       ask("");
-                      change(() => db.meals.remove(x.id), "Refeição excluída.");
+                      change(() => db.meals.remove(x.id), "Refeição excluída." + recheck(day));
                     }}
                   />
                   <Btn t="Cancelar" go={() => ask("")} />
@@ -260,7 +298,8 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
             else db.meals.add(dish, at, source, adjusted);
             edit(null);
             go(dayOf(at));
-            say(editing.meal ? "Correção salva." : "Refeição salva.");
+            const days = [dayOf(at), ...(editing.meal ? [dayOf(editing.meal.consumedAt)] : [])];
+            say((editing.meal ? "Correção salva." : "Refeição salva.") + recheck(...days));
           }}
         />
       )}

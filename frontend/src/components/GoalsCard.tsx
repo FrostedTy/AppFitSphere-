@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { Text, View } from "react-native";
 import type { TrainingService } from "../services/training";
 import { goalKeys, goalLabels, goalsDraft, goalsOf, type GoalsDraft } from "../utils/meals";
@@ -7,11 +7,15 @@ import { Btn, Field, s } from "./PlanEditor";
 export function GoalsCard({
   db,
   change,
+  draft,
+  set,
 }: {
   db: TrainingService;
   change: (action: () => void, done: string) => boolean;
+  // Kept by the screen, so other cards can open the editor.
+  draft: GoalsDraft | null;
+  set: (draft: GoalsDraft | null) => void;
 }) {
-  const [draft, set] = useState<GoalsDraft | null>(null);
   const goals = db.meals.read().goals;
   // Saving without knowing the current goals would erase them.
   if (!goals) return <Text style={s.muted}>Conecte-se uma vez para carregar e definir suas metas.</Text>;

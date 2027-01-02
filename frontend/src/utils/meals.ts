@@ -187,8 +187,19 @@ type Operation =
   | ({ action: "favorite"; id: string } & Dish)
   | { action: "drink"; id: string; ml: number; consumedAt: string }
   | ({ action: "goals"; id: string; at: string } & Goals)
+  | { action: "day"; id: string; day: string; complete: boolean; at: string }
   | { action: "remove" | "unfavorite" | "undrink"; id: string };
-export type Remote = { meals: Meal[]; favorites: Favorite[]; water: Water[]; goals: Goals; analysis: boolean; barcode?: boolean };
+export type Remote = {
+  meals: Meal[];
+  favorites: Favorite[];
+  water: Water[];
+  goals: Goals;
+  analysis: boolean;
+  barcode?: boolean;
+  goalsAt?: string | null;
+  // Absent in servers that do not know complete days yet.
+  completeDays?: string[];
+};
 type Range = { from: string; to: string };
 type Book = {
   rows: Meal[];
@@ -196,6 +207,10 @@ type Book = {
   // Absent in copies saved before water and goals existed, until the account is read again.
   water?: Water[];
   goals?: Goals;
+  goalsAt?: string | null;
+  // Days where the person registered everything. Absent until a server that knows them answers, and then hidden:
+  // an older one would refuse the mark and hold the queue.
+  completeDays?: string[];
   queue: { op: Operation; key: string; sent?: boolean }[];
   version: number;
   // Everything from this local day on was read from the account at least once.
@@ -300,10 +315,25 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
   function setGoals(goals: Goals) {
     const book = read();
     if (book.goals && goalKeys.every((k) => book.goals![k] === goals[k])) return;
+    const at = new Date().toISOString();
     book.goals = goals;
+    book.goalsAt = at;
     // Only the latest decision matters, except for a request that may have been applied already.
     book.queue = book.queue.filter((j) => j.sent || j.op.action !== "goals");
-    book.queue.push({ key: uuid(), op: { action: "goals", id: uuid(), at: new Date().toISOString(), ...goals } });
+    book.queue.push({ key: uuid(), op: { action: "goals", id: uuid(), at, ...goals } });
+    save(book);
+  }
+  /** Only the person says that everything eaten that day is in the diary. */
+  function markDay(day: string, complete: boolean) {
+    const book = read();
+    if (!book.completeDays) throw Error("Conecte-se uma vez para marcar dias completos.");
+    if (book.completeDays.includes(day) === complete) return;
+    book.completeDays = complete ? [...book.completeDays, day].sort() : book.completeDays.filter((x) => x !== day);
+    // Changing one's mind before sending leaves the account as it was.
+    const rest = book.queue.filter((j) => j.sent || j.op.action !== "day" || j.op.day !== day);
+    if (rest.length === book.queue.length)
+      rest.push({ key: uuid(), op: { action: "day", id: uuid(), day, complete, at: new Date().toISOString() } });
+    book.queue = rest;
     save(book);
   }
   // Marks the dish, or unmarks an equal one.
@@ -362,14 +392,22 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
     const from = startOf(day ?? recent),
       // Two days ahead, in case another device was in a time zone where the date had already changed.
       to = startOf(shiftDay(day ?? today, day ? 1 : 2));
-    const { meals, favorites, water, goals, analysis, barcode } = await load({ from, to });
+    const { meals, favorites, water, goals, analysis, barcode, goalsAt, completeDays } = await load({ from, to });
     if (read().version !== current.version) return;
     const merge = <T extends { id: string; consumedAt: string }>(old: T[], fresh: T[]) => {
       const kept = old.filter((x) => x.consumedAt < from || x.consumedAt >= to);
       return sorted([...new Map([...kept, ...fresh].map((x) => [x.id, x])).values()]);
     };
+    const until = shiftDay(day ?? today, day ? 1 : 2),
+      asked = (x: string) => x >= (day ?? recent) && x < until;
     save({
       ...current,
+      goalsAt,
+      // The server also sends neighbouring days. Only the days asked for are replaced.
+      completeDays: completeDays && [
+        ...(current.completeDays ?? []).filter((x) => !asked(x)),
+        ...completeDays.filter(asked),
+      ].sort(),
       rows: merge(current.rows, meals),
       water: merge(current.water ?? [], water),
       goals,
@@ -382,6 +420,6 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
     });
   }
   return {
-    read, onDay, waterOn, known, add, edit, remove, drink, undrink, correctWater, setGoals, toggleFavorite, drain, pull,
+    read, onDay, waterOn, known, add, edit, remove, drink, undrink, correctWater, setGoals, markDay, toggleFavorite, drain, pull,
   };
 }

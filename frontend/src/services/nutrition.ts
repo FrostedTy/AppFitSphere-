@@ -33,7 +33,9 @@ export async function readDiary(token: string, { from, to }: { from: string; to:
   );
   const valid = (x: Pick<Meal, "id" | "consumedAt">) => typeof x?.id === "string" && Number.isFinite(Date.parse(x.consumedAt));
   if (!Array.isArray(data.meals) || !Array.isArray(data.favorites) || !data.meals.every(valid) ||
-      !Array.isArray(data.water) || !data.water.every(valid) || !data.goals)
+      !Array.isArray(data.water) || !data.water.every(valid) || !data.goals ||
+      // Absent in servers that do not know complete days yet.
+      (data.completeDays !== undefined && !Array.isArray(data.completeDays)))
     throw new Error("O servidor retornou um diário inválido.");
   return data;
 }

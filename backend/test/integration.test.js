@@ -1175,6 +1175,7 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
   await prisma.meal.create({ data: { userId, source: "TEXT", calories: 1, proteinGrams: 1, carbohydratesGrams: 1, fatGrams: 1 } });
   await prisma.favoriteMeal.create({ data: { id: randomUUID(), userId, name: "Vitamina" } });
   await prisma.waterEntry.create({ data: { id: randomUUID(), userId, ml: 200, consumedAt: new Date() } });
+  await prisma.completeDay.create({ data: { userId, day: new Date("2026-05-19"), complete: true, decidedAt: new Date() } });
   await prisma.bodyWeightEntry.create({ data: { userId, weightKg: 70, measuredAt: new Date() } });
   await prisma.sleepEntry.create({
     data: { id: randomUUID(), userId, sleptAt: new Date(0), wokeAt: new Date(3600000), sleptOffset: 0, wokeOffset: 0 },
@@ -1202,7 +1203,7 @@ test("account deletion needs the password, is all or nothing and leaves no rows"
     "users", "exercises", "workouts", "workout_exercises", "workout_sets", "workout_templates", "template_exercises",
     "training_plans", "exercise_favorites", "meals", "body_weight_entries", "auth_sessions", "refresh_tokens",
     "mutation_receipts", "consents", "favorite_meals", "water_entries", "sleep_entries", "check_ins",
-    "load_adjustments", "day_changes",
+    "load_adjustments", "day_changes", "complete_days",
   ])
     assert.ok(full[table] > before[table], table);
 
@@ -1498,6 +1499,48 @@ test("diary: goals are optional, never suggested, isolated and the latest prevai
     await set(bad, undefined, 400);
   await set({});
   assert.deepEqual((await diary8(a)).goals, none);
+});
+test("diary: a day is complete only when marked, replays safely, stays isolated and the latest decision prevails", async () => {
+  const day = "2026-05-19";
+  const op = (user, extra) => ({ action: "day", id: randomUUID(), owner: user.user.id, day, complete: true, at: new Date().toISOString(), ...extra });
+  const marked = async (user) => (await diary8(user)).completeDays;
+  assert.deepEqual(await marked(a), []);
+  const first = op(a),
+    key = randomUUID();
+  await put4(null, "/nutrition/diary", first, 401, key);
+  assert.deepEqual(await write8(a, first, 200, key), { id: first.id, action: "day" });
+  await write8(a, first, 200, key);
+  assert.deepEqual([await marked(a), await marked(b)], [[day], []]);
+  await write8(b, op(a), 403);
+  await write8(b, op(b, { complete: false }));
+  assert.deepEqual([await marked(a), await marked(b)], [[day], []]);
+  // A late decision from another device loses, in both directions.
+  const early = new Date(Date.now() - 60000).toISOString();
+  await write8(a, op(a, { complete: false, at: early }));
+  assert.deepEqual(await marked(a), [day]);
+  await write8(a, op(a, { complete: false }));
+  await write8(a, op(a, { at: early }));
+  assert.deepEqual(await marked(a), []);
+  // A fast clock does not win forever.
+  await write8(a, op(a, { at: new Date(Date.now() + 86400000).toISOString() }));
+  await new Promise((r) => setTimeout(r, 5));
+  await write8(a, op(a, { complete: false }));
+  assert.deepEqual(await marked(a), []);
+  await write8(a, op(a));
+  assert.equal(await prisma.completeDay.count({ where: { userId: a.user.id } }), 1);
+  for (const bad of [
+    { day: "2026-02-31" },
+    { day: "2026-05-19T00:00:00.000Z" },
+    { day: new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10) },
+    { complete: null },
+    { complete: "true" },
+    { at: undefined },
+    { calories: 1 },
+  ])
+    await write8(a, op(a, bad), 400);
+  // Installed versions read the same answer and ignore the new fields.
+  const answer = await diary8(a);
+  assert.ok(answer.meals && answer.favorites && answer.water && answer.goals && "goalsAt" in answer);
 });
 test("consents: texts shown match the archive", async () => {
   const { consentTexts } = await import("../src/consents/texts.js");
@@ -1948,6 +1991,7 @@ test("export: every kind of account data, nothing secret and nothing from others
     meals: "refeicoes",
     favoriteMeals: "refeicoesFavoritas",
     water: "agua",
+    completeDays: "diasCompletos",
     sleep: "sono",
     checkIns: "checkIns",
     loadAdjustments: "ajustesDeCarga",
@@ -1977,6 +2021,9 @@ test("export: every kind of account data, nothing secret and nothing from others
   assert.equal(file.refeicoes.find((x) => x.description === "Arroz").calories, 100.5);
   assert.equal(file.agua.length, await prisma.waterEntry.count({ where: { userId } }));
   assert.ok(file.agua.length && "waterGoalMl" in file.conta);
+  assert.ok(file.diasCompletos.length);
+  assert.deepEqual(Object.keys(file.diasCompletos[0]).sort(), ["complete", "day", "decidedAt"]);
+  assert.match(file.diasCompletos[0].day, /^\d{4}-\d\d-\d\d$/);
   const vitamin = file.refeicoesFavoritas.at(-1);
   assert.deepEqual([vitamin.calories, vitamin.fatGrams], [210.5, null]);
   assert.match(file.autorizacoes[0].text, /^Autorizo/);

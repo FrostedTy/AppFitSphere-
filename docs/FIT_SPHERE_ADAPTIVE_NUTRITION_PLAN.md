@@ -1,6 +1,6 @@
 # Etapa 14 • Nutrição adaptativa, plano
 
-Situação em 01/01/2027: **plano à espera de aprovação. Nenhum código mudou.** Não substitui revisão de nutricionista nem jurídica.
+Situação em 01/01/2027: **plano aprovado. A parte 1 está pronta só no código.** As partes 2 a 4 não começaram. Não substitui revisão de nutricionista nem jurídica.
 
 ## Recomendação
 
@@ -8,7 +8,7 @@ Começar pela **parte 1**, a semana alimentar. Ela mostra se as metas que a pess
 
 | Parte | O que a pessoa ganha | Banco | Depende de |
 | --- | --- | --- | --- |
-| 1. Semana alimentar | Marcar o dia como completo e comparar a média com as próprias metas | Migração | Sua aprovação |
+| 1. Semana alimentar | Marcar o dia como completo e comparar a média com as próprias metas | Migração | Aprovada e feita só no código |
 | 2. Ideia de refeição | Ver quais das próprias refeições cabem no que falta do dia | Migração | Parte 1 |
 | 3. Ajuste de calorias pelo peso | Sugestão pequena, com motivo e confirmação | Migração | Autorização nova da pessoa. Público só depois do nutricionista |
 | 4. Documento para nutricionista | Regras e exemplos em um só lugar | Não muda | Partes 1 a 3 |
@@ -22,7 +22,7 @@ As partes 1 a 3 são regras fixas, sem IA e sem custo por uso. Cada uma é aprov
 - Refeições recentes e favoritas, tabela TACO e uso sem internet.
 - Peso, com autorização própria.
 
-**O que falta:** o app não sabe se o dia foi registrado por inteiro. Também não guarda altura, idade nem sexo, e o objetivo do perfil trata só de treino.
+**O que faltava:** o app não sabia se o dia foi registrado por inteiro, o que a parte 1 resolve. Ele também não guarda altura, idade nem sexo, e o objetivo do perfil trata só de treino.
 
 ## O que as fontes dizem
 
@@ -47,6 +47,24 @@ Li os resumos, não os artigos completos.
 - Funciona sem internet, com a mesma fila do diário.
 
 **Banco:** uma tabela pequena com a pessoa e o dia marcado. Ela entra em "Baixar meus dados" e na exclusão da conta.
+
+**Como ficou (só no código)**
+
+- O botão fica abaixo do total do dia e só aparece em dia com refeição. Dia marcado que ficou sem refeições não entra na média.
+- Hoje só entra no período depois de marcado. Antes disso, os 7 dias terminam ontem.
+- O mínimo de 4 dias vale também para 28 dias e para cada nutriente. Sem isso, não há média.
+- O cartão de rever metas exige as duas semanas do mesmo lado, acima ou abaixo da meta. Uma semana alta e outra baixa não contam.
+- Depois de mudar qualquer meta, inclusive a de água, o cartão espera duas semanas.
+- A resposta "Deixar como está" ou "Não mostrar mais" fica só no aparelho. O aviso pode ser religado no cartão da semana.
+- Se dois aparelhos marcarem e desmarcarem o mesmo dia, vale a decisão mais recente. Por isso a tabela guarda também o dia desmarcado e a data da decisão.
+- Uma versão antiga do app pode mudar uma refeição sem avisar que o dia estava marcado.
+- O recurso fica escondido enquanto o servidor não o conhecer, para não travar a fila do diário.
+
+Os 4 dias e os 15% continuam sendo proposta minha, à espera do nutricionista.
+
+**Evidência:** 109 testes da API em banco isolado, com a migração em banco vazio e com dados; 207 testes do app; TypeScript; exportações Android e web. Na versão web, com contas fictícias: marcar, desmarcar sem servidor e reabrir, resposta perdida reenviada sem duplicar, excluir refeição em dia marcado, médias de 7 e 28 dias, as três respostas do cartão, mudança de meta, dia anterior e segunda conta sem ver nada. **Falta conferir em Android real.**
+
+**Publicação:** a migração `20270101210000_complete_days` só acrescenta uma tabela. A ordem é banco, API e app. Os apps já instalados ignoram os campos novos.
 
 ## Parte 2: ideia de refeição
 
@@ -143,6 +161,7 @@ Mesmo formato do documento da Educação Física, em um arquivo separado: cada r
 
 ## Decisões do responsável
 
-1. Aprovar o plano e começar pela parte 1.
-2. Aceitar que o app não sugira reduzir calorias antes do parecer do nutricionista.
-3. Escolher o nutricionista. Pode ficar para quando o documento estiver pronto.
+1. ~~Aprovar o plano e começar pela parte 1.~~ Aprovado em 01/01/2027; parte 1 feita só no código.
+2. Aprovar a parte 2, a ideia de refeição.
+3. Aceitar que o app não sugira reduzir calorias antes do parecer do nutricionista.
+4. Escolher o nutricionista. Pode ficar para quando o documento estiver pronto.

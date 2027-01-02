@@ -40,7 +40,7 @@ O Fit Sphere é destinado a pessoas com `[[18 anos]]` ou mais. Se soubermos que 
 | Horários de sono, tempo acordado, qualidade informada e diferença de fuso | Mostrar seu histórico de sono. Podem revelar informações de saúde | Seu consentimento |
 | Check-in do dia: disposição, cansaço, estresse e recuperação que você informar, com o dia e o horário das respostas | Mostrar seu histórico. Podem revelar informações de saúde | Seu consentimento |
 | Refeições que você digita: nome, horário, porção, calorias e nutrientes, e suas favoritas | Montar seu diário alimentar | `[[Base legal a confirmar na revisão jurídica.]]` |
-| Suas metas diárias de calorias, nutrientes e água, e a água que você registra | Mostrar seu dia ao lado das metas que você definiu | `[[Base legal a confirmar na revisão jurídica.]]` |
+| Suas metas diárias de calorias, nutrientes e água, a água que você registra e os dias que você marca como completos | Mostrar seu dia e suas médias ao lado das metas que você definiu | `[[Base legal a confirmar na revisão jurídica.]]` |
 | Descrição da refeição enviada à IA | Fazer a estimativa. Guardamos só a refeição que você revisar e salvar | Seu consentimento |
 | Quantas estimativas por IA você pediu no último dia de uso | Aplicar o limite diário | `[[Base legal a confirmar na revisão jurídica.]]` |
 | Foto da refeição | Fazer a estimativa. Não guardamos a foto em nossos servidores | Seu consentimento |
