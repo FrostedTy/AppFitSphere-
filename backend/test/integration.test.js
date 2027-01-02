@@ -1105,8 +1105,10 @@ test("completed workout dates stay constrained alongside status", async () => {
   assert.equal(result.page.total, 0);
 });
 
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { checkHomologation } from "../src/config/homologation.js";
-test("homologation requires dedicated direct and pooled connections and no external AI", () => {
+test("homologation requires dedicated direct and pooled connections and an explicit choice for the AI", () => {
   const host = "ep-synthetic-test.region.aws.neon.tech";
   const url = new URL("postgresql://" + host + "/fitsphere_homologation?sslmode=require");
   url.username = "fitsphere_beta";
@@ -1119,6 +1121,9 @@ test("homologation requires dedicated direct and pooled connections and no exter
     DATABASE_URL: url.href.replace(host, host.replace(".", "-pooler.")),
   };
   checkHomologation(env);
+  const key = { GEMINI_API_KEY: randomUUID() }, on = { ...key, HOMOLOGATION_AI: "true" };
+  checkHomologation({ ...env, ...on });
+  checkHomologation({ ...env, HOMOLOGATION_AI: "true" });
   for (const change of [
     { DATABASE_URL: env.DIRECT_URL },
     { DIRECT_URL: env.DATABASE_URL },
@@ -1126,7 +1131,12 @@ test("homologation requires dedicated direct and pooled connections and no exter
     { NODE_ENV: "test" },
     { FIT_SPHERE_ENV: "production" },
     { CORS_ORIGIN: "*" },
-    { GEMINI_API_KEY: randomUUID() },
+    key,
+    { ...key, HOMOLOGATION_AI: "false" },
+    { ...key, HOMOLOGATION_AI: "1" },
+    { ...on, NUTRITION_AI_MODE: "mock" },
+    { ...on, CORS_ORIGIN: "*" },
+    { ...on, DATABASE_URL: env.DIRECT_URL },
     { NUTRITION_AI_MODE: "mock" },
     ...["require", "fitsphere_homologation", "fitsphere_beta", host].map((x) => ({
       DIRECT_URL: url.href.replace(x, "other"),
@@ -1134,6 +1144,32 @@ test("homologation requires dedicated direct and pooled connections and no exter
     { DATABASE_URL: env.DATABASE_URL + "&sslmode=disable" },
   ]) {
     assert.throws(() => checkHomologation({ ...env, ...change }), /Homologação bloqueada/);
+  }
+  // The whole configuration, as the server loads it. The key never shows, even when it is refused.
+  const load = (extra) =>
+    spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `const { env } = await import(${JSON.stringify(new URL("../src/config/env.js", import.meta.url).href)}); console.log(env.GEMINI_API_KEY ? "on" : "off");`,
+      ],
+      {
+        cwd: tmpdir(),
+        env: { SystemRoot: process.env.SystemRoot ?? "", ...env, JWT_SECRET: "x".repeat(40), ...extra },
+        encoding: "utf8",
+      },
+    );
+  for (const [extra, status, output] of [
+    [{}, 0, "off"],
+    [on, 0, "on"],
+    [{ HOMOLOGATION_AI: "true" }, 0, "off"],
+    [key, 1, ""],
+  ]) {
+    const result = load(extra);
+    assert.equal(result.status, status, result.stderr);
+    assert.ok(result.stdout.trim().endsWith(output));
+    assert.ok(!(result.stdout + result.stderr).includes(key.GEMINI_API_KEY));
   }
 });
 test("ordinary service does not claim homologation", async () => {

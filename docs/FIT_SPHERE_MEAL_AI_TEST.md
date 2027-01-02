@@ -32,7 +32,7 @@ Trocar por refeições reais parecidas é permitido. Entram também os controles
 
 O relatório mostrará "Parcial", porque o programa só aprova com 30. Cinco refeições podem revelar um erro grande, mas **não provam** que a IA é boa. Se só a descrição passar, a proposta será ligar sem foto.
 
-**Ligar na Beta depois disso** ainda exige: cota paga com teto, ajuste do texto de autorização, retirada da trava que impede a chave nesse ambiente, publicação da API e autorização própria. A chave deve ser colada no Render pelo responsável. A Beta 5 só enviaria texto e ditado: **a foto precisa de um novo APK**, porque o app instalado bloqueia o envio de arquivos. O código já foi ajustado em 01/01/2027. A IA ficaria disponível para todas as contas da Beta, com os limites diários já existentes, e o app só a usa depois do aceite de cada pessoa.
+**Ligar na Beta depois disso** ainda exige: cota paga com teto, ajuste do texto de autorização, publicação da API com a [trava da Beta já ajustada no código](FIT_SPHERE_MEAL_AI_PLAN.md#trava-da-beta) e autorização própria. A chave deve ser colada no Render pelo responsável. A Beta 5 só enviaria texto e ditado: **a foto precisa de um novo APK**, porque o app instalado bloqueia o envio de arquivos. O código já foi ajustado em 01/01/2027. A IA ficaria disponível para todas as contas da Beta, com os limites diários já existentes, e o app só a usa depois do aceite de cada pessoa.
 
 ## O que você faz no teste completo
 

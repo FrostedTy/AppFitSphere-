@@ -41,7 +41,8 @@ function expect(ok, phase) {
   if (!ok) throw Error(phase);
 }
 // "suggestions" says how PLAN_SUGGESTIONS and LOAD_SUGGESTIONS are expected to be, so a wrong switch is a failure.
-export async function smoke(origin, log = console.log, { suggestions = false } = {}) {
+// "ai" does the same for the meal estimate. No estimate is ever requested here.
+export async function smoke(origin, log = console.log, { suggestions = false, ai = false } = {}) {
   const local = process.env.NODE_ENV === "test" && /^http:\/\/127\.0\.0\.1:\d+$/.test(origin);
   const { approvedOrigin } = JSON.parse(
     readFileSync(new URL("../../frontend/homologation.json", import.meta.url)),
@@ -225,7 +226,7 @@ export async function smoke(origin, log = console.log, { suggestions = false } =
     );
     expect(other.meals.waterOn(today).map((x) => x.ml).join() === "300" && book.favorites.length === 1, "água e favorita");
     expect(book.goals.calories === 2000 && book.goals.water === 2500 && book.goals.fatGrams === null, "metas");
-    if (!local) expect(!book.analysis, "IA desligada");
+    if (!local) expect(!!book.analysis === ai, ai ? "IA ligada" : "IA desligada");
     expect(!book.adjust && book.lowGoal === null, "ajuste de calorias desligado");
     await stranger.meals.pull(diary(b));
     const empty = stranger.meals.read();
@@ -417,18 +418,22 @@ export async function smoke(origin, log = console.log, { suggestions = false } =
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const origin = process.env.EXPO_PUBLIC_API_URL,
-    [mode, extra, ...rest] = process.argv.slice(2);
+    [mode, ...extra] = process.argv.slice(2),
+    known = ["--with-suggestions", "--with-ai"];
   if (
     mode !== "--synthetic-beta" ||
-    rest.length ||
-    ![undefined, "--with-suggestions"].includes(extra) ||
+    new Set(extra).size !== extra.length ||
+    !extra.every((x) => known.includes(x)) ||
     !target.isDedicatedOrigin(
       origin,
       JSON.parse(readFileSync(new URL("../../frontend/homologation.json", import.meta.url))).approvedOrigin,
     )
   )
     throw Error("Origem Beta não aprovada");
-  smoke(origin, console.log, { suggestions: !!extra }).catch(() => {
+  smoke(origin, console.log, {
+    suggestions: extra.includes(known[0]),
+    ai: extra.includes(known[1]),
+  }).catch(() => {
     console.error("Falha na validação Beta. Confira a última fase registrada.");
     process.exitCode = 1;
   });

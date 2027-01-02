@@ -12,7 +12,7 @@ Situação em 02/01/2027: **passos 1 a 9 feitos com autorização. A produção 
 - **Catálogo:** de 356 para 378 exercícios. Os 22 novos são para casa. Os antigos não mudam.
 - **API:** a versão atual da `develop`, com o CI aprovado.
 - **Chaves novas:** `PLAN_SUGGESTIONS` e `LOAD_SUGGESTIONS`, desligadas. Ligar na Beta é decisão do responsável.
-- **Continuam desligados:** IA, consulta de produto e ajuste de calorias. O servidor da Beta se recusa a iniciar com a chave da IA, por uma trava em `backend/src/config/homologation.js`.
+- **Continuam desligados:** IA, consulta de produto e ajuste de calorias. O servidor da Beta se recusa a iniciar com a chave da IA, por uma trava em `backend/src/config/homologation.js`. Depois desta atualização, ela foi [ajustada só no código](FIT_SPHERE_MEAL_AI_PLAN.md#trava-da-beta).
 
 ### Resultado do ensaio
 

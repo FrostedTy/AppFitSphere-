@@ -19,7 +19,7 @@ Situação em 31/12/2026: **partes A e B feitas só no código**, com IA e micro
 | Resposta da IA | Limitada a 300 tokens, com o modelo 3.8 Flash |
 | Foto | Vai sem localização e outros metadados, mas no tamanho original |
 | Voz | Só comandos de treino, uma frase de até 15 segundos |
-| Beta | Sem IA. Uma trava do servidor impede a chave do Gemini nesse ambiente |
+| Beta | Sem IA. Uma trava do servidor impede a chave do Gemini nesse ambiente. Mudança feita só no código, [explicada abaixo](#trava-da-beta) |
 
 **Problema encontrado:** esse modelo "pensa" antes de responder, e o [pensamento conta no limite de resposta](https://aistudio.google.com/docs/thinking). Com 300 tokens, a resposta pode vir cortada ou vazia, e ainda assim ser cobrada. Os testes automáticos não percebem, porque usam a IA simulada. Não confirmei com chamada real. A correção entra na parte A.
 
@@ -96,7 +96,7 @@ Os [termos](https://aistudio.google.com/docs/terms) também proíbem usar o serv
 - **Diário:** passa a aceitar a origem de IA quando a pessoa confirma o rascunho.
 - **IA:** lista de alimentos em formato fixo, conferida no servidor. Pensamento no nível mais baixo e folga no limite de resposta. Texto escrito na foto é tratado como conteúdo, não como ordem.
 - **Autorização:** o texto atual cita os dois tipos de cota. Definida a paga, vale uma nova versão, mais clara, com revisão jurídica.
-- **Beta:** ligar a IA exige mudar a trava de segurança do ambiente. Isso seria um passo separado, com sua autorização.
+- **Beta:** a [trava de segurança](#trava-da-beta) foi ajustada no código em 02/01/2027. Publicar e ligar são passos separados, com sua autorização.
 - **Foto na Beta:** conferido em 31/12/2026, o app da Beta também bloqueia o envio de arquivos (`frontend/src/services/api.ts`, "Envio de arquivos desativado na homologação"). Com a IA ligada no servidor, texto e ditado funcionariam na Beta 5, mas **a foto exige um novo APK** sem essa trava. Em 01/01/2027, o código passou a aceitar só a foto da estimativa de refeição e a recusar qualquer outro arquivo. Está só no código: a Beta 5 instalada continua bloqueando, e a trava do servidor não mudou.
 
 ## Como ficou a parte A (só no código)
@@ -137,6 +137,24 @@ Os [termos](https://aistudio.google.com/docs/terms) também proíbem usar o serv
 | D. Ligar | Cota paga, tetos, texto de autorização e publicação | Conforme o uso | Idade mínima, revisão jurídica e autorização |
 
 A e B completam o código da entrega 5. Sem C e D, a IA continua desligada.
+
+## Trava da Beta
+
+Desde 02/01/2027, só no código. A versão publicada na Beta ainda recusa qualquer chave.
+
+| Configuração no servidor da Beta | Resultado |
+| --- | --- |
+| Sem chave | Inicia com a IA desligada, como hoje |
+| Só a chave | Não inicia. Protege contra uma chave colada por engano |
+| Chave e `HOMOLOGATION_AI=true` | Inicia com a IA ligada |
+| Chave e qualquer outro valor | Não inicia |
+| Só `HOMOLOGATION_AI=true` | Inicia com a IA desligada |
+
+- **Para ligar:** com o serviço já na versão nova, o responsável cola a chave e `HOMOLOGATION_AI=true` no Render, na mesma alteração. Definir também `GEMINI_MODEL` com o modelo aprovado no teste, porque o padrão é o 3.8 Flash, mais caro.
+- **Para desligar:** apagar a chave. Basta isso.
+- **Conferir depois:** `beta-smoke.mjs --synthetic-beta --with-ai`. Ele só confere se a IA está ligada e não faz nenhuma estimativa.
+- As outras proteções da Beta não mudaram, e a IA simulada continua proibida nela.
+- Não altera a produção, que não usa essa trava.
 
 ## Teste de qualidade (parte C)
 
