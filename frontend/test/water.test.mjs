@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { dayOf, goalsDraft, goalsOf, mealStore, volumeOf } from "../src/utils/meals.ts";
+import { asksAboutGoal, dayOf, goalsDraft, goalsOf, lowGoalNotice, mealStore, volumeOf } from "../src/utils/meals.ts";
 import {
   buildReminderPlan,
   checkInNotificationContent,
@@ -61,6 +61,23 @@ test("goals: only the latest unsent decision is kept and equal goals send nothin
   assert.equal(db.read().queue[0].op.water, 1800);
   db.setGoals({ ...none, water: 1800 });
   assert.equal(db.read().queue.length, 1);
+});
+test("a very low calorie goal asks once more, only when it changed and only with a limit", async () => {
+  const saved = { ...none, calories: 2000, water: 1500 },
+    asks = (calories, limit = 1000, from = saved) => asksAboutGoal({ ...goalsDraft(from), calories }, from, limit);
+  assert.deepEqual(["999", " 1 ", "1000", "2000", "", "0", "abc", "900,5"].map((x) => asks(x)), [true, true, false, false, false, false, false, false]);
+  for (const limit of [null, undefined]) assert.equal(asksAboutGoal({ ...goalsDraft(saved), calories: "1" }, saved, limit), false);
+  const low = { ...saved, calories: 900 };
+  // Changing only the water of someone with a low goal does not ask again.
+  assert.deepEqual([asks("900", 1000, low), asks("901", 1000, low)], [false, true]);
+  assert.ok(!/\d/.test(lowGoalNotice));
+  // The limit is kept for when there is no connection.
+  const db = open(),
+    load = (extra) => async () => ({ meals: [], favorites: [], water: [], goals: saved, analysis: false, ...extra });
+  await db.pull(load({ lowGoal: 1000 }));
+  assert.equal(db.read().lowGoal, 1000);
+  db.setGoals(low);
+  assert.deepEqual([db.read().lowGoal, Object.keys(db.read().queue[0].op).includes("lowGoal")], [1000, false]);
 });
 test("goals are optional, never filled in, and refuse what the server refuses", () => {
   const empty = goalsDraft(none);

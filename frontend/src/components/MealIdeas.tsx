@@ -11,6 +11,8 @@ const names = (keys: Macro[]) => keys.map((k) => macros[k].label.toLowerCase()).
 function reason(x: Exclude<Ideas, { status: "ok" }>) {
   if (x.status === "goals")
     return "Para comparar, defina uma meta de calorias, carboidratos ou gorduras em Minhas metas. O app não escolhe por você.";
+  if (x.status === "low")
+    return "Sua meta de calorias é baixa para a maioria dos adultos, por isso o app não compara suas refeições com ela. Isso não quer dizer que você não deva comer.";
   if (x.status === "reached")
     return "Você já chegou à sua meta de hoje: " + names(x.keys) + ". Não precisa compensar. Registre normalmente o que comer.";
   if (x.status === "incomplete")
@@ -25,11 +27,13 @@ export function MealIdeas({
   today,
   change,
   use,
+  editGoals,
 }: {
   db: TrainingService;
   today: string;
   change: (action: () => void, done: string) => boolean;
   use: (dish: Favorite | Meal) => void;
+  editGoals: () => void;
 }) {
   const [open, show] = useState(false),
     [words, editWords] = useState(false),
@@ -55,7 +59,12 @@ export function MealIdeas({
     <View style={s.card}>
       <Text style={s.tag}>O QUE CABE AGORA</Text>
       {result.status !== "ok" ? (
-        <Text style={s.text}>{reason(result)}</Text>
+        <>
+          <Text style={s.text}>{reason(result)}</Text>
+          {result.status === "low" && (
+            <Btn t="Rever minhas metas" label="Rever minhas metas. Abre o editor mais abaixo" go={editGoals} />
+          )}
+        </>
       ) : (
         <>
           <Text style={s.muted}>Refeições suas que cabem no que falta das metas de hoje. Os valores são os que você registrou.</Text>

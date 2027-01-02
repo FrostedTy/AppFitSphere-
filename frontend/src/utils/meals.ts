@@ -123,6 +123,18 @@ export function goalsOf(draft: GoalsDraft): Goals {
   };
   return Object.fromEntries(goalKeys.map((k) => [k, one(k)])) as Goals;
 }
+/** The limit comes from the server and is empty until a dietitian decides it. The app never shows it. */
+export const isLowGoal = (calories: number | null | undefined, limit: number | null | undefined) =>
+  !!calories && !!limit && calories < limit;
+export const lowGoalNotice =
+  "Essa meta é baixa para a maioria dos adultos. Se foi um engano, corrija. Se um profissional indicou esse valor, siga " +
+  "a orientação dele. Se não, vale conversar com um nutricionista ou médico antes de usar essa meta.";
+/** Whether saving this draft needs a second tap. Only a new calorie goal asks for it. */
+export function asksAboutGoal(draft: GoalsDraft, saved: Goals, limit: number | null | undefined) {
+  const text = draft.calories.trim(),
+    calories = /^\d+$/.test(text) ? Number(text) : null;
+  return calories !== saved.calories && isLowGoal(calories, limit);
+}
 export function volumeOf(raw: string) {
   const text = raw.trim();
   if (!/^\d+$/.test(text) || Number(text) < 1 || Number(text) > 10000)
@@ -204,6 +216,7 @@ export type Remote = {
   avoid?: string[];
   // Whether this account sees the calorie adjustment.
   adjust?: boolean;
+  lowGoal?: number | null;
 };
 type Range = { from: string; to: string };
 type Book = {
@@ -229,6 +242,7 @@ type Book = {
   analysis?: boolean;
   barcode?: boolean;
   adjust?: boolean;
+  lowGoal?: number | null;
 };
 const RECENT = 60;
 const sorted = <T extends { id: string; consumedAt: string }>(rows: T[]) =>
@@ -413,7 +427,8 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
     const from = startOf(day ?? recent),
       // Two days ahead, in case another device was in a time zone where the date had already changed.
       to = startOf(shiftDay(day ?? today, day ? 1 : 2));
-    const { meals, favorites, water, goals, analysis, barcode, goalsAt, completeDays, avoid, adjust } = await load({ from, to });
+    const { meals, favorites, water, goals, analysis, barcode, goalsAt, completeDays, avoid, adjust, lowGoal } =
+      await load({ from, to });
     if (read().version !== current.version) return;
     const merge = <T extends { id: string; consumedAt: string }>(old: T[], fresh: T[]) => {
       const kept = old.filter((x) => x.consumedAt < from || x.consumedAt >= to);
@@ -437,6 +452,7 @@ export function mealStore(store: Pick<Training, "read" | "write">, owner: string
       analysis,
       barcode,
       adjust,
+      lowGoal,
       ...(day
         ? { days: [...new Set([...current.days, day])] }
         : { since: (current.seen ?? "") >= recent && current.since! < recent ? current.since : recent, seen: today }),

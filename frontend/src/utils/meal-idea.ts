@@ -1,6 +1,6 @@
 import { normalize } from "./analysis.ts";
 import { regional } from "./foods.ts";
-import { macroKeys, recents, sameDish, totals, type Dish, type Favorite, type Goals, type Kind, type Macro, type Meal } from "./meals.ts";
+import { isLowGoal, macroKeys, recents, sameDish, totals, type Dish, type Favorite, type Goals, type Kind, type Macro, type Meal } from "./meals.ts";
 
 export const MAX_WORDS = 30,
   MAX_WORD = 40;
@@ -60,7 +60,7 @@ export type Idea = {
   proteinOver: number | null;
 };
 export type Ideas = { avoided: number } & (
-  | { status: "goals" | "empty" | "none" }
+  | { status: "goals" | "low" | "empty" | "none" }
   | { status: "reached" | "incomplete"; keys: Macro[] }
   | { status: "ok"; ideas: Idea[] }
 );
@@ -70,12 +70,20 @@ const round = (n: number) => Math.round(n * 100) / 100;
 
 /** Meals the person already registered or saved that fit what is left of the goals of the day. */
 export function mealIdeas(
-  { rows, favorites, goals, avoid = [] }: { rows: Meal[]; favorites: Favorite[]; goals?: Goals; avoid?: string[] },
+  {
+    rows,
+    favorites,
+    goals,
+    avoid = [],
+    lowGoal,
+  }: { rows: Meal[]; favorites: Favorite[]; goals?: Goals; avoid?: string[]; lowGoal?: number | null },
   eaten: Meal[],
   hour: number,
 ): Ideas {
   const asked = ceilings.filter((k) => goals?.[k]);
   if (!asked.length) return { status: "goals", avoided: 0 };
+  // Saying that such a goal was reached, or that nothing fits, would push the person to eat even less.
+  if (isLowGoal(goals!.calories, lowGoal)) return { status: "low", avoided: 0 };
   const sums = totals(eaten),
     left = (k: Macro) => round(goals![k]! - (sums[k].sum ?? 0));
   const reached = asked.filter((k) => left(k) <= 0);

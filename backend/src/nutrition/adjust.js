@@ -1,12 +1,15 @@
 // Calorie adjustment by the weight trend. Proposal waiting for a dietitian: see docs/FIT_SPHERE_ADAPTIVE_NUTRITION_PLAN.md.
 // It never suggests eating less. Change RULE whenever a limit changes.
-export const RULE = 1;
+export const RULE = 2;
 export const limits = {
   days: 10, // complete days in the two weeks
   weighings: 3, // days with a weighing in each week
   fastDrop: -0.7, // percent per week
   farFromGoal: 0.15,
   maxStep: 150,
+  // Goals below this many kcal get a notice and no suggestion. Empty until a dietitian decides, and the adjustment
+  // stays off without it.
+  lowGoal: null,
 };
 const DAY = 86400000;
 export const shift = (day, n) => new Date(Date.parse(day) + n * DAY).toISOString().slice(0, 10);
@@ -70,6 +73,11 @@ export function review({ intent, today, todayDone, goal, goalDay, days, weights 
     }
   }
   if (!goal) return say("goal", "Defina sua meta de calorias em Minhas metas. O app não propõe um número inicial.");
+  if (limits.lowGoal !== null && goal < limits.lowGoal)
+    return say(
+      "low",
+      "Sua meta de " + show(goal) + " kcal é baixa para a maioria dos adultos. Por isso o app não compara nem sugere um número. Um nutricionista ou médico pode avaliar com você.",
+    );
   if (goalDay && goalDay > start)
     return say(
       "waiting",

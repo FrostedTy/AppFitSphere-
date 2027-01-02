@@ -102,6 +102,7 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
       : "";
   };
   const waiting = book.queue.length;
+  const openGoals = () => book.goals && editGoals(goalsDraft(book.goals));
 
   return (
     <View style={s.root}>
@@ -207,14 +208,11 @@ export function NutritionScreen({ token, db, onBack }: { token: string; db: Trai
           </View>
         )}
 
-        {day === today && <MealIdeas db={db} today={today} change={change} use={(copy) => edit({ copy })} />}
+        {day === today && (
+          <MealIdeas db={db} today={today} change={change} use={(copy) => edit({ copy })} editGoals={openGoals} />
+        )}
         <WaterCard key={day} db={db} day={day} today={today} change={change} />
-        <FoodWeekCard
-          db={db}
-          today={today}
-          change={change}
-          editGoals={() => book.goals && editGoals(goalsDraft(book.goals))}
-        />
+        <FoodWeekCard db={db} today={today} change={change} editGoals={openGoals} />
         <GoalsCard db={db} change={change} draft={goals} set={editGoals} />
         <AdjustCard db={db} token={token} today={today} />
 

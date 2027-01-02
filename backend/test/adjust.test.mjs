@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { intents, review, shift, step } from "../src/nutrition/adjust.js";
+import { intents, limits, review, shift, step } from "../src/nutrition/adjust.js";
 
 const today = "2027-02-15"; // the two weeks go from 01/02 to 14/02
 const day = (n) => "2027-02-" + String(n).padStart(2, "0");
@@ -66,6 +66,28 @@ test("adjustment: a recent goal waits 14 days and today counts only when marked"
   assert.equal(run({ goalDay: day(1) }).kind, "keep");
   assert.deepEqual(run().period, { from: day(1), to: day(14) });
   assert.deepEqual(run({ todayDone: true }).period, { from: day(2), to: today });
+});
+test("adjustment: the lowest goal is empty until a dietitian decides", () => {
+  assert.equal(limits.lowGoal, null);
+});
+test("adjustment: below the lowest goal it neither keeps nor suggests, and still warns about a fast drop", () => {
+  try {
+    limits.lowGoal = 1000; // made up, only for this test
+    for (const intent of Object.keys(intents))
+      for (let p = -300; p <= 300; p++) {
+        const x = run({ intent, goal: 999, days: eaten(999), weights: weighed(p / 100) });
+        assert.deepEqual([x.kind, x.suggested, x.alert], ["low", null, p < -70]);
+      }
+    const fast = run({ goal: 900, weights: weighed(-1) });
+    assert.match(fast.lines[1], /queda rápida/);
+    assert.match(fast.lines.at(-1), /900 kcal é baixa/);
+    assert.ok(!fast.lines.join().includes("1.000"));
+    assert.equal(run({ goal: 900, days: [] }).kind, "low");
+    assert.equal(run({ goal: 1000, days: eaten(1000) }).kind, "keep");
+    assert.equal(run({ goal: null }).kind, "goal");
+  } finally {
+    limits.lowGoal = null;
+  }
 });
 test("adjustment: eating far from the goal gives no number", () => {
   assert.equal(run({ weights: weighed(-0.4), days: eaten(1699) }).kind, "far");

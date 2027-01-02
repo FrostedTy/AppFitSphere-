@@ -1571,7 +1571,8 @@ test("diary: words to avoid replay safely, stay isolated, leave no copy and the 
   assert.deepEqual([await avoid(a), await avoid(b)], [["camarão", "leite"], []]);
 });
 test("calorie adjustment: off by default, own authorization, confirmation, undo, erasure and isolation", async () => {
-  const { env } = await import("../src/config/env.js");
+  const { env } = await import("../src/config/env.js"),
+    { limits } = await import("../src/nutrition/adjust.js");
   await restart("adjustment");
   const c = await account("caio"),
     d = await account("dora");
@@ -1606,7 +1607,11 @@ test("calorie adjustment: off by default, own authorization, confirmation, undo,
   await put(c, accept(c), 409);
   try {
     env.CALORIE_SUGGESTIONS = true;
-    assert.equal(await shown(c), true);
+    // The switch alone is not enough: the lowest goal is still empty.
+    assert.deepEqual([await shown(c), (await diary8(c)).lowGoal, (await read(c)).status], [false, null, "unavailable"]);
+    await put(c, accept(c), 409);
+    limits.lowGoal = 1000;
+    assert.deepEqual([await shown(c), (await diary8(c)).lowGoal], [true, 1000]);
     const before = await read(c);
     assert.deepEqual([before.status, before.consented, before.review], ["consent", false, null]);
     assert.equal((await put(c, accept(c), 403)).error, "CONSENT_REQUIRED");
@@ -1625,6 +1630,13 @@ test("calorie adjustment: off by default, own authorization, confirmation, undo,
       await put(c, accept(c, extra), status);
     await put4(c, path, accept(c), 400);
     assert.equal(await goal(c), 2000);
+
+    // A goal that is now below the limit cannot be adjusted, whatever the app had on screen.
+    limits.lowGoal = 2001;
+    const low = (await read(c)).review;
+    assert.deepEqual([low.kind, low.suggested], ["low", null]);
+    await put(c, accept(c), 409);
+    limits.lowGoal = 1000;
 
     // A lost reply sent again changes the goal once.
     const op = accept(c, { calories: 2080 }),
@@ -1670,6 +1682,7 @@ test("calorie adjustment: off by default, own authorization, confirmation, undo,
     assert.equal((await read(d)).history.length, 1);
     assert.equal(await prisma.bodyWeightEntry.count({ where: { userId: c.user.id } }), 6);
   } finally {
+    limits.lowGoal = null;
     env.CALORIE_SUGGESTIONS = false;
   }
   // Off, only who has something to withdraw or erase still sees it.

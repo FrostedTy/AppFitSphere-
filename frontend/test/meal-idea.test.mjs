@@ -38,6 +38,12 @@ test("without goals, records or complete values it explains instead of guessing"
   const done = run({ rows }, [meal("x", 2000), meal("y", null)]);
   assert.deepEqual([done.status, done.keys], ["reached", ["calories"]]);
 });
+test("with a very low goal it neither says it was reached nor that nothing fits", () => {
+  const low = { rows: [meal("A", 300)], goals: { ...none, calories: 900 }, lowGoal: 1000 };
+  for (const eaten of [[], [meal("x", 900)], [meal("x", 800)], [meal("x", null)]]) assert.equal(run(low, eaten).status, "low");
+  for (const lowGoal of [undefined, null, 900]) assert.equal(run({ ...low, lowGoal }).status, "ok");
+  assert.equal(run({ ...low, goals: { ...none, fatGrams: 50 } }).status, "ok");
+});
 test("a missing value is never zero: it is refused or told", () => {
   const more = { ...goals, fatGrams: 50 };
   const rows = [meal("Sem calorias", null), meal("Sem gordura", 100, { fatGrams: null }), meal("Inteira", 100)];

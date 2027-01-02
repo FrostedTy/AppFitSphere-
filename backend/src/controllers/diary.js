@@ -2,6 +2,7 @@ import { z } from "zod";
 import prisma from "../lib/prisma.js";
 import { env } from "../config/env.js";
 import { asyncHandler, HttpError, parseOrThrow, uuidSchema } from "../lib/http.js";
+import { limits } from "../nutrition/adjust.js";
 import { adjustmentVisible } from "./adjustment.js";
 import { mutation } from "./workouts.controller.js";
 
@@ -80,6 +81,8 @@ export const readDiary = asyncHandler(async (req, res) => {
     barcode: !!env.FOOD_DATA_CONTACT,
     // And for the calorie adjustment.
     adjust,
+    // Goals below this get a notice in the app. Empty means no notice.
+    lowGoal: limits.lowGoal,
   });
 });
 

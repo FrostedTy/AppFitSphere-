@@ -48,6 +48,7 @@ const envSchema = z
       .default("false")
       .transform((x) => x === "true"),
     // Calorie goal by the weight trend. Off in production until a dietitian reviews the rules.
+    // It also needs limits.lowGoal in nutrition/adjust.js.
     CALORIE_SUGGESTIONS: z
       .enum(["true", "false"])
       .default("false")

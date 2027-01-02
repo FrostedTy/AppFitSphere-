@@ -9,6 +9,8 @@ import { mutation } from "./workouts.controller.js";
 
 const purpose = "calories",
   version = Math.max(...Object.keys(consentTexts[purpose]));
+/** Without the lowest goal decided by a dietitian, the switch alone does not turn it on. */
+const enabled = () => env.CALORIE_SUGGESTIONS && limits.lowGoal !== null;
 const conflict = (message) => {
   throw new HttpError(409, message);
 };
@@ -21,7 +23,7 @@ const withdrawn = async (db, userId) => !!(await latest(db, userId, "body"))?.re
 
 /** Whether the app shows the feature. Off, it stays visible only to withdraw or erase. */
 export async function adjustmentVisible(userId) {
-  if (env.CALORIE_SUGGESTIONS) return true;
+  if (enabled()) return true;
   const [allowed, saved] = await Promise.all([
     active(prisma, userId),
     prisma.calorieAdjustment.findFirst({ where: { userId }, select: { id: true } }),
@@ -90,8 +92,8 @@ export const readAdjustment = asyncHandler(async (req, res) => {
     lastSaved(prisma, userId),
     prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { calorieGoal: true } }),
   ]);
-  const blocked = env.CALORIE_SUGGESTIONS && consented && (await withdrawn(prisma, userId));
-  const status = !env.CALORIE_SUGGESTIONS ? "unavailable" : !consented ? "consent" : blocked ? "body" : "ready";
+  const blocked = enabled() && consented && (await withdrawn(prisma, userId));
+  const status = !enabled() ? "unavailable" : !consented ? "consent" : blocked ? "body" : "ready";
   res.json({
     status,
     consented,
@@ -138,7 +140,7 @@ export const changeAdjustment = mutation(
       await setGoal(row.before);
       return { id, action };
     }
-    if (!env.CALORIE_SUGGESTIONS) conflict("O ajuste de calorias está desligado.");
+    if (!enabled()) conflict("O ajuste de calorias está desligado.");
     if (!(await active(tx, userId)))
       throw new HttpError(403, "Esta ação precisa da sua autorização.", { code: "CONSENT_REQUIRED" });
     if (await withdrawn(tx, userId)) conflict("Autorize as medidas corporais antes de continuar.");
