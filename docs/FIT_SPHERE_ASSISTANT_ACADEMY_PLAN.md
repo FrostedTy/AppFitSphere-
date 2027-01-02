@@ -1,6 +1,6 @@
 # Etapa 15 • Assistente e Academy, plano
 
-Situação em 02/01/2027: **só plano, à espera de aprovação.** Nenhum código mudou, e nada foi enviado a uma IA. Não substitui revisão jurídica nem de profissionais.
+Situação em 02/01/2027: **parte 1 aprovada pelo responsável e pronta no computador, com as aulas em rascunho.** Nenhum profissional revisou, e o app publicado não as mostra. As partes 2, 3 e 4 não começaram, e nada foi enviado a uma IA. Não substitui revisão jurídica nem de profissionais.
 
 ## Recomendação
 
@@ -62,6 +62,22 @@ As partes 1, 2 e 4 podem ser feitas agora. A parte 3 espera. Cada uma é aprovad
 - Cada aula guarda versão, data e se foi revisada. **Sem revisão, ela não aparece no app publicado.** Não haverá nome nem registro de profissional sem parecer de verdade.
 
 **Técnica:** as aulas ficam em um arquivo dentro do app. Não mudam API nem banco. Corrigir uma aula exige novo APK; é o preço de funcionar sem internet e sem servidor novo.
+
+**Como ficou**
+
+- As 12 aulas estão em `frontend/src/data/lessons.ts`, com 1 a 2 minutos de leitura cada. A tela é `LearnScreen`, aberta pelo cartão "Aprender" no Início.
+- **Onde aparecem:** aula sem revisão só aparece no desenvolvimento e na Beta fechada (`EXPO_PUBLIC_STAGE=homologation`), com o aviso "Rascunho para avaliação". Nas versões `preview` e `production`, some a aula. Sem nenhuma aula revisada, some também o cartão.
+- A revisão vale para uma versão da aula. Mudar o texto aumenta a versão, cancela a revisão e troca o "Já li" por "Atualizada".
+- Cada fonte mostra se li o resumo ou um trecho, a data e o que ela sustenta, com o limite do estudo. Os estudos foram lidos **pelo resumo**, não pelo texto completo.
+- A aula 12 descreve o próprio app e não tem fonte externa.
+- As séries leves antes do exercício, na aula 4, e a espera de dois treinos para subir a carga, na aula 3, são orientações práticas do app, e as aulas dizem isso. O profissional deve conferir.
+
+**Evidência em 02/01/2027**
+
+- API 121/121, app 224/224 e verificação de tipos sem erros. Um teste da API confere os números das aulas com as regras da carga e da geração de fichas.
+- Exportação web de produção: a lista de aulas fica vazia.
+- Ensaio no navegador, em tamanho de celular, com contas fictícias: lista, aula, fontes, volta à mesma posição, atalho para Evolução, leitura e "Já li" com o servidor desligado, marcação mantida depois de recarregar e invisível para a outra conta. Com letra 60% maior, nada ficou cortado na aula aberta.
+- **Não testado:** celular, leitor de tela, Voltar do Android e abertura dos links fora do navegador.
 
 ## Parte 2: assistente por busca
 
@@ -142,7 +158,7 @@ O documento novo da Anvisa substitui o de 2022, citado no [plano do sono](FIT_SP
 
 ## Decisões do responsável
 
-1. Aprovar o plano e a parte 1. Recomendo sim.
-2. Confirmar os 12 temas ou trocar algum.
+1. Plano e parte 1: **aprovados em 02/01/2027**.
+2. Os 12 temas: **seguidos como estavam no plano aprovado**. Dá para trocar algum antes da revisão.
 3. Confirmar que a parte 3 espera a revisão, o teste e a cota paga.
 4. Nos testes finais: indicar quem revisa as aulas.

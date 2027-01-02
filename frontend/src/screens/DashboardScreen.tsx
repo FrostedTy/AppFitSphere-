@@ -20,6 +20,7 @@ import { ConsentCard } from "../components/ConsentCard";
 import { Btn } from "../components/PlanEditor";
 import { weighings, weighNow, type Weighing } from "../utils/body";
 import { granted } from "../utils/consents";
+import { availableLessons } from "../services/academy";
 import type { AuthUser } from "../types/auth";
 
 import {colors as C} from "../theme";
@@ -32,6 +33,7 @@ export function DashboardScreen({
   onProgress,
   onCheckIn,
   onPanel,
+  onLearn,
   onOpenReminders,
   onLogout
 }: {
@@ -42,6 +44,7 @@ export function DashboardScreen({
   onProgress: () => void;
   onCheckIn: () => void;
   onPanel: () => void;
+  onLearn: () => void;
   onOpenWorkouts: () => void;
   onOpenReminders: () => void;
   onLogout: () => void;
@@ -263,6 +266,7 @@ export function DashboardScreen({
             <View><Text style={styles.sectionTitle}>Continue no ritmo</Text><Text style={styles.sectionSub}>Acesse seus registros e sessões</Text></View>
           </View>
           <Pressable accessibilityRole="button" onPress={onProgress} style={[styles.weightCard,{marginBottom:12}]}><Text style={styles.kicker}>MINHA EVOLUÇÃO   ↗</Text><Text style={styles.actionTitle}>Histórico, recordes e Fit Sphere Body</Text></Pressable>
+          {!!availableLessons.length && <Pressable accessibilityRole="button" onPress={onLearn} style={({ pressed }) => [styles.weightCard, { marginBottom: 12 }, pressed && styles.pressed]}><Text style={styles.kicker}>APRENDER   ↗</Text><Text style={styles.actionTitle}>Aulas curtas de treino, alimentação e descanso</Text></Pressable>}
           <View style={styles.actionsRow}>
             <Pressable onPress={onOpenNutrition} style={({ pressed }) => [styles.actionCard, pressed && styles.pressed]}>
               <View style={styles.actionIconNutrition}><Text style={styles.actionIconText}>＋</Text></View>

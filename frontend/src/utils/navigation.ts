@@ -9,7 +9,8 @@ export type Screen =
   | "sleep"
   | "checkin"
   | "recovery"
-  | "reminders";
+  | "reminders"
+  | "learn";
 const recovery: Screen[] = ["sleep", "checkin", "recovery"];
 /** Opened from the day panel, or still among the recovery tabs reached from it. */
 export const fromPanel = (current: Screen, next: Screen, before: boolean) =>
@@ -23,12 +24,12 @@ export function parentOf(screen: Screen, viaPanel: boolean): Screen {
   return screen === "reminders" ? "profile" : "dashboard";
 }
 /** These handle the Android button themselves, to close a detail or to ask before leaving something typed. */
-export const ownsBack = (screen: Screen) => screen === "sleep" || screen === "body" || screen === "progress";
+export const ownsBack = (screen: Screen) => screen === "sleep" || screen === "body" || screen === "progress" || screen === "learn";
 export const tabOf = (screen: Screen): Screen =>
   screen === "body" || recovery.includes(screen)
     ? "progress"
     : screen === "reminders"
       ? "profile"
-      : screen === "panel"
+      : screen === "panel" || screen === "learn"
         ? "dashboard"
         : screen;

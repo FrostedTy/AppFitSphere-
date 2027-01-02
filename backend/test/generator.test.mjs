@@ -181,3 +181,23 @@ test("generator: warnings explain the limits of each plan", () => {
   assert.ok(warned({ goal: "strength", equipment: [] }).includes("no_load"));
   assert.ok(!warned({ goal: "strength" }).includes("no_load"));
 });
+
+test("the numbers in the lessons are the ones in the rules", async () => {
+  const { lessons } = await import("../../frontend/src/data/lessons.ts");
+  const { defaultStep, limits } = await import("../src/catalog/progression.js");
+  const { goals } = await import("../src/catalog/generator.js");
+  const textOf = (id) => {
+    const x = lessons.find((y) => y.id === id);
+    return [x.idea, ...x.apply, x.mistake].join("\n");
+  };
+  const kg = (x) => String(x).replace(".", ",") + " kg";
+  const { reps, rest, weekly } = goals.hypertrophy;
+  const has = (id, words) => assert.ok(textOf(id).includes(words), id + ": " + words);
+  has("load", kg(defaultStep(["Halteres"])) + " nos halteres");
+  has("load", kg(defaultStep(["Máquina"])) + " em barras e máquinas");
+  has("load", reps.join(" a ") + " repetições");
+  has("sets", reps.join(" a ") + " repetições");
+  has("sets", rest + " segundos");
+  has("sets", "cerca de " + weekly[1] + " séries por semana");
+  has("missed", "até " + limits.pauseDays / 7 + " semanas");
+});

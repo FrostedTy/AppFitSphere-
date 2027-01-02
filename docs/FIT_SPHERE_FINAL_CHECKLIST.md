@@ -14,6 +14,7 @@ Situação: 9 de 73 cenários aprovados, 6 deles críticos. Restam 28 dos 34 cr�
 - [ ] **Sugestão de ficha**, depois de ligar o recurso e gerar um novo APK: montar com o perfil, trocar, usar o Voltar do Android, salvar inativa, abrir no editor e ficar sem internet.
 - [ ] **Sugestão de carga**, depois de ligar o recurso e gerar um novo APK: usar hoje em modo avião, salvar na ficha, desfazer, recusar, corrigir o aumento e ver a lista ao finalizar.
 - [ ] **Semana**, com o mesmo recurso ligado: encaixar um treino perdido em modo avião, pular, trocar o dia, desfazer e conferir os lembretes.
+- [ ] **Aprender**, em um novo APK da Beta: abrir aulas em modo avião, abrir uma fonte, usar o Voltar do Android, leitor de tela, letra grande e "Já li" com duas contas.
 - [ ] Mesmo treino em dois aparelhos. Precisa de um segundo celular.
 - [ ] Os demais cenários pendentes do roteiro, e as funções criadas daqui em diante.
 
@@ -24,6 +25,7 @@ Situação: 9 de 73 cenários aprovados, 6 deles críticos. Restam 28 dos 34 cr�
 - [ ] **Política de privacidade:** nome do responsável, idade mínima e publicação. Há um [rascunho](FIT_SPHERE_PRIVACY_POLICY_DRAFT.md).
 - [ ] **Revisão jurídica:** política, textos de autorização, envio de dados ao exterior, licença da base de produtos, regras da Anvisa ([três pontos novos](FIT_SPHERE_ASSISTANT_ACADEMY_PLAN.md#um-achado-que-vale-para-outras-etapas)) e a [geração de fichas](FIT_SPHERE_WORKOUT_GENERATION_PLAN.md) diante das regras da Educação Física.
 - [ ] **Revisão de profissionais:** saúde e educação física (limitações, perguntas do check-in, [regras e fichas de exemplo](FIT_SPHERE_WORKOUT_GENERATION_SAMPLES.md) da geração de treinos, exercícios novos para casa, [carga e semana](FIT_SPHERE_TRAINING_PROGRESSION_PLAN.md#parte-4-documento-para-revisão)) e nutrição. O documento de fichas, carga e semana está pronto; falta enviar, receber o parecer e aplicar as correções antes de ligar as sugestões para o público. O [documento de nutrição](FIT_SPHERE_ADAPTIVE_NUTRITION_PLAN.md#parte-4-documento-para-nutricionista) também está pronto, e o ajuste de calorias só liga depois do parecer, com o limite de [meta muito baixa](FIT_SPHERE_ADAPTIVE_NUTRITION_PLAN.md#aviso-de-meta-muito-baixa) preenchido no código.
+- [ ] **Revisão das 12 aulas:** de 1 a 5 e 10 por profissional de Educação Física; de 6 a 9 e 11 por nutricionista. Sem ela, as aulas [não aparecem no app publicado](FIT_SPHERE_ASSISTANT_ACADEMY_PLAN.md#parte-1-academy).
 
 ## Depende do responsável, sem data
 

@@ -20,6 +20,8 @@ import { restDeadline, unsavedInputs, type Run, type Cache } from "../utils/exec
 import type { Plan, Pref } from "../utils/plans";
 import { loadStore, type Answer } from "../utils/progression";
 import { weekStore } from "../utils/week";
+import { toggleRead, type Read } from "../utils/academy";
+import type { Lesson } from "../data/lessons";
 import { loadCatalog } from "./catalog";
 import { getOpenWorkouts, getWorkout } from "./workouts";
 
@@ -428,6 +430,14 @@ export function connect(owner: string, token: string) {
         await meals.pull(load);
         if (day) await meals.pull(load, day);
         publish();
+      },
+    },
+    lessons: {
+      read: () => store.read<Read>("lessons") ?? {},
+      toggle(lesson: Lesson) {
+        const next = toggleRead(store.read<Read>("lessons") ?? {}, lesson);
+        store.write("lessons", next);
+        return next;
       },
     },
     owner,
